@@ -103,7 +103,7 @@
 
 ### Требования и установка
 1. Minecraft **1.7.10**, Forge **10.13.4.1614** (или новее для 1.7.10), Java 8.
-2. Скачайте `SiliconAgeBeta-0.2.4.jar` на странице [Releases](../../releases) и положите в папку `.minecraft/mods`.
+2. Скачайте `SiliconAgeBeta-0.2.5.jar` на странице [Releases](../../releases) и положите в папку `.minecraft/mods`.
 
 ### Подложка (Si-14): сервер, мультиплеер, совместимость
 - **Вход:** только Космическим мостом (цена туда и обратно ×0,5, `dimension.bridgeCostMultiplier`) и «Прыжком» корабля аддона Vehicles. Попавший иначе (чужие телепорты) на следующем такте возвращается назад (`dimension.strictEntry`); творческий режим и операторы проходят. Адский портал и кровать там не работают, после гибели — возрождение в Верхнем мире. С `dimension.requireSignal = true` Подложку в мосту видит только применивший «Навигационную запись Si-14». С requireSignal «Прыжок» корабля Vehicles пока не проверяет запись Сигнала: он закроется, когда аддон начнёт спрашивать `SubstrateEntrySC.allowsArrival`.
@@ -254,7 +254,7 @@ A tech mod for Minecraft 1.7.10: the way from a silicon wafer to ExoTech. You mi
 
 ### Requirements and installation
 1. Minecraft **1.7.10**, Forge **10.13.4.1614** (or newer for 1.7.10), Java 8.
-2. Download `SiliconAgeBeta-0.2.4.jar` from [Releases](../../releases) and put it into `.minecraft/mods`.
+2. Download `SiliconAgeBeta-0.2.5.jar` from [Releases](../../releases) and put it into `.minecraft/mods`.
 
 ### The Substrate (Si-14): server, multiplayer, compatibility
 - **The way in:** only by the Space Bridge (x0.5 price there and back, `dimension.bridgeCostMultiplier`) and by the Vehicles add-on ship's Jump. Whoever got there another way (other mods' teleports) is sent back the next tick (`dimension.strictEntry`); creative mode and operators pass. The nether portal and beds don't work there, after death you respawn in the Overworld. With `dimension.requireSignal = true` only a player who has used a "Si-14 Navigation Record" sees the Substrate in a bridge. With requireSignal the Vehicles ship's Jump doesn't check the Signal's record yet: it closes once the add-on starts asking `SubstrateEntrySC.allowsArrival`.
