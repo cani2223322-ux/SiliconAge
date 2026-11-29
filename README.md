@@ -148,6 +148,12 @@ MJ, Universal Electricity и Botania не поддерживаются.
    - `mekanism-api-stub-compileonly.jar` — заглушка API Mekanism, собирается скриптом `tools/mekanism-api-stub/build.sh` (из корня проекта, после первой сборки ForgeGradle).
 3. Выполните `gradle build`. Готовый jar появится в `build/libs/`.
 
+### Поддержать мод
+Мод бесплатный и делается одним разработчиком в свободное время. Если он вам нравится, можно помочь:
+- **Boosty** — разовый донат картой: [поддержать на Boosty](https://boosty.to/mix91/single-payment/donation/833243/target?share=target_link)
+- **USDT (сеть BEP20 / BNB Smart Chain):** `0x104EA56eC97149d33E1C9d3098bd24E0664ea5D5`
+  > Отправляйте только USDT и только в сети BEP20 — перевод в другой сети или другой монетой может потеряться.
+
 ### Лицензия
 © 2026 Aleksandr. Все права защищены. Код открыт для просмотра; копирование, изменение — только с разрешения автора. Разрешено использовать мод в сборках и распространять.
 
@@ -292,6 +298,12 @@ MJ, Universal Electricity and Botania are not supported.
    - `rf-api-compileonly.jar` - the `cofh/api/energy` classes from any mod that ships the RF API (e.g. Industrial Upgrade or CoFH Core): extract the `cofh/api/energy` folder and pack it into a jar (`jar cf libs/rf-api-compileonly.jar cofh/api/energy`);
    - `mekanism-api-stub-compileonly.jar` - a Mekanism API stub, built by `tools/mekanism-api-stub/build.sh` (from the project root, after the first ForgeGradle build).
 3. Run `gradle build`. The jar is written to `build/libs/`.
+
+### Support the mod
+The mod is free and made by one developer in spare time. If you enjoy it, you can help:
+- **Boosty** — a one-time card donation: [support on Boosty](https://boosty.to/mix91/single-payment/donation/833243/target?share=target_link)
+- **USDT (BEP20 / BNB Smart Chain network):** `0x104EA56eC97149d33E1C9d3098bd24E0664ea5D5`
+  > Send only USDT and only on the BEP20 network — a transfer on another network or in another coin may be lost.
 
 ### License
 © 2026 Aleksandr. All rights reserved. The code is open to read; copying and changing it only with the author's permission. You may use the mod in modpacks and redistribute it.
