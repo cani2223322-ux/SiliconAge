@@ -162,6 +162,33 @@ public class WorldTestBridgeSC {
                 }
             }
         }
+        if (ticks == 720) {
+            substrateAutoY();
+        }
+    }
+
+    /**
+     * Issue #1 (GitHub): «Проверить место» with «Y авто» in the Substrate at the reporter's points (0, 0) and (100, 100) - the
+     * Space Bridge's 5x5 vortex finds a free place on a floor there or a free one nearby (it said «нет пола» and «рядом нет»).
+     */
+    private static void substrateAutoY() {
+        World sw = net.minecraft.server.MinecraftServer.getServer().worldServerForDimension(com.sc.dim.SubstrateSC.dimId());
+        if (sw == null) {
+            say(false, "bridge: Y auto in the Substrate - no Substrate world");
+            return;
+        }
+        com.sc.bridge.BridgeSpaceSC.Cells cells = com.sc.bridge.BridgeSpaceSC.of(sw);
+        int size = BridgeMathSC.vortexSize(BridgeMathSC.SPACE);
+        for (int[] p : new int[][]{{0, 0}, {100, 100}}) {
+            for (int axis = 0; axis <= 1; axis++) {
+                com.sc.bridge.BridgeSpaceSC.Result r = com.sc.bridge.BridgeSpaceSC.probe(cells, p[0], Integer.MIN_VALUE, p[1], size, axis,
+                        com.sc.bridge.BridgeSpaceSC.NEAR_RADIUS);
+                int top = cells.top(p[0], p[1]);
+                say(r.free || r.hasNearest, "bridge: Y auto in the Substrate at " + p[0] + " " + p[1] + " axis " + axis + " - "
+                        + (r.free ? "free at y " + r.y : r.hasNearest ? "nearest " + r.nx + " " + r.ny + " " + r.nz : "none (" + r.reason + ")")
+                        + ", top " + top + " (" + sw.getBlock(p[0], top - 1, p[1]).getUnlocalizedName() + "), height " + cells.height());
+            }
+        }
     }
 
     private static void build(World w) {

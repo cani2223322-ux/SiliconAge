@@ -140,4 +140,27 @@ public class WorldChunkManagerSubstrateSC extends WorldChunkManager {
     @Override
     public void cleanupCache() {
     }
+
+    /**
+     * ПМ-EID (issue #1): one chunk's biomes, set column by column for Chunk.getBiomeGenForWorldCoords - the chunk provider's
+     * way to fill a new chunk's biomes without its biome array (EndlessIDs keeps them in its own and crashes on that array).
+     */
+    public static final class Preset extends WorldChunkManager {
+        private final BiomeGenBase[] biomes = new BiomeGenBase[256];
+
+        public Preset() {
+            super();
+        }
+
+        /** Column (x, z) of the chunk, 0..15 each. */
+        public void set(int x, int z, BiomeGenBase b) {
+            biomes[(z & 15) << 4 | (x & 15)] = b;
+        }
+
+        @Override
+        public BiomeGenBase getBiomeGenAt(int x, int z) {
+            BiomeGenBase b = biomes[(z & 15) << 4 | (x & 15)];
+            return b != null ? b : BiomeGenBase.desert;
+        }
+    }
 }

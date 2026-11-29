@@ -300,9 +300,8 @@ public class ComponentEmbGroundSC extends ComponentEmbassySC {
             return;
         }
         Chunk c = w.getChunkFromBlockCoords(x, z);
-        byte[] a = c.getBiomeArray();
-        int i = (z & 15) << 4 | (x & 15);
-        if ((a[i] & 255) != taintBiome) {
+        // ПМ-EID (issue #1): read through the chunk, not its biome array - EndlessIDs crashes on the array
+        if (c.getBiomeGenForWorldCoords(x & 15, z & 15, w.getWorldChunkManager()).biomeID != taintBiome) {
             return;
         }
         BiomeGenBase own = w.getWorldChunkManager().getBiomeGenAt(x, z);
@@ -327,8 +326,13 @@ public class ComponentEmbGroundSC extends ComponentEmbassySC {
             }
         }
         if (!told) {
-            a[i] = (byte) (own.biomeID & 255);
-            c.setBiomeArray(a);
+            try {
+                byte[] a = c.getBiomeArray();
+                a[(z & 15) << 4 | (x & 15)] = (byte) (own.biomeID & 255);
+                c.setBiomeArray(a);
+            } catch (UnsupportedOperationException e) {
+                return;                                         // ПМ-EID: EndlessIDs' chunk - its biome stays (no crash)
+            }
         }
         c.setChunkModified();
     }

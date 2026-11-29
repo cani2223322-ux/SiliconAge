@@ -407,7 +407,7 @@ public final class WorldTestHazardSC {
 
     private int biomeAt(int[] xz) {
         Chunk c = w.getChunkFromBlockCoords(xz[0], xz[1]);
-        int id = c.getBiomeArray()[(xz[1] & 15) << 4 | xz[0] & 15] & 255;
+        int id = c.getBiomeGenForWorldCoords(xz[0] & 15, xz[1] & 15, w.getWorldChunkManager()).biomeID;   // ПМ-EID: not the array (EndlessIDs)
         for (int k = 0; k < BiomeSubstrateSC.KINDS; k++) {
             if (SubstrateSC.biome(k) != null && SubstrateSC.biome(k).biomeID == id && SubstrateSC.biome(k).kind == k) {
                 return k;

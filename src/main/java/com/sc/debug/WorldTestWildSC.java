@@ -456,11 +456,10 @@ public final class WorldTestWildSC {
             for (int cx = cx0; cx <= cx0 + 2; cx++) {
                 for (int cz = cz0; cz <= cz0 + 2; cz++) {
                     Chunk ch = w.getChunkFromChunkCoords(cx, cz);
-                    byte[] biomes = ch.getBiomeArray();
                     for (int lx = 0; lx < 16; lx++) {
                         for (int lz = 0; lz < 16; lz++) {
                             int x = cx * 16 + lx, z = cz * 16 + lz;
-                            wrongBiome += (biomes[lz << 4 | lx] & 255) != biomeId ? 1 : 0;
+                            wrongBiome += ch.getBiomeGenForWorldCoords(lx, lz, w.getWorldChunkManager()).biomeID != biomeId ? 1 : 0;   // ПМ-EID
                             for (int y = 0; y <= 160; y++) {
                                 stone += ch.getBlock(lx, y, lz) == Blocks.stone ? 1 : 0;
                             }

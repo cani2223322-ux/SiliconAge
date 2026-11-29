@@ -88,6 +88,8 @@ public class ChunkProviderSubstrateSC implements IChunkProvider {
     protected final World world;
     protected final long seed;
     private final Random rand = new Random(), popRand = new Random();
+    /** ПМ-EID: the chunk being made's biomes, handed to its getBiomeGenForWorldCoords (see provideChunk). */
+    private final WorldChunkManagerSubstrateSC.Preset preset = new WorldChunkManagerSubstrateSC.Preset();
     /** Ф2: the settlements (made before the carver - it keeps its vias out of them). */
     private final MapGenSettlementSC settlements = new MapGenSettlementSC();
     /** Ф3 (package X, docs/plan-substrate-tech-f3.md §8): the Dead Nodes at the crossings, the abandoned lithographs under the plateaus. */
@@ -204,11 +206,13 @@ public class ChunkProviderSubstrateSC implements IChunkProvider {
         arenas.carve(cx, cz, blocks, metas);                       // Ф5 (package A): a built arena's pit, into the arrays
         pond(cx, cz, cell, blocks, metas);
         Chunk chunk = new Chunk(world, blocks, metas, cx, cz);
-        byte[] biomes = chunk.getBiomeArray();
+        // ПМ-EID (issue #1): through getBiomeGenForWorldCoords, not the biome array - a new chunk's columns are unset (255),
+        // so each asks preset once and keeps its answer; EndlessIDs keeps biomes in its own array and crashes on the vanilla one
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
                 BiomeGenBase b = SubstrateSC.biome(SubstrateCellsSC.columnKind(cell, cx * 16 + x, cz * 16 + z));
-                biomes[z << 4 | x] = (byte) (b == null ? 0 : b.biomeID);
+                preset.set(x, z, b == null ? BiomeGenBase.getBiome(0) : b);
+                chunk.getBiomeGenForWorldCoords(x, z, preset);
             }
         }
         chunk.generateSkylightMap();
