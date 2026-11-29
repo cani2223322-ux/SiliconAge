@@ -147,6 +147,7 @@ public class SCMod {
         if (Boolean.getBoolean("sc.selftest")) {
             registerRecipes();
             com.sc.item.ItemFluidBucketSC.registerContainers(ModItems.fluidBucket);
+            com.sc.achievement.AchievementsSC.init();
             com.sc.debug.SelfTestSC.run();
         }
         if (System.getProperty("sc.dumpRecipes") != null) {
@@ -192,6 +193,7 @@ public class SCMod {
         GameRegistry.registerWorldGenerator(com.sc.embassy.EmbassyWorldGenSC.INSTANCE, com.sc.embassy.EmbassyWorldGenSC.WEIGHT);
         net.minecraftforge.common.ForgeChunkManager.setForcedChunkLoadingCallback(instance, new com.sc.energy.ChunkLoaderSC());
         registerRecipes();
+        com.sc.achievement.AchievementsSC.init();        // the "Silicon Age" achievements page
         com.sc.item.ItemFluidBucketSC.registerContainers(ModItems.fluidBucket);
         // WAILA finds its plugin through IMC and loads the class itself - nothing of WAILA's is
         // touched when it isn't installed.

@@ -120,6 +120,7 @@ public final class SelfTestSC {
             SelfTestEmbassySC.run();                     // Подложка Ф6 (docs/plan-substrate-tech-f6.md §10.1)
             SelfTestAirfieldSC.run();                    // «Лётное поле посольства» (docs/plan-embassy-airfield-core.md §11.1)
             SelfTestIdeasSC.run();                       // the proposal of 2026-10-26 (docs/plan-ideas-2026-10-26.md)
+            SelfTestAchievementsSC.run();                // the "Silicon Age" achievements page
             chunkSaveGuard();                            // the crash of 2026-10-22: a null chunk in the block ticks
         } catch (Throwable t) {
             fail("exception: " + t);

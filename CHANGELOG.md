@@ -6,8 +6,10 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 ## Не выпущено / Unreleased
 
 ### Русский
+- **Свои достижения — страница «Silicon Age»** в меню достижений: 42 ачивки в шести линиях — полупроводники (от кремния электронной чистоты до Сингулярной матрицы), уровни энергии LV → SV, реакторы (термоядерный → Сингулярный), радиация, техника после контроллера (карьер, генератор поля, беспроводная энергия, квантовый транслятор), броня Нано → Сингулярная (полный комплект, станция обслуживания, 5 уровень, сингулярный арсенал) и Подложка (вход, Кредит-чип, враг в броне, Фрагмент и Ключ Пробоя, Смотритель Пробоя). Засчитываются, когда предмет появляется в инвентаре (крафт, выход машины, торговля, добыча); на старом мире пройденное засчитывается само при первом входе.
 
 ### English
+- **Own achievements — the "Silicon Age" page** in the achievements screen: 42 achievements in six lines — semiconductors (from electronic-grade silicon to the Singular Matrix), the energy tiers LV → SV, the reactors (Fusion → Singular), radiation, the gear after the controller (quarry, field generator, wireless energy, Quantum Translator), the suits Nano → Singular (full set, armour station, level 5, the singular arsenal) and the Substrate (getting there, Credit Chip, an armoured enemy, the Breakdown Key Fragment and Key, the Breakdown Warden). They count when the item turns up in the inventory (crafting, machine output, trade, loot); on an old world what has been done counts by itself on the first login.
 
 ## 0.2.5-beta — 2026-11-29
 
