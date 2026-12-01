@@ -7239,6 +7239,14 @@ public final class SelfTestSC {
         check(agIngot != null && agIngot.outputs[0].isItemEqual(ModItems.dust.stackOf(Material.SILVER)) && agIngot.outputs[0].stackSize == 1
                         && feIngot != null && feIngot.outputs[0].isItemEqual(ModItems.dust.stackOf(Material.IRON)) && alIngot == null,
                 "crusher: a silver ingot -> silver dust, an iron ingot -> iron dust; no aluminium ingot -> alumina");
+        // 2026-12-01: 4 pipes a craft, the galvanised steel pipe 6
+        ItemStack[] cuPipe = new ItemStack[1], galv = new ItemStack[1];
+        ItemStack steelI = ModItems.ingot.stackOf(Material.STEEL);
+        craft3(cuPipe, new String[]{" c ", "c c", " c "}, 'c', ModItems.ingot.stackOf(Material.COPPER));
+        craft3(galv, new String[]{" s ", "szs", " s "}, 's', steelI, 'z', ModItems.ingot.stackOf(Material.ZINC));
+        check(cuPipe[0] != null && cuPipe[0].stackSize == 4 && galv[0] != null && galv[0].stackSize == 6
+                        && galv[0].getItemDamage() == com.sc.util.PipeType.STEEL.ordinal(),
+                "crafting: a copper pipe ring -> 4 pipes, the galvanised steel pipe -> 6");
         // МШ-8: the cached names give the same answers as before; the 4-argument isSameIngredient agrees with the old one
         ItemStack[][] probes = {{ModItems.ingot.stackOf(Material.COPPER)}, {new ItemStack(net.minecraft.init.Blocks.cobblestone)},
                 {null}, {ModItems.dust.stackOf(Material.IRON)}, {ModItems.crushedOre.stackOf(Material.COPPER)}};

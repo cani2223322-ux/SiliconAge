@@ -116,7 +116,7 @@ public final class ModRecipesOreProcessing {
     /**
      * РЦ-1: consumers for the chain's by-products that nothing else used. Germanium: IR optics (two
      * lenses from one ingot) and an IR detector (a sensor without the focus lens' diamond). Indium:
-     * the ITO coat of a GaAs panel (one wafer less). Zinc: galvanised steel pipe (twice the pipe).
+     * the ITO coat of a GaAs panel (one wafer less). Zinc: galvanised steel pipe (6 pipes instead of 4).
      * Palladium: the refinery's polymer catalyst, as platinum. Cerium / lanthanum: a cracking
      * catalyst - more diesel from the same crude.
      */
@@ -131,7 +131,7 @@ public final class ModRecipesOreProcessing {
                 wafer, wafer, wafer, ModItems.ingot.stackOf(Material.INDIUM), new ItemStack(ModItems.component("tiFrame")),
                 new ItemStack(ModBlocks.cableSC, 1, com.sc.energy.CableType.TUNGSTEN.ordinal()));
         ItemStack steel = ModItems.ingot.stackOf(Material.STEEL);
-        OreRecipes.shaped(new ItemStack(ModBlocks.pipeSC, 2, com.sc.util.PipeType.STEEL.ordinal()), " X ", "XZX", " X ",
+        OreRecipes.shaped(new ItemStack(ModBlocks.pipeSC, ModRecipesCrafting.GALVANISED_PIPES, com.sc.util.PipeType.STEEL.ordinal()), " X ", "XZX", " X ",
                 'X', steel, 'Z', ModItems.ingot.stackOf(Material.ZINC));
         RecipeRegistry.register(new MachineRecipe(MachineType.REFINERY,
                 new ItemStack[]{ModItems.dust.stackOf(Material.PALLADIUM)}, new FluidStack(ModFluids.crudeOil, 1000), null,

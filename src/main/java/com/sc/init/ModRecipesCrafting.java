@@ -104,7 +104,14 @@ public final class ModRecipesCrafting {
     }
 
     private static ItemStack pipe(PipeType type) {
-        return new ItemStack(ModBlocks.pipeSC, 1, type.ordinal());
+        return pipe(type, 1);
+    }
+
+    /** Pipes (and pneumatic tubes) a craft gives; the galvanised steel pipe (ModRecipesOreProcessing) - GALVANISED_PIPES. */
+    public static final int PIPES_PER_CRAFT = 4, GALVANISED_PIPES = 6;
+
+    private static ItemStack pipe(PipeType type, int count) {
+        return new ItemStack(ModBlocks.pipeSC, count, type.ordinal());
     }
 
     private static ItemStack ingot(Material m) {
@@ -160,12 +167,13 @@ public final class ModRecipesCrafting {
                 'E', cable(CableType.EXO), 'L', comp("heLoopModule"), 'H', ingot(Material.HAFNIUM)});
 
         // §12.4: "кольцом" = cross pattern, top/bottom/left/right filled, centre+corners empty.
-        OreRecipes.shaped(pipe(PipeType.COPPER), new Object[]{" X ", "X X", " X ", 'X', ingot(Material.COPPER)});
-        OreRecipes.shaped(pipe(PipeType.STEEL), new Object[]{" X ", "X X", " X ", 'X', ingot(Material.STEEL)});
-        OreRecipes.shaped(pipe(PipeType.TITANIUM), new Object[]{" X ", "X X", " X ", 'X', ingot(Material.TITANIUM)});
-        OreRecipes.shapeless(pipe(PipeType.PTFE), comp("ptfeSheet"), comp("ptfeSheet"));
+        // 2026-12-01: PIPES_PER_CRAFT a craft (was 1) - a line from a pump to its boilers shouldn't cost a stack of ingots
+        OreRecipes.shaped(pipe(PipeType.COPPER, PIPES_PER_CRAFT), new Object[]{" X ", "X X", " X ", 'X', ingot(Material.COPPER)});
+        OreRecipes.shaped(pipe(PipeType.STEEL, PIPES_PER_CRAFT), new Object[]{" X ", "X X", " X ", 'X', ingot(Material.STEEL)});
+        OreRecipes.shaped(pipe(PipeType.TITANIUM, PIPES_PER_CRAFT), new Object[]{" X ", "X X", " X ", 'X', ingot(Material.TITANIUM)});
+        OreRecipes.shapeless(pipe(PipeType.PTFE, PIPES_PER_CRAFT), comp("ptfeSheet"), comp("ptfeSheet"));
 
-        OreRecipes.shapeless(new ItemStack(ModBlocks.tubeItemPneumatic), rubber(), Blocks.glass, Items.iron_ingot);
+        OreRecipes.shapeless(new ItemStack(ModBlocks.tubeItemPneumatic, PIPES_PER_CRAFT), rubber(), Blocks.glass, Items.iron_ingot);
     }
 
     private static void baseMaterials() {
