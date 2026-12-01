@@ -7209,6 +7209,13 @@ public final class SelfTestSC {
                         && galenaSpin.byproducts[0].isItemEqual(ModItems.dustTiny.stackOf(Material.SILVER))
                         && Math.abs(galenaSpin.byproductChances[0] - 0.33f) < 1e-6,
                 "centrifuge: purified galena -> lead dust + 33% tiny silver dust");
+        ItemStack[] uncraft = new ItemStack[1], compact = new ItemStack[1];
+        ItemStack tinyAg = ModItems.dustTiny.stackOf(Material.SILVER);
+        craft3(uncraft, new String[]{"d"}, 'd', ModItems.dust.stackOf(Material.SILVER));
+        craft3(compact, new String[]{"ttt", "ttt", "ttt"}, 't', tinyAg);
+        check(uncraft[0] != null && uncraft[0].isItemEqual(tinyAg) && uncraft[0].stackSize == 9
+                        && compact[0] != null && compact[0].isItemEqual(ModItems.dust.stackOf(Material.SILVER)) && compact[0].stackSize == 1,
+                "crafting: a silver dust -> 9 tiny ones and back");
         // МШ-8: the cached names give the same answers as before; the 4-argument isSameIngredient agrees with the old one
         ItemStack[][] probes = {{ModItems.ingot.stackOf(Material.COPPER)}, {new ItemStack(net.minecraft.init.Blocks.cobblestone)},
                 {null}, {ModItems.dust.stackOf(Material.IRON)}, {ModItems.crushedOre.stackOf(Material.COPPER)}};

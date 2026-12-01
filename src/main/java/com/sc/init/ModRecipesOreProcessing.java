@@ -228,6 +228,11 @@ public final class ModRecipesOreProcessing {
                 nine[i] = tiny.copy();
             }
             OreRecipes.shapeless(ModItems.dust.stackOf(material), nine);
+            // and back: our dust (e.g. from another mod's ore in the crusher) splits into 9 tiny ones for the blue
+            // rubber and the like. The exact item, not "dustSilver": one shared ore name alone would be other mods' grid.
+            ItemStack nineTiny = tiny.copy();
+            nineTiny.stackSize = 9;
+            GameRegistry.addShapelessRecipe(nineTiny, ModItems.dust.stackOf(material));
         }
     }
 

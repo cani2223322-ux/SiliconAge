@@ -9,11 +9,13 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 - Серебро без других модов: щепотка серебряной пыли из галенита в центрифуге выпадает с шансом 33% вместо 12,5% (слиток — примерно с 14 блоков руды вместо 36).
 - Серебряная руда других модов (`oreSilver`) теперь идёт в дробилку: 1 руда — 2 серебряные пыли.
+- Обратный крафт: пыль мода — серебряная, галлиевая, индиевая, ниобиевая и гафниевая пыль на верстаке делится на 9 щепоток (например, для синей резины из серебра других модов).
 
 ### English
 
 - Silver without other mods: galena's tiny pile of silver dust in the Centrifuge now drops 33% of the time instead of 12.5% (an ingot from about 14 ore blocks instead of 36).
 - Other mods' silver ore (`oreSilver`) now goes into the Crusher: 1 ore gives 2 silver dusts.
+- Reverse craft: the mod's silver, gallium, indium, niobium and hafnium dust splits into 9 tiny piles on a crafting table (e.g. for blue rubber from other mods' silver).
 
 ## 0.2.6-beta — 2026-12-01
 
