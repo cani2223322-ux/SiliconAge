@@ -142,12 +142,25 @@ public abstract class MachineRecipeHandlerSC extends TemplateRecipeHandler {
             loadCraftingRecipes(ownId());
             return;
         }
+        ingredient = ordinaryOre(ingredient);           // a Substrate ore: what its ordinary ore goes into
         FluidStack asFluid = fluidFor(ingredient);
         for (MachineRecipe r : RecipeRegistry.recipesFor(type)) {
             if (consumesItem(r, ingredient) || (asFluid != null && consumesFluid(r, asFluid))) {
                 arecipes.add(new CachedMachineRecipe(r));
             }
         }
+    }
+
+    /**
+     * A Substrate ore (SubstrateBlocksSC.ore) breaks into the ordinary ore of the same meta, and only that one is in the
+     * machines' recipes: for "Usage" it stands for that ore. Anything else as it is.
+     */
+    static ItemStack ordinaryOre(ItemStack stack) {
+        if (stack != null && com.sc.dim.SubstrateBlocksSC.ore != null
+                && stack.getItem() == net.minecraft.item.Item.getItemFromBlock(com.sc.dim.SubstrateBlocksSC.ore)) {
+            return new ItemStack(com.sc.init.ModBlocks.oreSC, 1, com.sc.util.OreEntry.byMeta(stack.getItemDamage()).meta());
+        }
+        return stack;
     }
 
     /** The fluid an item stands for: one of our NEI fluid drops, or any registered filled container. */

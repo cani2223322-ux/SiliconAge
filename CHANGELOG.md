@@ -11,6 +11,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Серебряная руда других модов (`oreSilver`) теперь идёт в дробилку: 1 руда — 2 серебряные пыли.
 - Обратный крафт: пыль мода — серебряная, галлиевая, индиевая, ниобиевая и гафниевая пыль на верстаке делится на 9 щепоток (например, для синей резины из серебра других модов).
 - Дробилка перемалывает слитки обратно в пыль, 1 к 1: железо, золото, медь, олово, свинец, серебро и другие — в том числе слитки других модов (например, серебро Thermal → наша пыль → щепотки для синей резины). Кроме алюминия, магния, титана и стали.
+- NEI: «Применение» (U) у руд Подложки показывает то же, что у обычной руды того же типа (дробилка, печь и дальше), — раньше было пусто.
 - Водозабор: новый блок без энергии и меню. Ставится в воду (рядом 2 источника или больше), набирает 50 мБ воды в тик — ровно на один котёл LV — и сам отдаёт её соседям: котлу, баку, трубам. Крафт из железа, стекла и ведра.
 - Электропомпа (LV): новая машина, те же правила, 100 мБ в тик за 2 EU/t — на два котла LV или один MV; воду отдаёт соседям сама, принимает ускорители и модули бака.
 
@@ -20,6 +21,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Other mods' silver ore (`oreSilver`) now goes into the Crusher: 1 ore gives 2 silver dusts.
 - Reverse craft: the mod's silver, gallium, indium, niobium and hafnium dust splits into 9 tiny piles on a crafting table (e.g. for blue rubber from other mods' silver).
 - The Crusher grinds ingots back into dust, 1 to 1: iron, gold, copper, tin, lead, silver and more - other mods' ingots too (e.g. Thermal silver -> our dust -> tiny piles for blue rubber). Not aluminium, magnesium, titanium or steel.
+- NEI: "Usage" (U) of a Substrate ore shows the same as the ordinary ore of its kind (the Crusher, the furnace and on) - it used to be empty.
 - Water Intake: a new block without energy or a screen. Put it in the water (2 sources or more next to it): it takes in 50 mB of water a tick - exactly one LV boiler's worth - and hands it to its neighbours by itself: a boiler, a tank, pipes. Crafted from iron, glass and a bucket.
 - Electric Water Pump (LV): a new machine with the same rules, 100 mB a tick for 2 EU/t - two LV boilers or one MV; it hands the water to its neighbours by itself and takes overclockers and tank extensions.
 

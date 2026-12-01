@@ -125,6 +125,7 @@ public abstract class SmelterRecipeHandlerSC extends TemplateRecipeHandler {
             loadCraftingRecipes(ownId());
             return;
         }
+        ingredient = MachineRecipeHandlerSC.ordinaryOre(ingredient);     // a Substrate ore: its ordinary ore's smelting
         for (Map.Entry<ItemStack, ItemStack> e : smelting().entrySet()) {
             if (NEIServerUtils.areStacksSameTypeCrafting(e.getKey(), ingredient)) {
                 CachedSmelt r = new CachedSmelt(e.getKey(), e.getValue());
