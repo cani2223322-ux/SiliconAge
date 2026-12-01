@@ -21,7 +21,9 @@ public enum MachineStatus {
     /** The induction furnace keeping itself warm with nothing to smelt. */
     HEATING,
     /** An output tank holds another fluid than this recipe makes: empty it (the small cross). Added last: ordinals ride the sync. */
-    OUTPUT_TANK_BUSY;
+    OUTPUT_TANK_BUSY,
+    /** The water pump: fewer than two water sources next to it. */
+    NO_WATER;
 
     public String localized() {
         return Lang.tr("sc.status.machine." + name().toLowerCase(java.util.Locale.ROOT));

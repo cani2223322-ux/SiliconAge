@@ -7216,6 +7216,22 @@ public final class SelfTestSC {
         check(uncraft[0] != null && uncraft[0].isItemEqual(tinyAg) && uncraft[0].stackSize == 9
                         && compact[0] != null && compact[0].isItemEqual(ModItems.dust.stackOf(Material.SILVER)) && compact[0].stackSize == 1,
                 "crafting: a silver dust -> 9 tiny ones and back");
+        // the water intake and the Electric Water Pump (2026-12-01): their crafts, the pump's block, its upgrades
+        ItemStack[] pumpOut = new ItemStack[1], intakeOut = new ItemStack[1];
+        ItemStack ironI = new ItemStack(net.minecraft.init.Items.iron_ingot), bucket = new ItemStack(net.minecraft.init.Items.bucket);
+        craft3(pumpOut, new String[]{"ici", "bpb", "ici"}, 'i', ironI,
+                'c', new ItemStack(com.sc.init.ModBlocks.cableSC, 1, com.sc.energy.CableType.COPPER_BARE.ordinal()),
+                'b', bucket, 'p', new ItemStack(net.minecraft.init.Blocks.piston));
+        craft3(intakeOut, new String[]{"igi", "ibi", "iii"}, 'i', ironI, 'g', new ItemStack(net.minecraft.init.Blocks.glass), 'b', bucket);
+        ItemStack pumpStack = com.sc.block.BlockMachineSC.stackOf(MachineType.WATER_PUMP, 1);
+        TileEntityMachineSC pumpTe = new TileEntityMachineSC();
+        pumpTe.setMachineType(MachineType.WATER_PUMP);
+        check(pumpOut[0] != null && pumpOut[0].isItemEqual(pumpStack) && pumpStack.getItem() == net.minecraft.item.Item.getItemFromBlock(
+                        com.sc.init.ModBlocks.machineSC3) && pumpStack.getItemDamage() == 1
+                        && intakeOut[0] != null && intakeOut[0].getItem() == net.minecraft.item.Item.getItemFromBlock(com.sc.init.ModBlocks.waterIntake)
+                        && pumpTe.isItemValidForSlot(TileEntityMachineSC.FIRST_UPGRADE_SLOT, ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TANK_EXTENSION))
+                        && pumpTe.pumpRate() == TileEntityMachineSC.PUMP_RATE && com.sc.tileentity.TileEntityWaterIntakeSC.RATE == 50,
+                "water: the pump (machineSC3:1) and the intake craft; the pump takes tank extensions, 100 mB/t; the intake 50 mB/t");
         // МШ-8: the cached names give the same answers as before; the 4-argument isSameIngredient agrees with the old one
         ItemStack[][] probes = {{ModItems.ingot.stackOf(Material.COPPER)}, {new ItemStack(net.minecraft.init.Blocks.cobblestone)},
                 {null}, {ModItems.dust.stackOf(Material.IRON)}, {ModItems.crushedOre.stackOf(Material.COPPER)}};

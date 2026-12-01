@@ -114,6 +114,61 @@ public final class GuiSceneSC {
         }
     }
 
+    /**
+     * The Electric Water Pump (2026-12-01): a block of water on the left (shimmering), a pipe into the round
+     * housing with its impeller (turning while it works), and a pipe out to the right, to the tank gauge.
+     * @param x,y the scene's top-left; @param w its width up to the tank; @param h its height
+     */
+    public static void waterPump(int x, int y, int w, int h, float t, boolean running) {
+        int cy = y + h / 2;
+        for (int i = 0; i < 3; i++) {                                       // the water, 3 x 4 blocks of 8
+            for (int j = 0; j < 4; j++) {
+                int bx = x + i * 9, by = cy - 18 + j * 9;
+                int k = (i + j + (running ? (int) (t * 0.15F) : 0)) % 3;
+                rect(bx, by, 8, 8, k == 0 ? 0xFF2A5FB0 : k == 1 ? 0xFF3574C8 : 0xFF488CDC);
+                rect(bx + 1 + (j + i) % 5, by + 2 + i % 3, 2, 1, 0xFF6AAAEE);
+            }
+        }
+        int hx = x + 27 + (w - 27) / 2, r = 11;                            // the housing's centre and radius
+        int pipeIn0 = x + 27, pipeIn1 = hx - r - 1, pipeOut0 = hx + r + 2, pipeOut1 = x + w;
+        pipe(pipeIn0, pipeIn1, cy, t, running);
+        pipe(pipeOut0, pipeOut1, cy, t, running);
+        for (int yy = -r - 2; yy <= r + 2; yy++) {                          // the housing ring and the water inside
+            for (int xx = -r - 2; xx <= r + 2; xx++) {
+                double d = Math.sqrt(xx * xx + yy * yy);
+                if (d > r + 1.5) {
+                    continue;
+                }
+                int c = d > r ? (xx + yy < 0 ? 0xFFA8B1BC : 0xFF636D79) : d > r - 1 ? 0xFF4C5560 : ((xx + 2 * yy) % 5 == 0 ? 0xFF3574C8 : 0xFF2A5FB0);
+                rect(hx + xx, cy + yy, 1, 1, c);
+            }
+        }
+        double phase = running ? t * 0.35 : 0.3;                            // four curved blades and the hub
+        for (int b = 0; b < 4; b++) {
+            for (int k = 0; k < r - 1; k++) {
+                double a = b * Math.PI / 2 + phase + k * 0.13;
+                rect(hx + (int) Math.round((1.5 + k) * Math.cos(a)), cy + (int) Math.round((1.5 + k) * Math.sin(a)), 1, 1,
+                        k < 4 ? 0xFFD0D6DE : 0xFFA8B1BC);
+            }
+        }
+        rect(hx - 1, cy - 1, 3, 3, 0xFF828C98);
+        rect(hx, cy, 1, 1, 0xFFE8EEF4);
+    }
+
+    /** A horizontal pipe at row cy from x0 to x1, water dots running along it while the pump works. */
+    private static void pipe(int x0, int x1, int cy, float t, boolean running) {
+        if (x1 <= x0) {
+            return;
+        }
+        rect(x0, cy - 3, x1 - x0, 1, 0xFF828C98);
+        rect(x0, cy - 2, x1 - x0, 4, 0xFF1A3A6A);
+        rect(x0, cy + 2, x1 - x0, 1, 0xFF4C5560);
+        for (int k = 0; x0 + k < x1; k += 4) {
+            int dx = running ? (k + (int) (t * 0.8F)) % (x1 - x0) : k;
+            rect(x0 + dx, cy - 1, 2, 2, running ? 0xFF7AB8FF : 0xFF2E64D0);
+        }
+    }
+
     /** The Blast Furnace: brick walls, a glowing mouth (brighter the hotter), flames while it works, a crucible, shimmer. */
     public static void furnace(int x, int y, int w, int h, float t, boolean running, float heat) {
         frame(x, y, w, h);

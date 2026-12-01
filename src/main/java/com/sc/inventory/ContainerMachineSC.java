@@ -22,7 +22,8 @@ public class ContainerMachineSC extends Container {
         this.machine = machine;
 
         boolean tanks = tightSlots(machine.getMachineType());
-        int used = machine.getMachineType().isSmelter() ? machine.getMachineType().smeltStreams() : TileEntityMachineSC.INPUT_SLOTS;
+        int used = machine.getMachineType().isSmelter() ? machine.getMachineType().smeltStreams()
+                : machine.getMachineType().isPump() ? 0 : TileEntityMachineSC.INPUT_SLOTS;     // the water pump: no item slots
         for (int i = 0; i < TileEntityMachineSC.INPUT_SLOTS; i++) {             // a smelter's unused slots: off the screen
             addSlotToContainer(new SlotRecipeInput(machine, i, i < used ? slotX(tanks, i) : -2000, GuiMachineSC.IN_Y));
         }

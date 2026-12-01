@@ -49,6 +49,8 @@ public final class ModBlocks {
     public static com.sc.block.BlockLeadSC.Solid leadBlock;
     public static com.sc.block.BlockLeadSC.Glass leadGlass;
     public static com.sc.block.BlockShowerSC shower;
+    /** The water intake (2026-12-01): water from two sources beside it into a neighbouring boiler, no energy. */
+    public static com.sc.block.BlockWaterIntakeSC waterIntake;
     /** Blocks of the mod's metals (BlockMetalSC.METALS over two blocks). */
     public static com.sc.block.BlockMetalSC metalBlock, metalBlock2;
     public static com.sc.block.BlockQuarrySC quarrySC;
@@ -149,6 +151,9 @@ public final class ModBlocks {
         shower = new com.sc.block.BlockShowerSC();
         GameRegistry.registerBlock(shower, com.sc.block.ItemBlockShowerSC.class, "shower");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityShowerSC.class, "SiliconAge.shower");
+        waterIntake = new com.sc.block.BlockWaterIntakeSC();
+        GameRegistry.registerBlock(waterIntake, com.sc.block.ItemBlockWaterIntakeSC.class, "waterIntake");
+        GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityWaterIntakeSC.class, "SiliconAge.waterIntake");
 
         fieldGeneratorSC = new BlockFieldGeneratorSC();
         GameRegistry.registerBlock(fieldGeneratorSC, com.sc.block.ItemBlockFieldGeneratorSC.class, "fieldGeneratorSC");

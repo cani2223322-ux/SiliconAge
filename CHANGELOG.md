@@ -10,12 +10,16 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Серебро без других модов: щепотка серебряной пыли из галенита в центрифуге выпадает с шансом 33% вместо 12,5% (слиток — примерно с 14 блоков руды вместо 36).
 - Серебряная руда других модов (`oreSilver`) теперь идёт в дробилку: 1 руда — 2 серебряные пыли.
 - Обратный крафт: пыль мода — серебряная, галлиевая, индиевая, ниобиевая и гафниевая пыль на верстаке делится на 9 щепоток (например, для синей резины из серебра других модов).
+- Водозабор: новый блок без энергии и меню. Ставится в воду (рядом 2 источника или больше), набирает 50 мБ воды в тик — ровно на один котёл LV — и сам отдаёт её соседям: котлу, баку, трубам. Крафт из железа, стекла и ведра.
+- Электропомпа (LV): новая машина, те же правила, 100 мБ в тик за 2 EU/t — на два котла LV или один MV; воду отдаёт соседям сама, принимает ускорители и модули бака.
 
 ### English
 
 - Silver without other mods: galena's tiny pile of silver dust in the Centrifuge now drops 33% of the time instead of 12.5% (an ingot from about 14 ore blocks instead of 36).
 - Other mods' silver ore (`oreSilver`) now goes into the Crusher: 1 ore gives 2 silver dusts.
 - Reverse craft: the mod's silver, gallium, indium, niobium and hafnium dust splits into 9 tiny piles on a crafting table (e.g. for blue rubber from other mods' silver).
+- Water Intake: a new block without energy or a screen. Put it in the water (2 sources or more next to it): it takes in 50 mB of water a tick - exactly one LV boiler's worth - and hands it to its neighbours by itself: a boiler, a tank, pipes. Crafted from iron, glass and a bucket.
+- Electric Water Pump (LV): a new machine with the same rules, 100 mB a tick for 2 EU/t - two LV boilers or one MV; it hands the water to its neighbours by itself and takes overclockers and tank extensions.
 
 ## 0.2.6-beta — 2026-12-01
 

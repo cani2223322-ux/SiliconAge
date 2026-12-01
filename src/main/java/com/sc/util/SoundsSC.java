@@ -52,6 +52,7 @@ public final class SoundsSC {
             case ETCHING_BATH:
             case CHLOR_ALKALI_ELECTROLYZER:
             case FLUID_CELL_FILLER: return new Loop("machine.fluid", 0.45F, 1F);
+            case WATER_PUMP: return new Loop("machine.fluid", 0.25F, 0.8F);
             case CVD_CHAMBER:
             case STEPPER:
             case STEPPER_EV:

@@ -96,6 +96,9 @@ public class GuiMachineSC extends GuiContainer {
     private final boolean smelter;
     /** The Matter Compressor: the press with its hopper, the mass gauge (two capsules long, a mark at one), the numbers. */
     private final boolean comp;
+    /** The Electric Water Pump's own screen (2026-12-01): water -> the impeller -> its tank, the six faces, the numbers. */
+    private final boolean pump;
+    private static final int PUMP_SCENE_X = 12, PUMP_TANK_X = 104, PUMP_FACES_X = 142, PUMP_FACE = 9;
     private static final int COMP_X = 88, COMP_Y = 36, COMP_W = 74, COMP_H = 44, COMP_INFO_X = 166, COMP_BAR_Y = 86, COMP_BAR_H = 5;
     /** СМ1 «жидкая материя»: a narrower press, the numbers between it and the singular matter tank (machine gauge), the mode button. */
     private static final int COMP_W_L = 56, COMP_INFO_X_L = 147, COMP_RIGHT_L = 171, COMP_TANK_X = 174, COMP_BTN_Y = 103;
@@ -186,6 +189,7 @@ public class GuiMachineSC extends GuiContainer {
         boil = machine.getMachineType() == com.sc.machine.MachineType.BOILER_LV || machine.getMachineType() == com.sc.machine.MachineType.BOILER_MV;
         smelter = machine.getMachineType().isSmelter();
         comp = machine.getMachineType().isCompressor();
+        pump = machine.getMachineType().isPump();
         station = machine.getMachineType() == com.sc.machine.MachineType.UPGRADE_STATION_MV
                 || machine.getMachineType() == com.sc.machine.MachineType.UPGRADE_STATION_HV
                 || machine.getMachineType() == com.sc.machine.MachineType.UPGRADE_STATION_EV;
@@ -201,10 +205,10 @@ public class GuiMachineSC extends GuiContainer {
         cvd = machine.getMachineType() == com.sc.machine.MachineType.CVD_CHAMBER;
         etch = machine.getMachineType() == com.sc.machine.MachineType.ETCHING_BATH;
         ownTanks = chem || boil ? new int[]{0, 1, 2} : cvd || etch ? new int[]{0, 1} : elec ? new int[]{0, 1, 2, 3} : air ? new int[]{0, 2, 3}
-                : refi ? new int[]{0, 2} : null;
+                : refi ? new int[]{0, 2} : pump ? new int[]{2} : null;
         ownTankX = chem ? new int[]{CHEM_X, CHEM_X + CHEM_IN2, CHEM_X + CHEM_OUT} : boil ? new int[]{CHEM_X, CHEM_X + 32, WATER_X} : cvd || etch ? new int[]{CHEM_X, CVD_TANK2_X}
                 : elec ? new int[]{CHEM_X, ELEC_TANK2_X, ELEC_OUT_X, ELEC_OUT_X + 31}
-                : air ? new int[]{CHEM_X, WATER_X - 33, WATER_X} : refi ? new int[]{CHEM_X, WATER_X} : null;
+                : air ? new int[]{CHEM_X, WATER_X - 33, WATER_X} : refi ? new int[]{CHEM_X, WATER_X} : pump ? new int[]{PUMP_TANK_X} : null;
         xSize = GuiBigSC.W;
         ySize = GuiBigSC.H;
     }
@@ -465,6 +469,16 @@ public class GuiMachineSC extends GuiContainer {
         GuiHoloSC.screen(x + GuiBigSC.SCREEN_X, y + GuiBigSC.SCREEN_Y, GuiBigSC.SCREEN_W, GuiBigSC.SCREEN_H);
         if (smelter) {
             drawSmelterBackground(x, y, partialTicks);
+            GuiEnergyGaugeSC.draw(x + GuiBigSC.GAUGE_X, y + MG_Y, GuiBigSC.GAUGE_W, MG_H,
+                    (float) machine.getEnergyStored() / Math.max(1, machine.getMaxEnergyStored()));
+            battery.draw(x, y, machine.getStackInSlot(TileEntityMachineSC.SLOT_BATTERY));
+            GuiHoloSC.glint(x + GuiBigSC.SCREEN_X, y + GuiBigSC.SCREEN_Y, GuiBigSC.SCREEN_W, GuiBigSC.SCREEN_H);
+            GuiGaugeSC.bind(mc, TEXTURE);
+            GL11.glColor4f(1F, 1F, 1F, 1F);
+            return;
+        }
+        if (pump) {
+            drawPumpBackground(x, y, partialTicks);
             GuiEnergyGaugeSC.draw(x + GuiBigSC.GAUGE_X, y + MG_Y, GuiBigSC.GAUGE_W, MG_H,
                     (float) machine.getEnergyStored() / Math.max(1, machine.getMaxEnergyStored()));
             battery.draw(x, y, machine.getStackInSlot(TileEntityMachineSC.SLOT_BATTERY));
@@ -878,6 +892,11 @@ public class GuiMachineSC extends GuiContainer {
             drawUpgradeLine();
             return;
         }
+        if (pump) {
+            drawPumpText();
+            drawUpgradeLine();
+            return;
+        }
         MachineStatus status = machine.getStatus();
         int ticks = machine.getCurrentRecipeTicks();
         String pctNow = ticks > 0 ? machine.getProgressTicks() * 100 / ticks + "%" : "";
@@ -1050,6 +1069,88 @@ public class GuiMachineSC extends GuiContainer {
     }
 
     /** Each stream a column: input over output, its own progress bar between; the scene, the heat bar, the orb on the right. */
+    // ---- the Electric Water Pump (2026-12-01) ----
+
+    private static int faceX(int f) {
+        return PUMP_FACES_X + (f % 3) * (PUMP_FACE + 2);
+    }
+
+    private static int faceY(int f) {
+        return 44 + (f / 3) * (PUMP_FACE + 2);
+    }
+
+    /** What the pump's face f (ForgeDirection order) touches: 1 a water source, 2 something that takes water, 0 nothing. */
+    private int faceKind(int f) {
+        net.minecraft.world.World w = machine.getWorldObj();
+        if (w == null) {
+            return 0;
+        }
+        net.minecraftforge.common.util.ForgeDirection d = net.minecraftforge.common.util.ForgeDirection.getOrientation(f);
+        int bx = machine.xCoord + d.offsetX, by = machine.yCoord + d.offsetY, bz = machine.zCoord + d.offsetZ;
+        net.minecraft.block.Block b = w.getBlock(bx, by, bz);
+        if ((b == net.minecraft.init.Blocks.water || b == net.minecraft.init.Blocks.flowing_water) && w.getBlockMetadata(bx, by, bz) == 0) {
+            return 1;
+        }
+        net.minecraft.tileentity.TileEntity te = w.getTileEntity(bx, by, bz);
+        return te instanceof net.minecraftforge.fluids.IFluidHandler
+                && ((net.minecraftforge.fluids.IFluidHandler) te).canFill(d.getOpposite(), net.minecraftforge.fluids.FluidRegistry.WATER) ? 2 : 0;
+    }
+
+    /** The name of the block beside face f, for its tooltip. */
+    private String faceBlockName(int f) {
+        net.minecraft.world.World w = machine.getWorldObj();
+        if (w == null) {
+            return "";
+        }
+        net.minecraftforge.common.util.ForgeDirection d = net.minecraftforge.common.util.ForgeDirection.getOrientation(f);
+        int bx = machine.xCoord + d.offsetX, by = machine.yCoord + d.offsetY, bz = machine.zCoord + d.offsetZ;
+        net.minecraft.block.Block b = w.getBlock(bx, by, bz);
+        net.minecraft.item.Item it = net.minecraft.item.Item.getItemFromBlock(b);
+        if (it == null) {
+            return b.getLocalizedName();
+        }
+        return new net.minecraft.item.ItemStack(it, 1, b.getDamageValue(w, bx, by, bz)).getDisplayName();
+    }
+
+    private void drawPumpBackground(int x, int y, float partialTicks) {
+        float t = mc.theWorld == null ? 0F : (mc.theWorld.getTotalWorldTime() % 1000000L) + partialTicks;
+        boolean running = machine.getStatus() == MachineStatus.PROCESSING;
+        GuiSceneSC.waterPump(x + PUMP_SCENE_X, y + 36, PUMP_TANK_X - PUMP_SCENE_X, 40, t, running);
+        FluidTank tank = machine.getTank(2);
+        GuiTankGaugeSC.draw(mc, x + PUMP_TANK_X, y + TANK_Y, tank.getFluid(), tank.getCapacity(), null, false);
+        drawRect(x + PUMP_FACES_X - 4, y + GuiBigSC.SCREEN_Y + 6, x + PUMP_FACES_X - 3, y + GuiBigSC.SCREEN_Y + GuiBigSC.SCREEN_H - 6, 0xFF1E3444);
+        for (int f = 0; f < 6; f++) {
+            int kind = faceKind(f), fx = x + faceX(f), fy = y + faceY(f);
+            drawRect(fx, fy, fx + PUMP_FACE, fy + PUMP_FACE, 0xFF246E96);
+            drawRect(fx + 1, fy + 1, fx + PUMP_FACE - 1, fy + PUMP_FACE - 1,
+                    kind == 1 ? 0xFF488CDC : kind == 2 ? 0xFF3EB852 : 0xFF16222E);
+        }
+    }
+
+    private void drawPumpText() {
+        int w = PUMP_TANK_X - PUMP_SCENE_X - 4;
+        fit(Lang.tr("sc.gui.pump.cap"), PUMP_SCENE_X, CAPTION_Y, w, GuiHoloSC.CYAN & 0xFFFFFF);
+        fit(Lang.tr("sc.gui.pump.tank"), PUMP_TANK_X, TANK_LABEL_Y, GuiTankGaugeSC.WIDTH + 6, GuiHoloSC.LABEL);
+        MachineStatus status = machine.getStatus();
+        fit(status.localized(), PUMP_SCENE_X, 82, w, status == MachineStatus.NO_WATER ? GuiHoloSC.WARN : statusColor(status));
+        fit(Lang.tr("sc.gui.pump.rate", machine.pumpRate(), machine.effectiveEuPerTick()), PUMP_SCENE_X, 93, w, GuiHoloSC.VALUE);
+        int sources = 0, outs = 0;
+        for (int f = 0; f < 6; f++) {
+            int k = faceKind(f);
+            sources += k == 1 ? 1 : 0;
+            outs += k == 2 ? 1 : 0;
+        }
+        fit(outs > 0 ? Lang.tr("sc.gui.pump.outs", outs) : Lang.tr("sc.gui.pump.noouts"), PUMP_SCENE_X, 104, w,
+                outs > 0 ? GuiHoloSC.LABEL : GuiHoloSC.WARN);
+        int rw = GuiBigSC.SCREEN_RIGHT - PUMP_FACES_X;
+        fit(Lang.tr("sc.gui.pump.sources"), PUMP_FACES_X, 33, rw, GuiHoloSC.LABEL);
+        boolean enough = sources >= TileEntityMachineSC.PUMP_SOURCES;
+        fit(Lang.tr("sc.gui.pump.count", sources, TileEntityMachineSC.PUMP_SOURCES), PUMP_FACES_X, 69, rw, enough ? GuiHoloSC.OK : GuiHoloSC.WARN);
+        small(Lang.tr("sc.gui.pump.legend.water"), PUMP_FACES_X, 82, 0x488CDC);
+        small(Lang.tr("sc.gui.pump.legend.out"), PUMP_FACES_X, 89, 0x3EB852);
+        small(Lang.tr("sc.gui.pump.legend.hint"), PUMP_FACES_X, 98, GuiHoloSC.IDLE);
+    }
+
     private void drawSmelterBackground(int x, int y, float partialTicks) {
         float t = mc.theWorld == null ? 0F : (mc.theWorld.getTotalWorldTime() % 1000000L) + partialTicks;
         int streams = machine.getMachineType().smeltStreams();
@@ -2220,6 +2321,7 @@ public class GuiMachineSC extends GuiContainer {
             case CHEM_REACTOR:
             case ETCHING_BATH:
             case FLUID_CELL_FILLER:
+            case WATER_PUMP:
                 return 2;
             case WIRE_SAW:
             case DICING_SAW:
@@ -2288,6 +2390,17 @@ public class GuiMachineSC extends GuiContainer {
             return lines;
         }
 
+        if (pump) {
+            for (int f = 0; f < 6; f++) {
+                if (GuiGaugeSC.isOver(faceX(f), faceY(f), PUMP_FACE, PUMP_FACE, mouseX, mouseY)) {
+                    int kind = faceKind(f);
+                    lines.add(Lang.tr("sc.gui.pump.face." + f));
+                    lines.add(Lang.tr(kind == 1 ? "sc.gui.pump.face.water" : kind == 2 ? "sc.gui.pump.face.out" : "sc.gui.pump.face.none",
+                            faceBlockName(f)));
+                    return lines;
+                }
+            }
+        }
         boolean overTub = washer && GuiGaugeSC.isOver(TUB_X, TUB_Y, TUB_W, TUB_H, mouseX, mouseY);
         boolean overOwnTank = (washer || blast || saw || oxid || coat || step || ion || sput || fill)
                 && GuiGaugeSC.isOver(WATER_X, WATER_Y, GuiTankGaugeSC.WIDTH, GuiTankGaugeSC.HEIGHT, mouseX, mouseY);

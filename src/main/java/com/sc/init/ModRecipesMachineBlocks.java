@@ -60,6 +60,10 @@ public final class ModRecipesMachineBlocks {
         machine(MachineType.ROLLING_MACHINE, i, c, new ItemStack(Blocks.piston), new ItemStack(Blocks.iron_block));
         machine(MachineType.DICING_SAW, i, c, new ItemStack(Items.flint), new ItemStack(Items.diamond));
         machine(MachineType.FLUID_CELL_FILLER, i, c, new ItemStack(Blocks.glass), new ItemStack(Items.bucket));
+        machine(MachineType.WATER_PUMP, i, c, new ItemStack(Items.bucket), new ItemStack(Blocks.piston));
+        // the water intake: no energy, vanilla parts only - the first boiler's water before there is any power
+        OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.waterIntake), new Object[]{
+                "ISI", "IBI", "III", 'I', i, 'S', new ItemStack(Blocks.glass), 'B', new ItemStack(Items.bucket)});
         machine(MachineType.BOILER_LV, i, c, new ItemStack(Items.bucket), new ItemStack(Blocks.furnace));
         machine(MachineType.ELECTRIC_FURNACE, i, c, new ItemStack(ModItems.component("copperCoil")), new ItemStack(Blocks.furnace));
 

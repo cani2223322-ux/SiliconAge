@@ -26,5 +26,6 @@ public final class WorldTestIdeasSC {
         bus.register(new WorldTestComparatorSC());         // ОМ-5
         bus.register(new WorldTestSalvageSC());            // ОМ-6
         bus.register(new WorldTestEnergyBankSC());         // ОМ-7
+        bus.register(new WorldTestPumpsSC());              // water intake and Electric Water Pump (2026-12-01)
     }
 }

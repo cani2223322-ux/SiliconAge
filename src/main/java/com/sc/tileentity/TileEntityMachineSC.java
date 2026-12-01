@@ -502,6 +502,13 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
             }
             return;
         }
+        if (machineType.isPump()) {
+            updatePump();
+            if (status == MachineStatus.PROCESSING) {
+                com.sc.util.SoundsSC.loop(this, com.sc.util.SoundsSC.of(machineType));
+            }
+            return;
+        }
         if (!powerOn || !redstoneAllows()) {
             status = powerOn ? MachineStatus.REDSTONE : MachineStatus.DISABLED;
             dissipateHeat();
@@ -1082,6 +1089,65 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
      * into the counter (free, while it's switched on and has a tick's energy), and with MATTER_PER_CAPSULE of mass, room in
      * the outputs and the energy, it presses a capsule over compressTicks() ticks.
      */
+    /** The water pump: mB of water a working tick at no overclocker (x1/0.7 per overclocker, as a recipe's speed). */
+    public static final int PUMP_RATE = 100;
+    /** Water sources the pump has to touch (an endless source, as the vanilla rule). */
+    public static final int PUMP_SOURCES = 2;
+
+    /** The water pump's rate now: PUMP_RATE, faster with overclockers and the config's machine speed. */
+    public int pumpRate() {
+        return (int) Math.round(PUMP_RATE / Math.pow(0.7, upgradeCount(UpgradeType.OVERCLOCKER)) * com.sc.util.ConfigSC.machineSpeed);
+    }
+
+    /** Water source blocks on the six sides of (x, y, z) - the pump's and the water intake's rule. */
+    public static int waterSources(net.minecraft.world.World world, int x, int y, int z) {
+        int n = 0;
+        for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+            int bx = x + d.offsetX, by = y + d.offsetY, bz = z + d.offsetZ;
+            if (!world.blockExists(bx, by, bz)) {
+                continue;
+            }
+            net.minecraft.block.Block b = world.getBlock(bx, by, bz);
+            if ((b == net.minecraft.init.Blocks.water || b == net.minecraft.init.Blocks.flowing_water) && world.getBlockMetadata(bx, by, bz) == 0) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** How many water sources the pump touched at its last check (the screen shows it). */
+    public int pumpSources;
+
+    /** The water pump: water from the sources round it into its tank, and on into its neighbours by itself. */
+    private void updatePump() {
+        if (worldObj.getTotalWorldTime() % 20 == (xCoord + zCoord & 15)) {
+            pumpSources = waterSources(worldObj, xCoord, yCoord, zCoord);
+        }
+        pushFluids();
+        if (!powerOn || !redstoneAllows()) {
+            status = powerOn ? MachineStatus.REDSTONE : MachineStatus.DISABLED;
+            return;
+        }
+        if (pumpSources < PUMP_SOURCES) {
+            status = MachineStatus.NO_WATER;
+            return;
+        }
+        FluidTank tank = getTank(2);
+        int room = tank.getCapacity() - tank.getFluidAmount();
+        if (room <= 0 || tank.getFluid() != null && tank.getFluid().getFluid() != net.minecraftforge.fluids.FluidRegistry.WATER) {
+            status = MachineStatus.OUTPUT_FULL;
+            return;
+        }
+        if (getEnergyStored() < effectiveEuPerTick()) {
+            status = MachineStatus.NO_POWER;
+            return;
+        }
+        drawEu(exactEuPerTick());
+        tank.fill(new FluidStack(net.minecraftforge.fluids.FluidRegistry.WATER, Math.min(room, pumpRate())), true);
+        status = MachineStatus.PROCESSING;
+        fluidChanged();
+    }
+
     private void updateCompressor() {
         if (!powerOn || !redstoneAllows()) {
             status = powerOn ? MachineStatus.REDSTONE : MachineStatus.DISABLED;
@@ -1198,21 +1264,35 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
                     }
                 }
             }
+            if (te instanceof IFluidHandler && !machineType.isPump()) {      // the pump pushes its water by itself (pushFluids)
+                pushFluids((IFluidHandler) te, dir);
+            }
+        }
+    }
+
+    /** The pump's own push: its water into every neighbour that takes it, without an ejector. */
+    private void pushFluids() {
+        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+            net.minecraft.tileentity.TileEntity te = neighbour(dir);
             if (te instanceof IFluidHandler) {
-                IFluidHandler handler = (IFluidHandler) te;
-                for (FluidTank tank : new FluidTank[]{outputTankA, outputTankB}) {
-                    FluidStack held = tank.getFluid();
-                    if (held == null || held.amount <= 0 || !handler.canFill(dir.getOpposite(), held.getFluid())) {
-                        continue;
-                    }
-                    FluidStack offer = held.copy();
-                    offer.amount = Math.min(FLUID_MOVE, held.amount);
-                    int accepted = Math.min(offer.amount, handler.fill(dir.getOpposite(), offer, true));   // СХ-5 (as Э-4): never trust more than offered
-                    if (accepted > 0) {
-                        tank.drain(accepted, true);
-                        fluidChanged();
-                    }
-                }
+                pushFluids((IFluidHandler) te, dir);
+            }
+        }
+    }
+
+    /** The output tanks into one neighbour, up to FLUID_MOVE mB each a tick. */
+    private void pushFluids(IFluidHandler handler, ForgeDirection dir) {
+        for (FluidTank tank : new FluidTank[]{outputTankA, outputTankB}) {
+            FluidStack held = tank.getFluid();
+            if (held == null || held.amount <= 0 || !handler.canFill(dir.getOpposite(), held.getFluid())) {
+                continue;
+            }
+            FluidStack offer = held.copy();
+            offer.amount = Math.min(FLUID_MOVE, held.amount);
+            int accepted = Math.min(offer.amount, handler.fill(dir.getOpposite(), offer, true));   // СХ-5 (as Э-4): never trust more than offered
+            if (accepted > 0) {
+                tank.drain(accepted, true);
+                fluidChanged();
             }
         }
     }
@@ -1682,7 +1762,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
                     && !(com.sc.item.ItemUpgradeSC.typeOf(stack) == UpgradeType.QUALITY && !hasDefects(machineType))
                     // (the Matter Compressor has no recipes, but its singular-matter tank takes extensions - tankCapacity)
                     && !(com.sc.item.ItemUpgradeSC.typeOf(stack) == UpgradeType.TANK_EXTENSION && !usesAnyTank(machineType)
-                            && !machineType.isCompressor());
+                            && !machineType.isCompressor() && !machineType.isPump());
         }
         if (machineType.isSmelter()) {
             return slot < machineType.smeltStreams() && smeltResult(stack) != null;

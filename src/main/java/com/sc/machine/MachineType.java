@@ -62,7 +62,14 @@ public enum MachineType {
      * block machineSC3, meta 0): the EUV Lithograph (QV) - processor wafers with the EUV mask, krypton / fluorine and heat (a Stepper's
      * kin). Its recipes and screen are ОМ-4's. TODO(balance): EU/t
      */
-    EUV_LITHOGRAPH("EUVLithograph", Tier.QV, 8000, true);
+    EUV_LITHOGRAPH("EUVLithograph", Tier.QV, 8000, true),
+    /**
+     * Electric water pump (2026-12-01): next to at least two water sources it fills its tank with
+     * TileEntityMachineSC.PUMP_RATE mB/t and pushes the water into its neighbours by itself (boilers,
+     * tanks, pipes). Not a recipe machine - a branch of its own in TileEntityMachineSC. Appended last:
+     * machineSC3 meta 1.
+     */
+    WATER_PUMP("WaterPump", Tier.LV, 2, false);
 
     public final String displayName;
     public final Tier tier;
@@ -94,6 +101,11 @@ public enum MachineType {
     /** The Matter Compressor: any item becomes mass, mass becomes capsules (no RecipeRegistry recipes). */
     public boolean isCompressor() {
         return this == MATTER_COMPRESSOR;
+    }
+
+    /** The electric water pump: water from the sources round it, no recipes. */
+    public boolean isPump() {
+        return this == WATER_PUMP;
     }
 
     /** Pieces a smelter works on at once (input slot i -> output slot i). */

@@ -499,7 +499,8 @@ public final class BookContent {
             stats.row(null, Lang.tr("sc.book.t.tier"), type.tier.name());
             stats.row(null, Lang.tr("sc.book.t.use"), type.euPerTick + " EU/t");
             stats.row(null, Lang.tr("sc.book.t.recipes"), type.isSmelter() ? Lang.tr("sc.manual.machines.smelts")
-                    : type.isCompressor() ? Lang.tr("sc.nei.comp.any") : String.valueOf(recipes.size()));
+                    : type.isCompressor() ? Lang.tr("sc.nei.comp.any") : type.isPump() ? Lang.tr("sc.book.pump.recipes")
+                    : String.valueOf(recipes.size()));
             if (type.heatCapable) {
                 stats.row(null, Lang.tr("sc.book.t.heat"), Lang.tr("sc.book.yes"));
             }
@@ -540,6 +541,15 @@ public final class BookContent {
             crafting(e, st);
             list.add(e);
         }
+        // the water intake (no energy, not a machine) beside the machines: the LV boiler's first water
+        ItemStack intake = new ItemStack(ModBlocks.waterIntake);
+        BookEntry wi = new BookEntry("waterIntake", c, intake, intake.getDisplayName());
+        wi.about(intake).add(BookEl.head(intake.getDisplayName(), intake)).addAll(paras("sc.manual.intake",
+                new Object[]{TileEntityMachineSC.PUMP_SOURCES, com.sc.tileentity.TileEntityWaterIntakeSC.RATE,
+                        com.sc.tileentity.TileEntityWaterIntakeSC.TANK},
+                new Object[]{TileEntityMachineSC.PUMP_RATE, MachineType.WATER_PUMP.euPerTick}));
+        crafting(wi, intake);
+        list.add(wi);
         int clear = com.sc.machine.UpgradeType.CLEAR_MB_PER_EU;
         list.add(simple("sides", c, new ItemStack(ModBlocks.pipeSC), "sc.manual.machines.sideshead", "sc.manual.machines.sides")
                 .addAll(paras("sc.manual.machines.vent", new Object[]{clear})));
