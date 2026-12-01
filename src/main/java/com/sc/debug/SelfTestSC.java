@@ -7232,6 +7232,13 @@ public final class SelfTestSC {
                         && pumpTe.isItemValidForSlot(TileEntityMachineSC.FIRST_UPGRADE_SLOT, ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TANK_EXTENSION))
                         && pumpTe.pumpRate() == TileEntityMachineSC.PUMP_RATE && com.sc.tileentity.TileEntityWaterIntakeSC.RATE == 50,
                 "water: the pump (machineSC3:1) and the intake craft; the pump takes tank extensions, 100 mB/t; the intake 50 mB/t");
+        // 2026-12-01: ingots back to dust in the Crusher (not aluminium: its dust is alumina)
+        MachineRecipe agIngot = RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{ModItems.ingot.stackOf(Material.SILVER)}, null, null);
+        MachineRecipe feIngot = RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{new ItemStack(net.minecraft.init.Items.iron_ingot)}, null, null);
+        MachineRecipe alIngot = RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{ModItems.ingot.stackOf(Material.ALUMINIUM)}, null, null);
+        check(agIngot != null && agIngot.outputs[0].isItemEqual(ModItems.dust.stackOf(Material.SILVER)) && agIngot.outputs[0].stackSize == 1
+                        && feIngot != null && feIngot.outputs[0].isItemEqual(ModItems.dust.stackOf(Material.IRON)) && alIngot == null,
+                "crusher: a silver ingot -> silver dust, an iron ingot -> iron dust; no aluminium ingot -> alumina");
         // МШ-8: the cached names give the same answers as before; the 4-argument isSameIngredient agrees with the old one
         ItemStack[][] probes = {{ModItems.ingot.stackOf(Material.COPPER)}, {new ItemStack(net.minecraft.init.Blocks.cobblestone)},
                 {null}, {ModItems.dust.stackOf(Material.IRON)}, {ModItems.crushedOre.stackOf(Material.COPPER)}};

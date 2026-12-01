@@ -103,6 +103,7 @@ public final class ModRecipesOreProcessing {
         registerTinyDustCompacting();
         registerBootstrapSmelting();
         registerDustSmelting();
+        registerIngotCrushing();
         registerCarbonAndCoke();
         registerSteel();
         registerAluminium();
@@ -334,6 +335,36 @@ public final class ModRecipesOreProcessing {
             }
             GameRegistry.addSmelting(ModItems.dust.stackOf(material), ModItems.ingot.stackOf(material), 0.3F);
         }
+    }
+
+    /**
+     * 2026-12-01: an ingot back to its dust in the Crusher, 1 to 1 - the dust smelts back to the same ingot, so nothing
+     * multiplies. Any mod's ingot fits (machine recipes match the shared ore name, ingotSilver...): another mod's silver
+     * ingot becomes our dust and then our tiny piles. Not for the metals whose dust is no metal powder or doesn't smelt
+     * back (aluminium - Al2O3, magnesium - MgO, steel, titanium), as registerDustSmelting.
+     */
+    private static void registerIngotCrushing() {
+        for (Material material : Material.values()) {
+            if (!material.hasIngot || !material.hasDust || material == Material.ALUMINIUM || material == Material.STEEL
+                    || material == Material.MAGNESIUM || material == Material.TITANIUM) {
+                continue;
+            }
+            ItemStack ingot = ModItems.ingot.stackOf(material);
+            if (ingot == null) {
+                continue;
+            }
+            ingotToDust(ingot, ModItems.dust.stackOf(material));
+        }
+        ingotToDust(new ItemStack(Items.iron_ingot), ModItems.dust.stackOf(Material.IRON));
+        ingotToDust(new ItemStack(Items.gold_ingot), ModItems.dust.stackOf(Material.GOLD));
+    }
+
+    private static void ingotToDust(ItemStack ingot, ItemStack dust) {
+        if (dust == null || RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{ingot}, null, null) != null) {
+            return;
+        }
+        RecipeRegistry.register(new MachineRecipe(MachineType.CRUSHER, new ItemStack[]{ingot}, null, null,
+                new ItemStack[]{dust}, null, null, CRUSHER_TICKS, 0f));
     }
 
     /** §11.4: vanilla Coal/Charcoal -> Crusher -> dustCarbon + 10% dustTinyAsh. §17: Coal -> Kiln -> Coke. */
