@@ -19,7 +19,12 @@ public class ItemDrillHeadSC extends Item {
         STEEL("drillHeadSteel", 1, 30F, 2000),
         TUNGSTEN("drillHeadTungsten", 2, 100F, 8000),
         DIAMOND("drillHeadDiamond", 4, 100F, 32000),
-        EXO("drillHeadExo", 8, 100F, 0);
+        EXO("drillHeadExo", 8, 100F, 0),
+        /**
+         * 2026-12-01: the LV quarry's head without steel - iron, as fast as the steel one, half its life. Appended last: the
+         * other heads keep their places in ModItems.DRILL_HEADS (index 0 steel ... 3 Exo).
+         */
+        IRON("drillHeadIron", 1, 30F, 1000);
 
         public final String name;
         public final int blocksPerSecond;

@@ -561,7 +561,11 @@ final class SelfTestIdeasSC {
                 weights.append(weights.length() == 0 ? "" : ", ").append(t.getUnlocalizedName()).append(" w").append(w).append(" parts w").append(most);
             }
         }
-        dearer &= tools.size() == com.sc.init.PasteRepairRecipeSC.TOOLS.length + 3 && weights.length() == 0;
+        int wearingHeads = 0;                              // steel, tungsten, diamond and (2026-12-01) iron - the Exo never wears
+        for (com.sc.item.ItemDrillHeadSC h : com.sc.init.ModItems.DRILL_HEADS) {
+            wearingHeads += h.kind.life > 0 ? 1 : 0;
+        }
+        dearer &= tools.size() == com.sc.init.PasteRepairRecipeSC.TOOLS.length + wearingHeads && wearingHeads == 4 && weights.length() == 0;
         String l = lang("item.siliconage.nanitePaste.name", "sc.tooltip.nanitePaste", "sc.tooltip.nanitePaste.details", "sc.tooltip.nanitePaste.howto",
                 "sc.tooltip.pasteRepairs", "sc.tooltip.pasteRepairs.done", "sc.tooltip.pasteNext", "sc.tooltip.loot.singularScrap.howto", "sc.tooltip.loot.inductionThread.howto",
                 "sc.tooltip.loot.boiledLoop.howto", "sc.tooltip.loot.plasmaCondensate.howto", "sc.tooltip.loot.naturalWafer.howto",

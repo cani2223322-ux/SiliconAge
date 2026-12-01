@@ -7247,6 +7247,20 @@ public final class SelfTestSC {
         check(cuPipe[0] != null && cuPipe[0].stackSize == 4 && galv[0] != null && galv[0].stackSize == 6
                         && galv[0].getItemDamage() == com.sc.util.PipeType.STEEL.ordinal(),
                 "crafting: a copper pipe ring -> 4 pipes, the galvanised steel pipe -> 6");
+        // 2026-12-01: the LV quarry without steel or a transistor, with the new Iron Drill Head
+        ItemStack ironHead = new ItemStack(ModItems.DRILL_HEADS.get(com.sc.item.ItemDrillHeadSC.Kind.IRON.ordinal()));
+        ItemStack[] headOut = new ItemStack[1], lvQuarry = new ItemStack[1];
+        ItemStack ironIngot = new ItemStack(net.minecraft.init.Items.iron_ingot), ironBlock = new ItemStack(net.minecraft.init.Blocks.iron_block);
+        craft3(headOut, new String[]{"i i", "ibi", " i "}, 'i', ironIngot, 'b', ironBlock);
+        craft3(lvQuarry, new String[]{"iri", "kbk", "chc"}, 'i', ironIngot, 'r', new ItemStack(net.minecraft.init.Items.repeater),
+                'k', new ItemStack(ModItems.component("copperCoil")), 'b', ironBlock,
+                'c', new ItemStack(com.sc.init.ModBlocks.cableSC, 1, com.sc.energy.CableType.COPPER_INSULATED.ordinal()), 'h', ironHead);
+        com.sc.tileentity.TileEntityQuarrySC lvTe = new com.sc.tileentity.TileEntityQuarrySC();
+        check(headOut[0] != null && headOut[0].isItemEqual(ironHead) && ModItems.DRILL_HEADS.get(0).kind == com.sc.item.ItemDrillHeadSC.Kind.STEEL
+                        && lvQuarry[0] != null && lvQuarry[0].getItem() == net.minecraft.item.Item.getItemFromBlock(com.sc.init.ModBlocks.quarrySC)
+                        && lvQuarry[0].getItemDamage() == 0
+                        && lvTe.isItemValidForSlot(com.sc.tileentity.TileEntityQuarrySC.SLOT_HEAD, ironHead),
+                "quarry LV: iron + a repeater + the Iron Drill Head (iron, an iron block); the iron head fits its slot");
         // МШ-8: the cached names give the same answers as before; the 4-argument isSameIngredient agrees with the old one
         ItemStack[][] probes = {{ModItems.ingot.stackOf(Material.COPPER)}, {new ItemStack(net.minecraft.init.Blocks.cobblestone)},
                 {null}, {ModItems.dust.stackOf(Material.IRON)}, {ModItems.crushedOre.stackOf(Material.COPPER)}};

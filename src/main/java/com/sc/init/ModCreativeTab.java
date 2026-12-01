@@ -66,7 +66,12 @@ public class ModCreativeTab extends CreativeTabs {
         add(order, ModItems.battery, ModBlocks.wirelessTx, ModBlocks.wirelessRx, ModBlocks.quantumTranslator, ModItems.linkCard,
                 ModItems.entangledCrystal, ModBlocks.energyConverter, ModItems.converterModule);
         add(order, ModBlocks.quarrySC, ModItems.quarryModule, ModItems.oreScanner, ModItems.areaCard, ModItems.oreLens);
-        order.addAll(ModItems.DRILL_HEADS);
+        order.add(ModItems.DRILL_HEADS.get(com.sc.item.ItemDrillHeadSC.Kind.IRON.ordinal()));   // the iron head first, then steel ... Exo
+        for (com.sc.item.ItemDrillHeadSC h : ModItems.DRILL_HEADS) {
+            if (h.kind != com.sc.item.ItemDrillHeadSC.Kind.IRON) {
+                order.add(h);
+            }
+        }
         add(order, ModBlocks.pipeSC, ModBlocks.tubeItemPneumatic, ModBlocks.conduitBundle, ModBlocks.tankSC);
         add(order, ModBlocks.fieldGeneratorSC);
         // radiation: lead, the suit, the dosimeter, the radioprotector, the shower

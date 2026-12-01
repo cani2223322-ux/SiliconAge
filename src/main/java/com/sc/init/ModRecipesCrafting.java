@@ -353,8 +353,15 @@ public final class ModRecipesCrafting {
                 'H', ingot(Material.HAFNIUM), 'E', comp("energyCellHV"), 'C', controller, 'X', worn[2]);
         ItemStack lv = new ItemStack(ModBlocks.quarrySC, 1, 0), mv = new ItemStack(ModBlocks.quarrySC, 1, 1),
                 hv = new ItemStack(ModBlocks.quarrySC, 1, 2), ev = new ItemStack(ModBlocks.quarrySC, 1, 3);
-        OreRecipes.shaped(lv, "STS", "KXK", "CHC",
-                'S', ingot(Material.STEEL), 'T', transistor, 'K', comp("copperCoil"), 'X', comp("steelCasing"), 'C', wire, 'H', worn[0]);
+        // 2026-12-01: the LV quarry without steel or a transistor (both mid-game): iron, a repeater, an iron block for the
+        // casing; the head - the iron one (the IRON kind, last in DRILL_HEADS) or a steel one already made
+        ItemStack ironHead = heads[com.sc.item.ItemDrillHeadSC.Kind.IRON.ordinal()], ironHeadWorn = worn[com.sc.item.ItemDrillHeadSC.Kind.IRON.ordinal()];
+        OreRecipes.shaped(ironHead, "I I", "IXI", " I ", 'I', new ItemStack(Items.iron_ingot), 'X', new ItemStack(Blocks.iron_block));
+        for (ItemStack head : new ItemStack[]{ironHeadWorn, worn[0]}) {
+            OreRecipes.shaped(lv, "ITI", "KXK", "CHC",
+                    'I', new ItemStack(Items.iron_ingot), 'T', new ItemStack(Items.repeater), 'K', comp("copperCoil"),
+                    'X', new ItemStack(Blocks.iron_block), 'C', wire, 'H', head);
+        }
         // РЦ-2: a quarry a tier up keeps the old one's EU, tanks, settings and filter (CarryRecipe.COPY)
         GameRegistry.addRecipe(new CarryRecipe(mv, CarryRecipe.COPY, com.sc.block.BlockQuarrySC.class, null, "PCP", "KXK", "PCP",
                 'P', comp("tiPlate"), 'C', cable(CableType.SILVER), 'K', comp("copperCoil"), 'X', lv));
