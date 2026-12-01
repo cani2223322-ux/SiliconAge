@@ -56,7 +56,7 @@ public final class ModRecipesOreProcessing {
     private enum OreYield {
         CHALCOPYRITE(OreEntry.CHALCOPYRITE, Material.COPPER),
         CASSITERITE(OreEntry.CASSITERITE, Material.TIN),
-        GALENA(OreEntry.GALENA, Material.LEAD, Material.SILVER, 0.125f),
+        GALENA(OreEntry.GALENA, Material.LEAD, Material.SILVER, 0.33f),
         SPHALERITE(OreEntry.SPHALERITE, Material.ZINC, Material.GALLIUM, 0.06f, Material.INDIUM, 0.04f),
         BAUXITE(OreEntry.BAUXITE, Material.ALUMINIUM),
         ILMENITE(OreEntry.ILMENITE, Material.TITANIUM),
@@ -412,7 +412,7 @@ public final class ModRecipesOreProcessing {
     /**
      * МШ-7 (audit 2026-10-20): other mods' ores from the ore dictionary - "ore" + the material's name (oreCopper, oreTin, oreLead,
      * oreZinc, oreTitanium, oreTungsten, orePlatinum, oreLithium...; for aluminium also oreAluminum and oreBauxite) of every
-     * material the mod has crushed ore for - crush into 2 crushed ores, no by-products. This mod's own ores (named after their
+     * material the mod has crushed ore for - crush into 2 crushed ores, no by-products; oreSilver into 2 silver dusts. This mod's own ores (named after their
      * minerals) and stacks the crusher already knows (vanilla iron / gold, a name registered twice) are left alone. From
      * SCMod.postInit: every mod has registered its ores by then.
      * @return how many recipes were added
@@ -444,6 +444,20 @@ public final class ModRecipesOreProcessing {
                     added++;
                 }
             }
+        }
+        // Silver has no crushed ore here (galena's by-product), so another mod's oreSilver goes straight to 2 dusts.
+        for (ItemStack ore : net.minecraftforge.oredict.OreDictionary.getOres("oreSilver")) {
+            if (ore == null || ore.getItem() == null || isOwn(ore)) {
+                continue;
+            }
+            ItemStack one = ore.copy();
+            one.stackSize = 1;
+            if (RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{one}, null, null) != null) {
+                continue;
+            }
+            RecipeRegistry.register(new MachineRecipe(MachineType.CRUSHER, new ItemStack[]{one}, null, null,
+                    new ItemStack[]{stack(ModItems.dust, Material.SILVER, 2)}, null, null, CRUSHER_TICKS, 0f));
+            added++;
         }
         return added;
     }

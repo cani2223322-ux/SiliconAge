@@ -7203,6 +7203,12 @@ public final class SelfTestSC {
         } else {
             System.out.println("[SC-TEST] INFO crusher (МШ-7): no other mod's oreCopper loaded - the foreign ore recipe not checked");
         }
+        MachineRecipe galenaSpin = RecipeRegistry.findMatch(MachineType.CENTRIFUGE,
+                new ItemStack[]{ModItems.purifiedCrushedOre.stackOf(Material.LEAD)}, null, null);
+        check(galenaSpin != null && galenaSpin.byproducts.length >= 1
+                        && galenaSpin.byproducts[0].isItemEqual(ModItems.dustTiny.stackOf(Material.SILVER))
+                        && Math.abs(galenaSpin.byproductChances[0] - 0.33f) < 1e-6,
+                "centrifuge: purified galena -> lead dust + 33% tiny silver dust");
         // МШ-8: the cached names give the same answers as before; the 4-argument isSameIngredient agrees with the old one
         ItemStack[][] probes = {{ModItems.ingot.stackOf(Material.COPPER)}, {new ItemStack(net.minecraft.init.Blocks.cobblestone)},
                 {null}, {ModItems.dust.stackOf(Material.IRON)}, {ModItems.crushedOre.stackOf(Material.COPPER)}};
