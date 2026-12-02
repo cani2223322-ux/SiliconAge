@@ -196,10 +196,13 @@ public final class ModRecipesOreProcessing {
         gemOre(new ItemStack(Blocks.emerald_ore), new ItemStack(Items.emerald, 1), new ItemStack(Items.emerald, 1), 0.25f);
 
         // Nether quartz is SiO2 too: a second, poorer way into the silicon chain (quartzite ore gives 2 sand).
-        RecipeRegistry.register(new MachineRecipe(MachineType.CRUSHER,
-                new ItemStack[]{new ItemStack(Items.quartz, 2)}, null, null,
-                new ItemStack[]{ModItems.siliconMaterial.stackOf(com.sc.util.SiliconMaterial.SILICA_SAND)}, null, null,
-                CRUSHER_TICKS, 0f));
+        // With AE2 the Crusher grinds a quartz to AE2's nether quartz dust and two dusts to the sand (compat.Ae2CompatSC).
+        if (!com.sc.compat.Ae2CompatSC.present()) {
+            RecipeRegistry.register(new MachineRecipe(MachineType.CRUSHER,
+                    new ItemStack[]{new ItemStack(Items.quartz, 2)}, null, null,
+                    new ItemStack[]{ModItems.siliconMaterial.stackOf(com.sc.util.SiliconMaterial.SILICA_SAND)}, null, null,
+                    CRUSHER_TICKS, 0f));
+        }
         // Diamond grit for the diamond wire and blade (ModRecipesMachineBlocks).
         RecipeRegistry.register(new MachineRecipe(MachineType.CRUSHER,
                 new ItemStack[]{new ItemStack(Items.diamond)}, null, null,

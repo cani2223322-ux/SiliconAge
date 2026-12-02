@@ -206,12 +206,19 @@ public class SCMod {
     public void postInit(FMLPostInitializationEvent event) {
         ModRecipesCrafting.metalBlocksLate();            // after every mod's ore dictionary and recipes
         ModRecipesOreProcessing.registerForeignOres();   // МШ-7: other mods' oreCopper, oreTin... crush into 2 crushed ores
+        com.sc.compat.Ae2CompatSC.postInit();            // AE2: its quartz and fluix in the Crusher; sand -> silicon (AE2 / Ender IO)
+        if (System.getProperty("sc.selftest") != null) {
+            com.sc.debug.SelfTestAe2SC.run();            // those recipes, once AE2's items are there
+        }
         proxy.postInit();
     }
 
     /** Every mod has registered everything: the Substrate's ids checked against Galacticraft and the biome slots again. */
     @Mod.EventHandler
     public void loadComplete(cpw.mods.fml.common.event.FMLLoadCompleteEvent event) {
+        if (System.getProperty("sc.selftest") != null) {
+            com.sc.debug.SelfTestAe2SC.loadComplete();   // AE2 names its materials after our postInit
+        }
         com.sc.dim.SubstrateSC.loadComplete();
     }
 

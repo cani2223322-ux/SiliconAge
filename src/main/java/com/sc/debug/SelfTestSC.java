@@ -4023,7 +4023,8 @@ public final class SelfTestSC {
         check(TileEntityMachineSC.matterMass(ModItems.dust.stackOf(Material.DIAMOND)) == 0
                         && TileEntityMachineSC.matterMass(ModItems.dust.stackOf(Material.IRON)) > 0
                         && !crusher.canInsertItem(0, dia, 1) && !crusher.canInsertItem(0, qz, 1)
-                        && crusher.isItemValidForSlot(0, dia) && crusher.isItemValidForSlot(0, qz)
+                        // with AE2 the quartz recipe comes in postInit (compat.Ae2CompatSC) - not there yet in preInit
+                        && crusher.isItemValidForSlot(0, dia) && (com.sc.compat.Ae2CompatSC.present() || crusher.isItemValidForSlot(0, qz))
                         && crusher.canInsertItem(0, new ItemStack(net.minecraft.init.Blocks.iron_ore), 1),
                 "fixes 2026-10-07: diamond dust kept out of the compressor, Crusher takes diamonds / quartz by hand only");
     }
@@ -4075,7 +4076,9 @@ public final class SelfTestSC {
                 new ItemStack[]{ModItems.dust.stackOf(Material.IRON), ModItems.dust.stackOf(Material.CARBON)}, null, null);
         int wires = com.sc.manual.BookContent.craftingFor(new ItemStack(ModItems.TOOLS.get(com.sc.util.SCToolType.DIAMOND_WIRE))).size();
         int blades = com.sc.manual.BookContent.craftingFor(new ItemStack(ModItems.TOOLS.get(com.sc.util.SCToolType.DIAMOND_BLADE))).size();
-        check(quartz1 == null && quartz2 != null && quartz2.outputs[0].getItem() == ModItems.siliconMaterial
+        // with AE2 the quartz goes through its dust (compat.Ae2CompatSC, from postInit - SelfTestAe2SC checks it)
+        boolean ae2 = com.sc.compat.Ae2CompatSC.present();
+        check(quartz1 == null && (ae2 ? quartz2 == null : quartz2 != null && quartz2.outputs[0].getItem() == ModItems.siliconMaterial)
                         && grit != null && grit.outputs[0].isItemEqual(ModItems.dust.stackOf(Material.DIAMOND))
                         && steel != null && steel.outputs[0].isItemEqual(ModItems.ingot.stackOf(Material.STEEL))
                         && wires >= 2 && blades >= 2,
