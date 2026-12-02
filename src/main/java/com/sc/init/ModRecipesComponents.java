@@ -166,6 +166,22 @@ public final class ModRecipesComponents {
                 200, 0f));
     }
 
+    /**
+     * 2026-12-02: the hevea - rubber with no slime and no machine: latex in a plain furnace gives 1 rubber, in the Kiln 2 (as
+     * slime); the tap and the cup from vanilla things; its log makes jungle planks and charcoal like any log.
+     */
+    private static void registerHevea() {
+        RecipeRegistry.register(new MachineRecipe(MachineType.KILN,
+                new ItemStack[]{new ItemStack(ModItems.latex)}, null, null,
+                new ItemStack[]{new ItemStack(ModItems.rubber, 2)}, null, null,
+                100, 0f));
+        cpw.mods.fml.common.registry.GameRegistry.addSmelting(ModItems.latex, new ItemStack(ModItems.rubber), 0.2F);
+        cpw.mods.fml.common.registry.GameRegistry.addSmelting(ModBlocks.heveaLog, new ItemStack(Items.coal, 1, 1), 0.15F);
+        OreRecipes.shapeless(new ItemStack(net.minecraft.init.Blocks.planks, 4, 3), new ItemStack(ModBlocks.heveaLog));
+        OreRecipes.shaped(new ItemStack(ModItems.heveaTap), " I", "S ", 'I', "ingotIron", 'S', "stickWood");
+        OreRecipes.shaped(new ItemStack(ModBlocks.latexCup, 2), "B B", " B ", 'B', new ItemStack(Items.brick));
+    }
+
     /** §11.6: both variants are the base Rubber plus a dopant, one cold, one fired. */
     private static void registerRubberVariants() {
         // TODO(§4): the only rubber source is the Refinery - an HV machine on crude oil - yet
@@ -178,6 +194,7 @@ public final class ModRecipesComponents {
                 100, 0f));
         OreRecipes.shapeless(new ItemStack(ModItems.rubberBlue),
                 new ItemStack(ModItems.rubber), ModItems.dustTiny.stackOf(Material.SILVER));
+        registerHevea();
         // rubberHeatResist already has its Kiln recipe in ModRecipesInfrastructure.
     }
 

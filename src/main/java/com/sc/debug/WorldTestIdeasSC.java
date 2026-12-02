@@ -31,5 +31,6 @@ public final class WorldTestIdeasSC {
         bus.register(new WorldTestIc2LossSC());            // our copper on IC2 / IndustrialUpgrade's net (2026-12-02)
         bus.register(new WorldTestQuarryChunksSC());       // the quarry's Chunk Loader window and switch (2026-12-02)
         bus.register(new WorldTestIc2ReloadSC());          // our tiles stay in IC2's net through chunk reloads (2026-12-02)
+        bus.register(new WorldTestHeveaSC());              // the hevea, its cuts, the cup, the Plantation Controller (2026-12-02)
     }
 }

@@ -61,6 +61,8 @@ public final class ModRecipesMachineBlocks {
         machine(MachineType.DICING_SAW, i, c, new ItemStack(Items.flint), new ItemStack(Items.diamond));
         machine(MachineType.FLUID_CELL_FILLER, i, c, new ItemStack(Blocks.glass), new ItemStack(Items.bucket));
         machine(MachineType.WATER_PUMP, i, c, new ItemStack(Items.bucket), new ItemStack(Blocks.piston));
+        // the Plantation Controller: shears and a hoe - it plants, feeds and gathers (2026-12-02)
+        machine(MachineType.PLANTATION, i, c, new ItemStack(Items.iron_hoe), new ItemStack(Items.shears));
         // the water intake: no energy, vanilla parts only - the first boiler's water before there is any power
         OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.waterIntake), new Object[]{
                 "ISI", "IBI", "III", 'I', i, 'S', new ItemStack(Blocks.glass), 'B', new ItemStack(Items.bucket)});

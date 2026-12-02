@@ -744,8 +744,9 @@ public final class SelfTestSC {
         com.sc.machine.UpgradeType[] types = com.sc.machine.UpgradeType.values();
         com.sc.machine.UpgradeType split = com.sc.machine.UpgradeType.OUTPUT_SPLITTER, adapt = com.sc.machine.UpgradeType.ADAPTIVE_TRANSFORMER;
         int up = com.sc.tileentity.TileEntityEnergyStorageSC.FIRST_UPGRADE_SLOT;
-        check(split.ordinal() == types.length - 2 && adapt.ordinal() == types.length - 1
-                        && com.sc.machine.UpgradeType.RAD_SHIELDING.ordinal() == types.length - 3
+        // their metas stay 13 and 14 (2026-12-02: the plantation's modules came after them)
+        check(split.ordinal() == 13 && adapt.ordinal() == 14 && com.sc.machine.UpgradeType.FARM_RANGE.ordinal() == 15
+                        && com.sc.machine.UpgradeType.RAD_SHIELDING.ordinal() == 12
                         && split.storageOnly() && adapt.storageOnly() && !split.forGenerators() && !adapt.forGenerators()
                         && !split.fieldOnly() && !adapt.generatorOnly()
                         && !new com.sc.tileentity.TileEntityChargePadSC().isItemValidForSlot(up, ModItems.upgrade.stackOf(adapt)),

@@ -51,6 +51,12 @@ public final class ModBlocks {
     public static com.sc.block.BlockShowerSC shower;
     /** The water intake (2026-12-01): water from two sources beside it into a neighbouring boiler, no energy. */
     public static com.sc.block.BlockWaterIntakeSC waterIntake;
+    /** 2026-12-02: the hevea (rubber tree) - its log, the log with a tapping cut, leaves, sapling; the latex cup. */
+    public static com.sc.block.BlockHeveaLogSC heveaLog;
+    public static com.sc.block.BlockHeveaTapSC heveaTap;
+    public static com.sc.block.BlockHeveaLeavesSC heveaLeaves;
+    public static com.sc.block.BlockHeveaSaplingSC heveaSapling;
+    public static com.sc.block.BlockLatexCupSC latexCup;
     /** Blocks of the mod's metals (BlockMetalSC.METALS over two blocks). */
     public static com.sc.block.BlockMetalSC metalBlock, metalBlock2;
     public static com.sc.block.BlockQuarrySC quarrySC;
@@ -154,6 +160,22 @@ public final class ModBlocks {
         waterIntake = new com.sc.block.BlockWaterIntakeSC();
         GameRegistry.registerBlock(waterIntake, com.sc.block.ItemBlockWaterIntakeSC.class, "waterIntake");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityWaterIntakeSC.class, "SiliconAge.waterIntake");
+        heveaLog = new com.sc.block.BlockHeveaLogSC();
+        GameRegistry.registerBlock(heveaLog, com.sc.block.ItemBlockHeveaSC.class, "heveaLog");
+        heveaTap = new com.sc.block.BlockHeveaTapSC();
+        GameRegistry.registerBlock(heveaTap, com.sc.block.ItemBlockHeveaSC.class, "heveaCut");
+        heveaLeaves = new com.sc.block.BlockHeveaLeavesSC();
+        GameRegistry.registerBlock(heveaLeaves, com.sc.block.ItemBlockHeveaSC.class, "heveaLeaves");
+        heveaSapling = new com.sc.block.BlockHeveaSaplingSC();
+        GameRegistry.registerBlock(heveaSapling, com.sc.block.ItemBlockHeveaSC.class, "heveaSapling");
+        latexCup = new com.sc.block.BlockLatexCupSC();
+        GameRegistry.registerBlock(latexCup, com.sc.block.ItemBlockHeveaSC.class, "latexCup");
+        OreDictionary.registerOre("logWood", new ItemStack(heveaLog, 1, OreDictionary.WILDCARD_VALUE));
+        OreDictionary.registerOre("treeLeaves", new ItemStack(heveaLeaves, 1, OreDictionary.WILDCARD_VALUE));
+        OreDictionary.registerOre("treeSapling", new ItemStack(heveaSapling));
+        net.minecraft.init.Blocks.fire.setFireInfo(heveaLog, 5, 5);
+        net.minecraft.init.Blocks.fire.setFireInfo(heveaTap, 5, 5);
+        net.minecraft.init.Blocks.fire.setFireInfo(heveaLeaves, 30, 60);
 
         fieldGeneratorSC = new BlockFieldGeneratorSC();
         GameRegistry.registerBlock(fieldGeneratorSC, com.sc.block.ItemBlockFieldGeneratorSC.class, "fieldGeneratorSC");

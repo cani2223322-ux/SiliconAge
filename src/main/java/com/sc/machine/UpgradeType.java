@@ -48,7 +48,19 @@ public enum UpgradeType {
      * Energy storages only: the output goes up to what the neighbour on the output face takes,
      * at most two tiers over the storage's own (one is enough). Works under plain IC2 too.
      */
-    ADAPTIVE_TRANSFORMER("upgradeAdaptiveTransformer");
+    ADAPTIVE_TRANSFORMER("upgradeAdaptiveTransformer"),
+    /** Plantation Controller only (2026-12-02): its area 9 x 9 -> 13 x 13 -> 17 x 17 (at most 2 count). */
+    FARM_RANGE("upgradeFarmRange"),
+    /** Plantation Controller only: fells the grown heveas (after their latex) and plants anew - wood (one is enough). */
+    FARM_FELLING("upgradeFarmFelling");
+
+    /** Area modules: at most this many count. */
+    public static final int MAX_FARM_RANGE = 2;
+
+    /** Only the Plantation Controller takes it. */
+    public boolean plantationOnly() {
+        return this == FARM_RANGE || this == FARM_FELLING;
+    }
 
     /** Output splitters: at most this many count (3 output faces in all). */
     public static final int MAX_OUTPUT_SPLITTERS = 2;

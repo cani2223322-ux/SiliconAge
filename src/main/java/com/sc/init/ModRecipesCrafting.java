@@ -838,6 +838,12 @@ public final class ModRecipesCrafting {
         OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.OUTPUT_SPLITTER), "PKP", "TXT", "PKP",
                 'P', cable(CableType.TUNGSTEN), 'K', Items.comparator, 'T', new ItemStack(ModBlocks.transformerSC, 1, 2),
                 'X', transformerUpgrade);
+        // the Plantation Controller's modules (2026-12-02): its area, felling
+        OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.FARM_RANGE), "SBS", "BCB", "SBS",
+                'S', new ItemStack(ModBlocks.heveaSapling), 'B', new ItemStack(net.minecraft.init.Items.dye, 1, 15),
+                'C', new ItemStack(ModItems.component("copperCoil")));
+        OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.FARM_FELLING), " A ", "ICI", " I ",
+                'A', new ItemStack(net.minecraft.init.Items.iron_axe), 'I', "ingotIron", 'C', new ItemStack(ModItems.component("copperCoil")));
         OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.ADAPTIVE_TRANSFORMER), "GKG", "TXT", "GCG",
                 'G', Items.gold_ingot, 'K', Items.comparator, 'T', transistor, 'X', transformerUpgrade,
                 'C', silicon(SiliconMaterial.CONTROLLER));

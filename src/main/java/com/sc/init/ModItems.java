@@ -42,6 +42,9 @@ public final class ModItems {
     public static ItemSimpleSC rubber;
     public static ItemSimpleSC rubberBlue;
     public static ItemSimpleSC rubberHeatResist;
+    /** 2026-12-02: the hevea's latex and the tap that takes it. */
+    public static ItemSimpleSC latex;
+    public static com.sc.item.ItemHeveaTapSC heveaTap;
     public static ItemSimpleSC alFoil;
     public static ItemSimpleSC liquidHeCell;
     public static ItemSimpleSC deuteriumCell;
@@ -139,6 +142,11 @@ public final class ModItems {
         rubberHeatResist = new ItemSimpleSC("rubberHeatResist", "rubberHeatResist");
         GameRegistry.registerItem(rubberHeatResist, "rubberHeatResist");
         OreDictionary.registerOre("rubberHeatResist", new ItemStack(rubberHeatResist));
+
+        latex = new ItemSimpleSC("latex", "latex");
+        GameRegistry.registerItem(latex, "latex");
+        heveaTap = new com.sc.item.ItemHeveaTapSC();
+        GameRegistry.registerItem(heveaTap, "heveaTap");
 
         alFoil = new ItemSimpleSC("alFoil", "alFoil");
         GameRegistry.registerItem(alFoil, "alFoil");

@@ -43,6 +43,8 @@ public class ModCreativeTab extends CreativeTabs {
         List<Object> order = new ArrayList<Object>();
         // ores and the world
         add(order, ModBlocks.oreSC, ModBlocks.limestoneSC);
+        // the hevea: the tree, the tap, the cup, latex
+        add(order, ModBlocks.heveaSapling, ModBlocks.heveaLog, ModBlocks.heveaLeaves, ModItems.heveaTap, ModBlocks.latexCup, ModItems.latex);
         // the Substrate (Si-14): its rock, ores and druse
         add(order, com.sc.dim.SubstrateBlocksSC.rock, com.sc.dim.SubstrateBlocksSC.ore, com.sc.dim.SubstrateBlocksSC.druse);
         // materials

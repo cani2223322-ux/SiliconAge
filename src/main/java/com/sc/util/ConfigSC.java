@@ -75,6 +75,10 @@ public final class ConfigSC {
     public static int converterLoss = 5;
     /** Dimensions the mod's ores and limestone generate in (worldgen is server-side; sent to clients (ConfigSyncSC) for tooltips and NEI). */
     public static int[] oreDimensions = {0};
+    /** 2026-12-02: wild heveas (HeveaGenSC) - on at all, how often (x the biome's chance), the dimensions. */
+    public static boolean heveaTrees = true;
+    public static float heveaFrequency = 1F;
+    public static int[] heveaDimensions = {0};
     /** «Есть обновление»: ask the site for the latest version (UpdateCheckSC); which releases to tell about; where. */
     @com.sc.handler.ConfigSyncSC.ClientOnly
     public static boolean updateCheck = true;
@@ -206,6 +210,15 @@ public final class ConfigSC {
             oreDimensions = config.get("worldgen", "oreDimensions", new int[] {0},
                     "Dimension ids the mod's ores and limestone generate in (0 = Overworld) / Id измерений, где генерируются руды и известняк мода (0 - Верхний мир)")
                     .getIntList();
+            String hv = "worldgen.hevea";
+            config.setCategoryComment(hv, "Wild heveas (rubber trees): everywhere trees grow but deserts, savannas and mountains"
+                    + " / Дикие гевеи (каучуковые деревья): везде, где растут деревья, кроме пустынь, саванн и гор");
+            heveaTrees = config.getBoolean("enabled", hv, true, "Heveas grow in new chunks / Гевеи растут в новых чанках");
+            heveaFrequency = num(config, "frequency", hv, 1F, 0F, 10F,
+                    "How often: x the biome's own chance (jungle and swamp 1 chunk in 3, forest 1 in 6, others 1 in 14)"
+                    + " / Как часто: множитель шанса биома (джунгли и болото - 1 чанк из 3, лес - 1 из 6, остальные - 1 из 14)");
+            heveaDimensions = config.get(hv, "dimensions", new int[] {0},
+                    "Dimension ids heveas grow in (0 = Overworld) / Id измерений, где растут гевеи (0 - Верхний мир)").getIntList();
             String up = "updates";
             config.setCategoryComment(up, "Update check: one request for the latest version number to the mod's site, nothing about the player is sent"
                     + " / Проверка обновлений: один запрос номера последней версии на сайт мода, о игроке ничего не отправляется");

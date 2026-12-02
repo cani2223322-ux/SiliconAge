@@ -244,6 +244,9 @@ final class BookReferenceSC {
     /** "machines, generators, storages, the field generator, the stations" - where an upgrade goes (the slots' own checks). */
     private static String upgradeWhere(UpgradeType t, ItemStack s) {
         List<String> w = new ArrayList<String>();
+        if (t.plantationOnly()) {
+            return com.sc.machine.MachineType.PLANTATION.localizedName();
+        }
         if (!t.generatorOnly() && !t.fieldOnly() && !t.storageOnly()) {
             w.add(Lang.tr("sc.book.modules.w.machines"));
         }

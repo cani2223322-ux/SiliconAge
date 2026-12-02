@@ -500,6 +500,7 @@ public final class BookContent {
             stats.row(null, Lang.tr("sc.book.t.use"), type.euPerTick + " EU/t");
             stats.row(null, Lang.tr("sc.book.t.recipes"), type.isSmelter() ? Lang.tr("sc.manual.machines.smelts")
                     : type.isCompressor() ? Lang.tr("sc.nei.comp.any") : type.isPump() ? Lang.tr("sc.book.pump.recipes")
+                    : type.isPlantation() ? Lang.tr("sc.book.plantation.recipes")
                     : String.valueOf(recipes.size()));
             if (type.heatCapable) {
                 stats.row(null, Lang.tr("sc.book.t.heat"), Lang.tr("sc.book.yes"));
@@ -550,6 +551,18 @@ public final class BookContent {
                 new Object[]{TileEntityMachineSC.PUMP_RATE, MachineType.WATER_PUMP.euPerTick}));
         crafting(wi, intake);
         list.add(wi);
+        // the hevea (2026-12-02): the tree, its cuts, the tap and the cup - the rubber with no slime
+        ItemStack sap = new ItemStack(ModBlocks.heveaSapling);
+        BookEntry hv = new BookEntry("hevea", c, sap, Lang.tr("sc.manual.hevea.head"));
+        hv.about(sap).about(new ItemStack(ModBlocks.heveaLog)).about(new ItemStack(ModBlocks.heveaTap)).about(new ItemStack(ModBlocks.heveaLeaves))
+                .about(new ItemStack(ModItems.heveaTap)).about(new ItemStack(ModBlocks.latexCup)).about(new ItemStack(ModItems.latex))
+                .add(BookEl.head(Lang.tr("sc.manual.hevea.head"), sap))
+                .addAll(paras("sc.manual.hevea", new Object[]{}, new Object[]{com.sc.block.BlockHeveaLeavesSC.SAPLING_ODDS},
+                        new Object[]{com.sc.item.ItemHeveaTapSC.USES, com.sc.block.BlockLatexCupSC.MAX}, new Object[]{},
+                        new Object[]{MachineType.PLANTATION.localizedName()}));
+        crafting(hv, new ItemStack(ModItems.heveaTap));
+        crafting(hv, new ItemStack(ModBlocks.latexCup));
+        list.add(hv);
         int clear = com.sc.machine.UpgradeType.CLEAR_MB_PER_EU;
         list.add(simple("sides", c, new ItemStack(ModBlocks.pipeSC), "sc.manual.machines.sideshead", "sc.manual.machines.sides")
                 .addAll(paras("sc.manual.machines.vent", new Object[]{clear})));

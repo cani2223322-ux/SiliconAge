@@ -509,6 +509,10 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
             }
             return;
         }
+        if (machineType.isPlantation()) {
+            updatePlantation();
+            return;
+        }
         if (!powerOn || !redstoneAllows()) {
             status = powerOn ? MachineStatus.REDSTONE : MachineStatus.DISABLED;
             dissipateHeat();
@@ -1148,6 +1152,225 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         fluidChanged();
     }
 
+    // ------------------------------------------------------------------ the Plantation Controller (2026-12-02)
+
+    /** Columns of its area it goes through a tick (an overclocker: x1/0.7 each), the rest after a sweep with nothing done. */
+    public static final int PLANT_REST = 100;
+    /** Saplings go on this grid round the controller (the controller's own column stays free). */
+    public static final int PLANT_GRID = 3;
+    /** Below and above the controller it looks for the ground, and up to this high for the cuts. */
+    public static final int PLANT_DOWN = 3, PLANT_UP = 3, PLANT_CUTS_UP = 14;
+    private int plantCursor, plantRest;
+    private boolean plantWorked;
+    /** What the last sweeps did (the screen, the self-test): latex taken, saplings planted, fed, logs felled. */
+    public int plantLatex, plantPlanted, plantFed, plantFelled;
+
+    /** The area's half-side: 4 (9 x 9), 6 with one area module, 8 with two. */
+    public int plantRadius() {
+        return 4 + 2 * Math.min(UpgradeType.MAX_FARM_RANGE, upgradeCount(UpgradeType.FARM_RANGE));
+    }
+
+    private static boolean isSapling(ItemStack s) {
+        return s != null && s.getItem() == net.minecraft.item.Item.getItemFromBlock(com.sc.init.ModBlocks.heveaSapling);
+    }
+
+    private static boolean isBoneMeal(ItemStack s) {
+        return s != null && s.getItem() == net.minecraft.init.Items.dye && s.getItemDamage() == 15;
+    }
+
+    private void updatePlantation() {
+        if (!powerOn || !redstoneAllows()) {
+            status = powerOn ? MachineStatus.REDSTONE : MachineStatus.DISABLED;
+            return;
+        }
+        if (!canInsertAll(new ItemStack[]{new ItemStack(ModItems.latex, 4)})) {
+            status = MachineStatus.OUTPUT_FULL;
+            return;
+        }
+        int r = plantRadius(), side = 2 * r + 1, cells = side * side;
+        currentRecipeTicks = cells;
+        if (plantRest > 0) {
+            plantRest--;
+            status = MachineStatus.IDLE;
+            return;
+        }
+        if (getEnergyStored() < effectiveEuPerTick()) {
+            status = MachineStatus.NO_POWER;
+            return;
+        }
+        drawEu(exactEuPerTick());
+        status = MachineStatus.PROCESSING;
+        com.sc.util.SoundsSC.loop(this, com.sc.util.SoundsSC.of(machineType));
+        int per = Math.max(1, (int) Math.round(1 / Math.pow(0.7, upgradeCount(UpgradeType.OVERCLOCKER)) * com.sc.util.ConfigSC.machineSpeed));
+        for (int k = 0; k < per; k++) {
+            if (plantCursor >= cells) {
+                plantCursor = 0;
+            }
+            plantColumn(xCoord - r + plantCursor % side, zCoord - r + plantCursor / side);
+            if (++plantCursor >= cells) {
+                pickUpDrops(r);
+                plantCursor = 0;
+                if (!plantWorked) {
+                    plantRest = PLANT_REST;                        // nothing to do there: rest a while, no energy
+                }
+                plantWorked = false;
+                break;
+            }
+        }
+        progressTicks = plantCursor;
+    }
+
+    /** One column of the area: the cuts' latex; then on its ground - felling, planting, bone meal. */
+    private void plantColumn(int x, int z) {
+        java.util.Random rand = worldObj.rand;
+        for (int y = yCoord - PLANT_DOWN; y <= yCoord + PLANT_CUTS_UP; y++) {
+            int n = com.sc.block.BlockHeveaTapSC.harvest(worldObj, x, y, z, rand);
+            if (n > 0) {
+                insertOutput(new ItemStack(ModItems.latex, n));
+                plantLatex += n;
+                plantWorked = true;
+            }
+        }
+        int ground = -1;
+        for (int y = yCoord + PLANT_UP; y >= yCoord - PLANT_DOWN; y--) {
+            net.minecraft.block.Block b = worldObj.getBlock(x, y, z);
+            if (b == net.minecraft.init.Blocks.grass || b == net.minecraft.init.Blocks.dirt) {
+                ground = y;
+                break;
+            }
+            if (b.isOpaqueCube() && b != com.sc.init.ModBlocks.heveaLog && b != com.sc.init.ModBlocks.heveaTap) {
+                return;                                            // stone, a wall: nothing to tend here
+            }
+        }
+        if (ground < 0) {
+            return;
+        }
+        net.minecraft.block.Block above = worldObj.getBlock(x, ground + 1, z);
+        if (upgradeCount(UpgradeType.FARM_FELLING) > 0
+                && (above == com.sc.init.ModBlocks.heveaLog || above == com.sc.init.ModBlocks.heveaTap)) {
+            fellTree(x, ground + 1, z);
+            return;
+        }
+        int dx = x - xCoord, dz = z - zCoord;
+        if (above.isAir(worldObj, x, ground + 1, z) && (dx != 0 || dz != 0) && dx % PLANT_GRID == 0 && dz % PLANT_GRID == 0) {
+            int slot = inputWith(true);
+            if (slot >= 0 && com.sc.init.ModBlocks.heveaSapling.canPlaceBlockAt(worldObj, x, ground + 1, z)) {
+                worldObj.setBlock(x, ground + 1, z, com.sc.init.ModBlocks.heveaSapling, 0, 3);
+                decrStackSize(slot, 1);
+                plantPlanted++;
+                plantWorked = true;
+            }
+            return;
+        }
+        if (above == com.sc.init.ModBlocks.heveaSapling) {
+            int slot = inputWith(false);
+            if (slot >= 0) {
+                decrStackSize(slot, 1);
+                if (worldObj.rand.nextFloat() < 0.45F) {
+                    com.sc.init.ModBlocks.heveaSapling.grow(worldObj, x, ground + 1, z, worldObj.rand);
+                }
+                worldObj.playAuxSFX(2005, x, ground + 1, z, 0);    // the bone meal's sparkles
+                plantFed++;
+                plantWorked = true;
+            }
+        }
+    }
+
+    /** An input slot holding saplings (true) or bone meal (false), -1: none. */
+    private int inputWith(boolean sapling) {
+        for (int i = 0; i < INPUT_SLOTS; i++) {
+            if (slots[i] != null && slots[i].stackSize > 0 && (sapling ? isSapling(slots[i]) : isBoneMeal(slots[i]))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Fells the hevea standing on (x, y, z): every hevea log and cut joined to it (its roots and branches too, at most
+     * 300), their drops into the outputs (what doesn't fit falls on the ground). Its leaves then decay and drop saplings.
+     */
+    private void fellTree(int x, int y, int z) {
+        java.util.ArrayDeque<int[]> open = new java.util.ArrayDeque<int[]>();
+        java.util.Set<Long> seen = new java.util.HashSet<Long>();
+        open.add(new int[]{x, y, z});
+        seen.add(posKey(x, y, z));
+        int felled = 0;
+        while (!open.isEmpty() && felled < 300) {
+            int[] p = open.poll();
+            net.minecraft.block.Block b = worldObj.getBlock(p[0], p[1], p[2]);
+            if (b != com.sc.init.ModBlocks.heveaLog && b != com.sc.init.ModBlocks.heveaTap) {
+                continue;
+            }
+            int meta = worldObj.getBlockMetadata(p[0], p[1], p[2]);
+            for (ItemStack drop : b.getDrops(worldObj, p[0], p[1], p[2], meta, 0)) {
+                insertOutput(drop);
+                if (drop.stackSize > 0) {
+                    worldObj.spawnEntityInWorld(new net.minecraft.entity.item.EntityItem(worldObj, xCoord + 0.5, yCoord + 1.2, zCoord + 0.5, drop));
+                }
+            }
+            worldObj.setBlockToAir(p[0], p[1], p[2]);
+            felled++;
+            for (int ox = -1; ox <= 1; ox++) {
+                for (int oy = 0; oy <= 1; oy++) {
+                    for (int oz = -1; oz <= 1; oz++) {
+                        int nx = p[0] + ox, ny = p[1] + oy, nz = p[2] + oz;
+                        if (ny < y || Math.abs(nx - x) > 6 || Math.abs(nz - z) > 6) {
+                            continue;
+                        }
+                        if (seen.add(posKey(nx, ny, nz))) {
+                            open.add(new int[]{nx, ny, nz});
+                        }
+                    }
+                }
+            }
+        }
+        if (felled > 0) {
+            plantFelled += felled;
+            plantWorked = true;
+            worldObj.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, "dig.wood", 1F, 0.8F);
+        }
+    }
+
+    private static long posKey(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFFL) << 38 | ((long) z & 0x3FFFFFFL) << 12 | (y & 0xFFF);
+    }
+
+    /** Saplings, latex and hevea wood lying in the area: the saplings into the inputs, the rest into the outputs. */
+    private void pickUpDrops(int r) {
+        net.minecraft.util.AxisAlignedBB box = net.minecraft.util.AxisAlignedBB.getBoundingBox(xCoord - r, yCoord - PLANT_DOWN,
+                zCoord - r, xCoord + r + 1, yCoord + PLANT_CUTS_UP + 6, zCoord + r + 1);
+        for (Object o : worldObj.getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class, box)) {
+            net.minecraft.entity.item.EntityItem e = (net.minecraft.entity.item.EntityItem) o;
+            ItemStack s = e.getEntityItem();
+            if (e.isDead || s == null) {
+                continue;
+            }
+            int before = s.stackSize;
+            if (isSapling(s)) {
+                for (int i = 0; i < INPUT_SLOTS && s.stackSize > 0; i++) {
+                    if (slots[i] == null) {
+                        slots[i] = s.splitStack(s.stackSize);
+                    } else if (isSapling(slots[i])) {
+                        int put = Math.min(s.stackSize, slots[i].getMaxStackSize() - slots[i].stackSize);
+                        slots[i].stackSize += put;
+                        s.stackSize -= put;
+                    }
+                }
+            } else if (s.getItem() == ModItems.latex
+                    || s.getItem() == net.minecraft.item.Item.getItemFromBlock(com.sc.init.ModBlocks.heveaLog)) {
+                insertOutput(s);
+            } else {
+                continue;
+            }
+            if (s.stackSize <= 0) {
+                e.setDead();
+            } else if (s.stackSize != before) {
+                e.setEntityItemStack(s);
+            }
+        }
+    }
+
     private void updateCompressor() {
         if (!powerOn || !redstoneAllows()) {
             status = powerOn ? MachineStatus.REDSTONE : MachineStatus.DISABLED;
@@ -1753,6 +1976,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
                     && !com.sc.item.ItemUpgradeSC.typeOf(stack).generatorOnly()
                     && !com.sc.item.ItemUpgradeSC.typeOf(stack).fieldOnly()
                     && !com.sc.item.ItemUpgradeSC.typeOf(stack).storageOnly()
+                    && (machineType.isPlantation() || !com.sc.item.ItemUpgradeSC.typeOf(stack).plantationOnly())
                     && !((machineType.isSmelter() || machineType.isCompressor()) && (com.sc.item.ItemUpgradeSC.typeOf(stack) == UpgradeType.QUALITY
                             || com.sc.item.ItemUpgradeSC.typeOf(stack) == UpgradeType.HEAT_SINK))    // nothing to improve there
                     // a heat sink only where there's heat, a tank extension only where there are tanks
@@ -1769,6 +1993,9 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         }
         if (machineType.isCompressor()) {
             return slot < INPUT_SLOTS && (matterMass(stack) > 0 || com.sc.item.ItemSingularClotSC.isClot(stack));
+        }
+        if (machineType.isPlantation()) {
+            return slot < INPUT_SLOTS && (isSapling(stack) || isBoneMeal(stack));
         }
         return slot < INPUT_SLOTS && RecipeRegistry.isValidInput(machineType, stack);
     }
@@ -1807,7 +2034,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         if (machineType.isCompressor() && com.sc.item.ItemSingularClotSC.isClot(stack) && !matterLiquid) {
             return false;                                    // МШ-2: in the capsule mode a clot only waits - automation would jam the inputs with them
         }
-        if (machineType.isSmelter() || machineType.isCompressor()) {
+        if (machineType.isSmelter() || machineType.isCompressor() || machineType.isPlantation()) {
             return isItemValidForSlot(slot, stack) && (slots[slot] == null || slots[slot].isItemEqual(stack));
         }
         if (machineType == MachineType.CRUSHER && handOnly(stack)) {

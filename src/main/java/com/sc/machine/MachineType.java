@@ -69,7 +69,13 @@ public enum MachineType {
      * tanks, pipes). Not a recipe machine - a branch of its own in TileEntityMachineSC. Appended last:
      * machineSC3 meta 1.
      */
-    WATER_PUMP("WaterPump", Tier.LV, 2, false);
+    WATER_PUMP("WaterPump", Tier.LV, 2, false),
+    /**
+     * Plantation Controller (2026-12-02): tends the heveas round it - takes the latex of their fresh cuts, plants saplings
+     * on a 3-block grid, feeds them bone meal, picks up what falls; with the felling module it fells grown ones. Not a
+     * recipe machine - a branch of its own in TileEntityMachineSC. Appended last: machineSC3 meta 2.
+     */
+    PLANTATION("Plantation", Tier.LV, 8, false);
 
     public final String displayName;
     public final Tier tier;
@@ -106,6 +112,11 @@ public enum MachineType {
     /** The electric water pump: water from the sources round it, no recipes. */
     public boolean isPump() {
         return this == WATER_PUMP;
+    }
+
+    /** The Plantation Controller: heveas round it, no recipes. */
+    public boolean isPlantation() {
+        return this == PLANTATION;
     }
 
     /** Pieces a smelter works on at once (input slot i -> output slot i). */

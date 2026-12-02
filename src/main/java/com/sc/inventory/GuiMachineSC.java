@@ -88,6 +88,8 @@ public class GuiMachineSC extends GuiContainer {
     private com.sc.machine.MachineRecipe stationRecipe, centRecipeNow;
     /** The Kiln: its five products as badges, the kiln wide, the firing curve under it with its stages. */
     private final boolean kiln;
+    /** The Plantation Controller (2026-12-02): the recipe layout, its own lines on the right. */
+    private final boolean plant;
     /** The Fluid Cell Filler: its two fluids as badges, the filler, a row of the capsules the tank still fills. */
     private final boolean fill;
     /** The Boilers: the fuel badges (coal, diesel), water + diesel tanks -> the boiler -> steam, a pressure dial. */
@@ -185,6 +187,7 @@ public class GuiMachineSC extends GuiContainer {
         refi = machine.getMachineType() == com.sc.machine.MachineType.REFINERY;
         roll = machine.getMachineType() == com.sc.machine.MachineType.ROLLING_MACHINE;
         kiln = machine.getMachineType() == com.sc.machine.MachineType.KILN;
+        plant = machine.getMachineType().isPlantation();
         fill = machine.getMachineType() == com.sc.machine.MachineType.FLUID_CELL_FILLER;
         boil = machine.getMachineType() == com.sc.machine.MachineType.BOILER_LV || machine.getMachineType() == com.sc.machine.MachineType.BOILER_MV;
         smelter = machine.getMachineType().isSmelter();
@@ -908,6 +911,11 @@ public class GuiMachineSC extends GuiContainer {
         small(Lang.tr("sc.gui.holo.in"), slotX(withTanks, 0), IN_Y + 18, 0x4A96BE);
         small(Lang.tr("sc.gui.holo.out"), slotX(withTanks, 0), OUT_Y + 19, 0x4A96BE);
         int rx = rightX();
+        if (plant) {
+            drawPlantText(rx);
+            drawUpgradeLine();
+            return;
+        }
         if (washer) {
             drawWasherText(rx, ticks);
             drawUpgradeLine();
@@ -1710,6 +1718,29 @@ public class GuiMachineSC extends GuiContainer {
     }
 
     /** The Kiln: the badges' names, the curve's stage names (the current one lit), "inputs -> product - time". */
+    /** The controller: its area, the saplings and bone meal in its inputs, felling on or off. */
+    private void drawPlantText(int rx) {
+        int side = machine.plantRadius() * 2 + 1, saplings = 0, meal = 0;
+        for (int i = 0; i < TileEntityMachineSC.INPUT_SLOTS; i++) {
+            net.minecraft.item.ItemStack s = machine.getStackInSlot(i);
+            if (s == null) {
+                continue;
+            }
+            if (s.getItem() == net.minecraft.init.Items.dye) {
+                meal += s.stackSize;
+            } else {
+                saplings += s.stackSize;
+            }
+        }
+        boolean fell = machine.upgradeCount(com.sc.machine.UpgradeType.FARM_FELLING) > 0;
+        int w = GuiBigSC.SCREEN_RIGHT - rx;
+        fit(Lang.tr("sc.gui.plant.cap"), rx, CAPTION_Y, w, GuiHoloSC.CYAN & 0xFFFFFF);
+        fit(Lang.tr("sc.gui.plant.area", side, side), rx, 38, w, GuiHoloSC.VALUE);
+        fit(Lang.tr("sc.gui.plant.saplings", saplings), rx, 49, w, saplings > 0 ? GuiHoloSC.LABEL : GuiHoloSC.WARN);
+        fit(Lang.tr("sc.gui.plant.meal", meal), rx, 60, w, GuiHoloSC.LABEL);
+        fit(Lang.tr(fell ? "sc.gui.plant.fell.on" : "sc.gui.plant.fell.off"), rx, 71, w, fell ? GuiHoloSC.OK : GuiHoloSC.IDLE);
+    }
+
     private void drawKilnText() {
         int k = kilnProduct();
         for (int i = 0; i < 5; i++) {

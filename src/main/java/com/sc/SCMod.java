@@ -182,6 +182,7 @@ public class SCMod {
     public void init(FMLInitializationEvent event) {
         // Weight 0, like most ore generators - runs alongside vanilla ore gen each chunk.
         GameRegistry.registerWorldGenerator(new OreGenSC(), 0);
+        GameRegistry.registerWorldGenerator(new com.sc.worldgen.HeveaGenSC(), 5);   // wild heveas, after the vanilla trees
         // Подложка (Si-14): biomes, provider, dimension - each with its check, IMC (docs/plan-substrate-tech.md §1);
         // its mobs in this mod's own entity pool
         com.sc.dim.SubstrateSC.init();

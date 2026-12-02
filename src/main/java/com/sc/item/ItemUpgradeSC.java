@@ -59,6 +59,9 @@ public class ItemUpgradeSC extends Item {
     /** "machines, generators, storages, the field generator, the energy converter" - every block whose upgrade slots take it (their own checks). */
     private static String where(ItemStack stack) {
         UpgradeType t = typeOf(stack);
+        if (t.plantationOnly()) {
+            return com.sc.machine.MachineType.PLANTATION.localizedName();
+        }
         StringBuilder sb = new StringBuilder();
         if (!t.generatorOnly() && !t.fieldOnly() && !t.storageOnly()) {
             sb.append(Lang.tr("sc.book.modules.w.machines"));
