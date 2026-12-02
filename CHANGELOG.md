@@ -25,6 +25,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Исправлено (с IC2 / IndustrialUpgrade): наши кабели сообщали сети IC2 потерю 1 EU на блок вместо 0,2, как у меди IC2. Сеть делит пакет между машинами по потерям, и дальней машине почти ничего не доставалось: LV-машина в трёх блоках меди от трансформатора получала 2 EU/t из 32, хотя за трансформатором стоял полный накопитель. Теперь потери в сети IC2 — 0,2 EU на блок на единицу потерь кабеля (в подсказке кабеля есть строка об этом); своя сеть мода без IC2 не изменилась.
 - Исправлено (с IndustrialUpgrade): неизолированный медный кабель сгорал от первого же пакета — мод сообщал сети, что изоляция пробивается при 0 EU.
 - Совместимость с Applied Energistics 2: дробилка мелет истинный кварц (обычный, заряженный, очищенный) в пыль истинного кварца, незер-кварц — в пыль незер-кварца AE2, флюикс — в пыль флюикса; 2 пыли незер-кварца дают кварцевый песок (с AE2 вместо прежних „2 незер-кварца → песок“). Дробилка делает кремний из песка: 2 песка → 1 кремний (itemSilicon — в сборке это кремний Ender IO), он годится для кремниевого отпечатка AE2.
+- Модуль „Удержание чанков“ карьера: кроме чанка, где копает бур, держит и следующий по ходу копки — бур не ждёт загрузки на границе чанков (сколько чанков копки — новая настройка balance.quarryChunkWindow, по умолчанию 2). На вкладке „Функции“ новый переключатель „Удержание чанков“: можно выключить, не вынимая модуль. Полностью отключить на сервере — по-прежнему balance.quarryChunkLoading.
 
 ### English
 
@@ -46,6 +47,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Fixed (with IC2 / IndustrialUpgrade): our cables told the IC2 net a loss of 1 EU a block instead of IC2 copper's 0.2. The net splits a packet between the machines by the loss, so the far machine got next to nothing: an LV machine three copper cables from a transformer got 2 EU/t of 32 with a full storage behind it. On the IC2 net the loss is now 0.2 EU a block per unit of the cable's loss (the cable tooltip says so); the mod's own net without IC2 is as it was.
 - Fixed (with IndustrialUpgrade): bare copper cable burnt on the very first packet - the mod told the net its insulation broke at 0 EU.
 - Applied Energistics 2 compatibility: the Crusher grinds certus quartz (plain, charged, purified) to certus quartz dust, nether quartz to AE2's nether quartz dust, fluix to fluix dust; 2 nether quartz dusts make a silica sand (with AE2 in place of the old 2 nether quartz -> sand). The Crusher makes silicon of sand: 2 sand -> 1 silicon (itemSilicon - Ender IO's in the pack), good for AE2's printed silicon.
+- The quarry's Chunk Loader module holds the next chunk on the drill's way as well as the one it digs in - the drill doesn't wait for a load at a chunk border (how many dig chunks - the new balance.quarryChunkWindow, 2 by default). A new "Chunk loading" switch on the Functions tab turns it off without taking the module out. A server still switches it off altogether with balance.quarryChunkLoading.
 
 ## 0.2.6-beta — 2026-12-01
 

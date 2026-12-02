@@ -47,6 +47,8 @@ public final class ConfigSC {
     /** КР-8 (audit 2026-10-20): the quarries' and the Exo rig's EU a block, times this; their Chunk Loader module works at all. */
     public static float quarryEnergy = 1F;
     public static boolean quarryChunkLoading = true;
+    /** 2026-12-02: chunks a quarry's Chunk Loader holds of its digging - the one it digs in and the next ones on its way. */
+    public static int quarryChunkWindow = 2;
     /**
      * ГН-6 (audit 2026-10-20, section "generators"): every generator's EU/t and every fuel generator's fuel a tick, times these;
      * the Combustion Generator's fuels "fluid=EU/mB" (a String[] - ConfigSyncSC sends it after the numbers; read it through
@@ -260,6 +262,10 @@ public final class ConfigSC {
             quarryChunkLoading = config.getBoolean("quarryChunkLoading", b, true,
                     "The quarries' and the Exo rig's Chunk Loader module keeps their chunks loaded (off: the module does nothing, a player must be near)"
                     + " / Модуль „Удержание чанков“ карьеров и Экзо-установки держит их чанки загруженными (выкл.: модуль не работает, нужен игрок рядом)");
+            quarryChunkWindow = config.getInt("quarryChunkWindow", b, 2, 1, 9,
+                    "Chunks of its digging a quarry's Chunk Loader holds: the one it digs in and the next ones on its way (its own chunk"
+                    + " and the ones beside it on top) / Сколько чанков копки держит модуль „Удержание чанков“: где копает бур и следующие"
+                    + " по ходу (плюс чанк карьера и соседние)");
             wirelessRange = num(config, "wirelessRange", b, 1F, 0.1F, 10F, "Wireless transmitters reach this many times as far (XV stays unlimited) / Дальность энергопередатчиков, множитель (у XV без предела)");
             wirelessLoss = num(config, "wirelessLoss", b, 1F, 0F, 10F, "Wireless loss over distance, times this (0 = no loss) / Множитель потерь беспроводной передачи на расстояние (0 - без потерь)");
             quantumUpkeep = num(config, "quantumUpkeep", b, 1F, 0F, 10F, "The quantum translator pair's upkeep, times this / Множитель поддержания пары квантовых трансляторов");

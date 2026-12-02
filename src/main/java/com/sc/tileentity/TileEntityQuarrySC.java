@@ -73,8 +73,11 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             F_MAG_ITEMS = 128, F_MAG_XP = 256, F_RADIUS = 512, F_SILENT = 1024, F_AUTOSTOP = 2048, F_FILTER = 4096,
             F_SKIP_TILES = 8192, F_WARN_BUFFER = 16384, F_WARN_HEAD = 32768, F_WARN_ENERGY = 65536, F_WARN_DONE = 131072,
             F_TRASH = 1 << 18, F_CENTRIFUGE = 1 << 19, F_VEIN = 1 << 20, F_DOUBLE = 1 << 21, F_FLUID_GUARD = 1 << 22,
-            F_GENTLE = 1 << 23, F_REPAIR = 1 << 24, F_ECONOMY = 1 << 25, F_STABILIZER = 1 << 26, F_DEEP_SCAN = 1 << 27;
-    public static final int FLAG_COUNT = 28;
+            F_GENTLE = 1 << 23, F_REPAIR = 1 << 24, F_ECONOMY = 1 << 25, F_STABILIZER = 1 << 26, F_DEEP_SCAN = 1 << 27,
+            F_CHUNKS = 1 << 28;
+    public static final int FLAG_COUNT = 29;
+    /** The settings' version (their last number): 3 since F_CHUNKS - an older quarry gets it on, as it held chunks before. */
+    private static final int SETTINGS_VERSION = 3;
     /** Everything on but silk touch and the repair (a request: it switches itself off when the head is whole). */
     public static final int DEFAULT_FLAGS = ~F_SILK & ~F_REPAIR & ((1 << FLAG_COUNT) - 1);
     /** The switches added after the first 18: on by default in quarries saved before them (the repair excepted). */
@@ -1999,12 +2002,15 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
     /** Chunks held now (the client's copy through ContainerQuarrySC). */
     private int chunksHeld;
 
+    /** The Chunk Loader may work: on on this server (КР-8), the module in, its switch on (2026-12-02) - and the quarry running. */
+    private boolean chunksAllowed() {
+        return com.sc.util.ConfigSC.quarryChunkLoading && running && powerOn && (flags & F_CHUNKS) != 0
+                && moduleCount(ItemQuarryModuleSC.Kind.CHUNK_LOADER) > 0;
+    }
+
     /** Held while it works: running, switched on, the module in, and digging (or waiting for the chunk it digs in). */
     private boolean wantChunks() {
-        if (!com.sc.util.ConfigSC.quarryChunkLoading) {
-            return false;                               // КР-8: off on this server - holdChunks lets the ticket go
-        }
-        if (!running || !powerOn || moduleCount(ItemQuarryModuleSC.Kind.CHUNK_LOADER) <= 0) {
+        if (!chunksAllowed()) {
             return false;
         }
         return status == Status.RUNNING || status == Status.WAITING_CHUNK || status == Status.BLOCKED_BY_FIELD
@@ -2034,8 +2040,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         if (wantChunks()) {
             chunksWantedAt = now;
         } else {
-            boolean waiting = com.sc.util.ConfigSC.quarryChunkLoading && running && powerOn
-                    && moduleCount(ItemQuarryModuleSC.Kind.CHUNK_LOADER) > 0 && now >= chunksWantedAt && now - chunksWantedAt < CHUNK_GRACE;
+            boolean waiting = chunksAllowed() && now >= chunksWantedAt && now - chunksWantedAt < CHUNK_GRACE;
             if (!waiting) {
                 releaseChunks();
             }
@@ -2069,16 +2074,65 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         }
         ChunkCoordIntPair dig = cursorChunk();
         if (dig == null ? heldDig != null : !dig.equals(heldDig)) {
-            if (heldDig != null && !heldDig.equals(own) && !near.contains(heldDig)) {
-                ForgeChunkManager.unforceChunk(ticket, heldDig);
+            // 2026-12-02: a window - the chunk it digs in and the next ones on its way (balance.quarryChunkWindow), so the
+            // drill doesn't wait at a chunk's edge for the next one to load; worked out again only when it moves on
+            List<ChunkCoordIntPair> window = digWindow(dig, com.sc.util.ConfigSC.quarryChunkWindow);
+            for (ChunkCoordIntPair c : heldWindow) {
+                if (!window.contains(c) && !c.equals(own) && !near.contains(c)) {
+                    ForgeChunkManager.unforceChunk(ticket, c);
+                }
             }
             heldDig = dig;
-            if (dig != null && !dig.equals(own) && ticket.getChunkList().size() < ticket.getMaxChunkListDepth()) {
-                ForgeChunkManager.forceChunk(ticket, dig);
-                worldObj.getChunkFromChunkCoords(dig.chunkXPos, dig.chunkZPos);   // loaded now, not on the next pass
+            heldWindow = window;
+            for (ChunkCoordIntPair c : window) {
+                if (!c.equals(own) && !ticket.getChunkList().contains(c) && ticket.getChunkList().size() < ticket.getMaxChunkListDepth()) {
+                    ForgeChunkManager.forceChunk(ticket, c);
+                    worldObj.getChunkFromChunkCoords(c.chunkXPos, c.chunkZPos);   // loaded now, not on the next pass
+                }
             }
         }
         chunksHeld = ticket.getChunkList().size();
+    }
+
+    /** The dig window held now (the cursor's chunk first). */
+    private List<ChunkCoordIntPair> heldWindow = new ArrayList<ChunkCoordIntPair>();
+
+    /**
+     * The chunk the cursor digs in, then the next different chunks of its way through the layer (wrapping round to the next
+     * layer's start), up to `size` in all. Empty without a dig chunk (the rig, no area).
+     */
+    private List<ChunkCoordIntPair> digWindow(ChunkCoordIntPair dig, int size) {
+        List<ChunkCoordIntPair> out = new ArrayList<ChunkCoordIntPair>();
+        if (dig == null) {
+            return out;
+        }
+        out.add(dig);
+        int[] a = area();
+        if (a == null || size <= 1) {
+            return out;
+        }
+        int cells = cellsPerLayer(a);
+        for (int step = 1; step < cells && out.size() < size; step++) {
+            int[] c = cell(a, (cursor + step) % cells);
+            if (c != null) {
+                ChunkCoordIntPair ch = new ChunkCoordIntPair(c[0] >> 4, c[1] >> 4);
+                if (!out.contains(ch)) {
+                    out.add(ch);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The self-test's: the dig window of this quarry for a cursor and a size (the quarry needn't be in a world). */
+    public List<ChunkCoordIntPair> digWindowFor(int cursorAt, int size) {
+        int keep = cursor;
+        cursor = cursorAt;
+        try {
+            return digWindow(cursorChunk(), size);
+        } finally {
+            cursor = keep;
+        }
     }
 
     /** КР-2: pure - the chunks of the blocks beside (x, z) (x +- 1, z +- 1) other than its own, no repeats. */
@@ -2101,6 +2155,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             ticket = null;
         }
         heldDig = null;
+        heldWindow = new ArrayList<ChunkCoordIntPair>();
         chunksHeld = 0;
     }
 
@@ -2118,6 +2173,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         }
         ForgeChunkManager.forceChunk(t, own);
         heldDig = null;
+        heldWindow = new ArrayList<ChunkCoordIntPair>();
         chunksHeld = t.getChunkList().size();
         if (worldObj != null) {
             chunksWantedAt = worldObj.getTotalWorldTime();   // saved mid-wait (no power...): the grace starts over
@@ -2860,7 +2916,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
 
     private void writeSettings(NBTTagCompound nbt) {
         int[] s = {sizeX, sizeZ, offX, offZ, bottomY, shape, replace, flags, fortuneLevel, powerMode, redstone, outSide,
-                filterMode, show, vflags, brightness, colorFrame, colorPlane, 2};
+                filterMode, show, vflags, brightness, colorFrame, colorPlane, SETTINGS_VERSION};
         nbt.setIntArray("Settings", s);
         nbt.setString("Owner", owner);
         NBTTagList trustedList = new NBTTagList();
@@ -3001,6 +3057,9 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             vflags = s[14]; brightness = s[15]; colorFrame = s[16]; colorPlane = s[17];
             if (s.length < 19) {
                 flags |= NEW_FLAGS_DEFAULT;        // saved before the second batch of modules
+            }
+            if (s.length < 19 || s[18] < 3) {
+                flags |= F_CHUNKS;                 // saved before the chunk switch: its Chunk Loader kept working
             }
         }
         owner = nbt.getString("Owner");

@@ -7400,6 +7400,28 @@ public final class SelfTestSC {
         check(Math.abs(com.sc.tileentity.TileEntityQuarrySC.ema(1F, 100, 10) - 0.73F) < 1e-4F
                         && com.sc.tileentity.TileEntityQuarrySC.ema(0.5F, 0, 0) == 0.5F,
                 "quarry forecast (КР-6): ema(1, 100 seen, 10 dug) = 0.73, nothing seen - unchanged");
+        // 2026-12-02: the Chunk Loader's dig window - the cursor's chunk and the next ones on its way; the switch, on for old saves
+        com.sc.tileentity.TileEntityQuarrySC qw = new com.sc.tileentity.TileEntityQuarrySC();
+        qw.setQuarryTier(com.sc.energy.Tier.EV);
+        net.minecraft.nbt.NBTTagCompound qwn = new net.minecraft.nbt.NBTTagCompound();
+        qwn.setIntArray("Settings", new int[]{40, 40, 0, 0, 1, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2});
+        qwn.setInteger("LayerY", 60);
+        qwn.setInteger("TierSC", com.sc.energy.Tier.EV.ordinal());
+        qw.readFromNBT(qwn);
+        qw.xCoord = 8;                                   // after the NBT: TileEntity.readFromNBT sets the position from it
+        qw.yCoord = 64;
+        qw.zCoord = 8;
+        boolean oldOn = (qw.getFlags() & com.sc.tileentity.TileEntityQuarrySC.F_CHUNKS) != 0;
+        java.util.List<net.minecraft.world.ChunkCoordIntPair> w1 = qw.digWindowFor(0, 1), w2 = qw.digWindowFor(0, 2),
+                w3 = qw.digWindowFor(0, 3), wEnd = qw.digWindowFor(39, 2);
+        check(oldOn && (com.sc.tileentity.TileEntityQuarrySC.DEFAULT_FLAGS & com.sc.tileentity.TileEntityQuarrySC.F_CHUNKS) != 0
+                        && w1.size() == 1 && w1.get(0).equals(new net.minecraft.world.ChunkCoordIntPair(-1, -1))
+                        && w2.size() == 2 && w2.get(1).equals(new net.minecraft.world.ChunkCoordIntPair(0, -1))
+                        && w3.size() == 3 && w3.get(2).equals(new net.minecraft.world.ChunkCoordIntPair(1, -1))
+                        && wEnd.size() == 2 && wEnd.get(0).equals(new net.minecraft.world.ChunkCoordIntPair(1, -1))
+                        && wEnd.get(1).equals(new net.minecraft.world.ChunkCoordIntPair(-1, -1)),
+                "quarry chunk loading: the dig window is the cursor's chunk and the next ones on its way (" + w3 + ", at a row's end " + wEnd
+                        + "), the switch on for new quarries and old saves");
         // КР-7: the Quantum Wrench's copy - not the owner or the facing, the size down to the target's maximum
         com.sc.tileentity.TileEntityQuarrySC qFrom = new com.sc.tileentity.TileEntityQuarrySC();
         qFrom.setQuarryTier(com.sc.energy.Tier.EV);

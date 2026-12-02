@@ -81,7 +81,7 @@ public class GuiQuarrySC extends GuiContainer {
 
     /** The Functions tab's two pages: what the modules add; then the rest (silence, auto-stop, filter, chests, chat). */
     private static final int[][] FN_PAGES = {{0, 1, 2, 3, 4, 19, 5, 6, 7, 8, 9, 18, 20, 21, 22, 23, 24, 25, 26, 27},
-            {10, 11, 12, 13, 14, 15, 16, 17}};
+            {10, 11, 12, 13, 14, 15, 16, 17, 28}};
     private static int fnPage;
     /** The Tanks tab: where the four gauges and the washing water's stand. */
     private static final int[] GAUGE_X = {12, 52, 92, 132};
@@ -333,6 +333,7 @@ public class GuiQuarrySC extends GuiContainer {
             case 25: return ItemQuarryModuleSC.Kind.ECONOMY;
             case 26: return ItemQuarryModuleSC.Kind.STABILIZER;
             case 27: return ItemQuarryModuleSC.Kind.DEEP_SCAN;
+            case 28: return ItemQuarryModuleSC.Kind.CHUNK_LOADER;
             default: return null;
         }
     }
