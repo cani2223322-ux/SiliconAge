@@ -20,6 +20,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Фильтр жидкостей для жидкостных труб: до 5 жидкостей или газов, белый или чёрный список. Жидкость выбирается из списка всех жидкостей игры (с поиском и названием мода) или кликом ведром, ячейкой, баком. У разъёма трубы появились слоты фильтра на извлечение и на помещение; машине с несколькими баками фильтр извлечения отдаёт нужную жидкость.
 - Продвинутый фильтр предметов крафтится с золотыми слитками вместо транзисторов.
 - Список доступа карьера: кнопка „Доступ“ на вкладке „Карьер“, владелец вписывает ники (до 8). Игроки из списка могут всё, что и владелец: открывать, настраивать, брать добычу, ломать и разбирать карьер. Список меняет только владелец (или оператор); копия настроек Квантовым ключом его не переносит.
+- Ниобий добывать проще: центрифуга из дроблёного танталита даёт целую пыль ниобия с шансом 90% (было: щепотка с шансом 15%, около 30 руд на слиток; теперь около 1 слитка с руды). Металлург в поселении теперь продаёт ниобий (2 слитка за 4 чипа, с уровня „Знакомый“) и больше его не скупает.
 
 ### English
 
@@ -36,6 +37,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Fluid Filter for fluid pipes: up to 5 fluids or gases, whitelist or blacklist. Pick a fluid from the list of every fluid in the game (with search and the mod it comes from) or click with a bucket, cell or tank. Pipe connectors got extract and insert filter slots; on a machine with several tanks the extract filter takes the right fluid.
 - The Advanced Item Filter is made with gold ingots instead of transistors.
 - Quarry access list: the Access button on the Quarry tab, the owner adds player names (up to 8). Players on the list may do all the owner may: open, set up, take the haul, break and dismantle the quarry. Only the owner (or an op) changes the list; the Quantum Wrench settings copy does not carry it.
+- Niobium is easier: the Centrifuge gives a whole Niobium Dust out of crushed tantalite 90% of the time (was a tiny pile at 15%, some 30 ores an ingot; now about an ingot an ore). The settlement Metallurgist now sells niobium (2 ingots for 4 chips, from Acquaintance) and no longer buys it.
 
 ## 0.2.6-beta — 2026-12-01
 

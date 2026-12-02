@@ -62,7 +62,9 @@ public final class ModRecipesOreProcessing {
         ILMENITE(OreEntry.ILMENITE, Material.TITANIUM),
         WOLFRAMITE(OreEntry.WOLFRAMITE, Material.TUNGSTEN),
         ARGYRODITE(OreEntry.ARGYRODITE, Material.GERMANIUM),
-        TANTALITE(OreEntry.TANTALITE, Material.TANTALUM, Material.NIOBIUM, 0.15f),
+        // 2026-12-02: niobium as a whole dust, 90% a centrifuge run (was a tiny pile at 15% - some 30 ores an ingot); tantalite
+        // is its only ore, and Nb3Sn coils and NbTi cables take a lot of it
+        TANTALITE(OreEntry.TANTALITE, Material.TANTALUM, Material.NIOBIUM, 0.90f),
         BADDELEYITE(OreEntry.BADDELEYITE, Material.ZIRCONIUM, Material.HAFNIUM, 0.02f),
         // Sperrylite is PtAs2 - arsenic is its majority element, so it comes out every time. This
         // is the mod's only arsenic entry point: §18.1's AsH3 -> As decomposition and the AsH3
@@ -70,6 +72,11 @@ public final class ModRecipesOreProcessing {
         SPERRYLITE(OreEntry.SPERRYLITE, Material.PLATINUM, Material.PALLADIUM, 0.50f, Material.ARSENIC, 1.0f),
         MONAZITE(OreEntry.MONAZITE, Material.NEODYMIUM, Material.CERIUM, 0.70f, Material.LANTHANUM, 0.50f),
         SPODUMENE(OreEntry.SPODUMENE, Material.LITHIUM);
+
+        /** The trace that comes out as a whole dust here, though it has a tiny one (niobium out of tantalite). */
+        static boolean wholeTrace(OreYield yield, Material trace) {
+            return yield == TANTALITE && trace == Material.NIOBIUM;
+        }
 
         final OreEntry ore;
         final Material main;
@@ -256,7 +263,7 @@ public final class ModRecipesOreProcessing {
             float[] washChance = {WASH_BONUS};
             if (yield.traces.length > 0) {
                 Material trace = yield.traces[0];
-                wash = withBonus(wash, stack(trace.hasTinyDust ? ModItems.dustTiny : ModItems.dust, trace, 1));
+                wash = withBonus(wash, stack(trace.hasTinyDust && !OreYield.wholeTrace(yield, trace) ? ModItems.dustTiny : ModItems.dust, trace, 1));
                 washChance = withBonus(washChance, yield.chances[0] / 2f);
             }
             RecipeRegistry.register(new MachineRecipe(MachineType.ORE_WASHER,
@@ -272,7 +279,7 @@ public final class ModRecipesOreProcessing {
             Material trace = yield.traces[i];
             // §11.2: Ag/Ga/In/Nb/Hf come out as tiny dusts, Pd/Ce/La (and As) at full size -
             // exactly what Material.hasTinyDust encodes.
-            traces[i] = stack(trace.hasTinyDust ? ModItems.dustTiny : ModItems.dust, trace, 1);
+            traces[i] = stack(trace.hasTinyDust && !OreYield.wholeTrace(yield, trace) ? ModItems.dustTiny : ModItems.dust, trace, 1);
         }
 
         RecipeRegistry.register(new MachineRecipe(MachineType.CENTRIFUGE,

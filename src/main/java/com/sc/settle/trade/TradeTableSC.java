@@ -82,7 +82,7 @@ public final class TradeTableSC {
     /** The deals' keys (stable: the limits' counters and the lang sc.trade.offer.<key> go by them - append, never rename). */
     public static final String TECH_WAFERS = "techWafers", TECH_TRANSISTORS = "techTransistors", TECH_MEMORY = "techMemoryChips",
             TECH_GAAS = "techGaAs", TECH_CONTROLLERS = "techControllers",
-            MET_GERMANIUM = "metGermanium", MET_NIOBIUM = "metNiobium", MET_TANTALUM = "metTantalum", MET_HAFNIUM = "metHafnium",
+            MET_GERMANIUM = "metGermanium", MET_NIOBIUM_BUY = "metNiobiumBuy", MET_TANTALUM = "metTantalum", MET_HAFNIUM = "metHafnium",
             GAS_PTFE = "gasPtfe", GAS_HELIUM = "gasHelium", GAS_DEUTERIUM = "gasDeuterium",
             CART_LENSES = "cartLenses", CART_CAPSULE = "cartCapsule", CART_MAP = "cartMap",
             ELDER_PENANCE = "elderPenance", ELDER_CARGO = "elderCargo", ELDER_CRUMB = "elderCrumb",
@@ -176,7 +176,7 @@ public final class TradeTableSC {
         // ---- the Metallurgist: tantalum, hafnium
         k = NpcKindSC.METALLURGIST;
         l.add(sale(MET_GERMANIUM, k, TradeOfferSC.Ingredient.ore("ingotGermanium", 6), 2, anyone, 6));
-        l.add(sale(MET_NIOBIUM, k, TradeOfferSC.Ingredient.ore("ingotNiobium", 4), 2, anyone, 6));
+        l.add(purchase(MET_NIOBIUM_BUY, k, chipsIn(4), item(ModItems.ingot.stackOf(Material.NIOBIUM), 2), acq, 6));   // 2026-12-02: sells it now, no longer buys (ПД-7)
         l.add(purchase(MET_TANTALUM, k, chipsIn(6), item(ModItems.ingot.stackOf(Material.TANTALUM), 3), partner, 6));
         l.add(purchase(MET_HAFNIUM, k, chipsIn(10), item(ModItems.ingot.stackOf(Material.HAFNIUM), 2), own, 4));
         // ---- the Gas Technician: liquid helium, deuterium
