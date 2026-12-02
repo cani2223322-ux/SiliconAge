@@ -851,8 +851,12 @@ public final class ModRecipesCrafting {
     private static void tubeParts() {
         ItemStack basic = new ItemStack(ModItems.itemFilter, 1, 0);
         OreRecipes.shaped(basic, " P ", "PHP", " W ", 'P', Items.paper, 'H', Blocks.hopper, 'W', cable(CableType.COPPER_BARE));
-        OreRecipes.shaped(new ItemStack(ModItems.itemFilter, 1, 1), " T ", "CFC", " T ",
-                'T', silicon(SiliconMaterial.TRANSISTOR), 'C', Items.comparator, 'F', basic);
+        // 2026-12-02: gold instead of the transistors - the advanced filter was dearer than the tube it sits on
+        OreRecipes.shaped(new ItemStack(ModItems.itemFilter, 1, 1), " G ", "CFC", " G ",
+                'G', "ingotGold", 'C', Items.comparator, 'F', basic);
+        // the fluid filter (2026-12-02): the basic item filter's recipe with a bucket for the hopper
+        OreRecipes.shaped(new ItemStack(ModItems.fluidFilter), " P ", "PBP", " W ",
+                'P', Items.paper, 'B', Items.bucket, 'W', cable(CableType.COPPER_BARE));
         OreRecipes.shaped(new ItemStack(ModItems.tubeSpeedUpgrade), " I ", "PTP", " I ",
                 'I', Items.iron_ingot, 'P', Blocks.piston, 'T', silicon(SiliconMaterial.TRANSISTOR));
     }

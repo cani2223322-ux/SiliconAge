@@ -83,6 +83,8 @@ public final class ModItems {
     public static com.sc.item.ItemUpgradeSC upgrade;
     /** Pneumatic tube connector items (Ender IO style): item filters and the speed upgrade. */
     public static com.sc.item.ItemItemFilterSC itemFilter;
+    /** The fluid pipe connectors' fluid filter (2026-12-02). */
+    public static com.sc.item.ItemFluidFilterSC fluidFilter;
     public static com.sc.item.ItemTubeSpeedSC tubeSpeedUpgrade;
     public static ItemSCManual manual;
     /** NEI-only stand-ins for fluids (ItemFluidDropSC) - never obtainable in play. */
@@ -232,6 +234,8 @@ public final class ModItems {
         GameRegistry.registerItem(upgrade, "machineUpgrade");
         itemFilter = new com.sc.item.ItemItemFilterSC();
         GameRegistry.registerItem(itemFilter, "itemFilter");
+        fluidFilter = new com.sc.item.ItemFluidFilterSC();
+        GameRegistry.registerItem(fluidFilter, "fluidFilter");
         tubeSpeedUpgrade = new com.sc.item.ItemTubeSpeedSC();
         GameRegistry.registerItem(tubeSpeedUpgrade, "tubeSpeedUpgrade");
         battery = new com.sc.item.ItemBatterySC();

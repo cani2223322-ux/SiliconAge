@@ -16,8 +16,8 @@ import net.minecraftforge.common.util.ForgeDirection;
 /**
  * The connector menu of one side of a conduit bundle (Ender IO style). Its buttons arrive through
  * the vanilla GUI-button packet (one byte): id = kind * 32 + action. Slots: this side's tube
- * extract filter, speed upgrade and insert filter (ConnectorInventorySC), then the player's
- * inventory. The screen moves the connector slots out of sight when they don't apply.
+ * extract filter, speed upgrade and insert filter, the pipe's extract and insert fluid filters
+ * (ConnectorInventorySC), then the player's inventory. The screen moves the connector slots out of sight when they don't apply.
  */
 public class ContainerConduitSC extends Container {
 
@@ -30,15 +30,20 @@ public class ContainerConduitSC extends Container {
     private final ForgeDirection side;
 
     /** Container slot numbers of the connector slots, and where the screen shows them. */
-    public static final int SLOT_OUT_FILTER = 0, SLOT_SPEED = 1, SLOT_IN_FILTER = 2, CONNECTOR_SLOTS = 3;
-    public static final int[][] SLOT_POS = {{9, 83}, {29, 83}, {61, 83}};
+    public static final int SLOT_OUT_FILTER = 0, SLOT_SPEED = 1, SLOT_IN_FILTER = 2, SLOT_FLUID_OUT = 3, SLOT_FLUID_IN = 4,
+            CONNECTOR_SLOTS = 5;
+    /** The pipe's fluid filters sit where the tube's item filters do - only one conduit's tab shows at a time. */
+    public static final int[][] SLOT_POS = {{9, 83}, {29, 83}, {61, 83}, {9, 83}, {61, 83}};
+    /** The conduit each connector slot belongs to. */
+    public static final ConduitKind[] SLOT_KIND = {ConduitKind.TUBE, ConduitKind.TUBE, ConduitKind.TUBE, ConduitKind.PIPE, ConduitKind.PIPE};
     public static final int INV_X = 18, INV_Y = 120;
 
     public ContainerConduitSC(TileEntityConduitBundleSC bundle, ForgeDirection side, net.minecraft.entity.player.InventoryPlayer playerInv) {
         this.bundle = bundle;
         this.side = side;
         ConnectorInventorySC inv = bundle.getConnectorItems();
-        int[] which = {ConnectorInventorySC.OUT_FILTER, ConnectorInventorySC.SPEED, ConnectorInventorySC.IN_FILTER};
+        int[] which = {ConnectorInventorySC.OUT_FILTER, ConnectorInventorySC.SPEED, ConnectorInventorySC.IN_FILTER,
+                ConnectorInventorySC.FLUID_OUT, ConnectorInventorySC.FLUID_IN};
         for (int i = 0; i < CONNECTOR_SLOTS; i++) {
             addSlotToContainer(new SlotConnector(bundle, side, which[i], SLOT_POS[i][0], SLOT_POS[i][1]));
         }
@@ -54,8 +59,9 @@ public class ContainerConduitSC extends Container {
 
     /**
      * A filter slot holds one filter, the speed slot up to 15 upgrades. Something only goes in while
-     * the slot is one the screen shows: the bundle still has its tube, this side is plugged into a
-     * block, and the mode uses it (extract: extract filter and speed, insert: insert filter) -
+     * the slot is one the screen shows: the bundle still has its tube (pipe, for the fluid filters),
+     * this side is plugged into a block, and the mode uses it (extract: extract filter and speed,
+     * insert: insert filter) -
      * otherwise a shift-click could put a filter where nothing uses it and nothing drops it.
      */
     public static class SlotConnector extends Slot {
@@ -71,11 +77,12 @@ public class ContainerConduitSC extends Container {
         }
 
         public static boolean inUse(TileEntityConduitBundleSC bundle, ForgeDirection side, int which) {
-            if (bundle.isInvalid() || !bundle.has(ConduitKind.TUBE) || bundle.getWorldObj() == null || !isConnector(bundle, side)) {
+            ConduitKind kind = which >= ConnectorInventorySC.FLUID_OUT ? ConduitKind.PIPE : ConduitKind.TUBE;
+            if (bundle.isInvalid() || !bundle.has(kind) || bundle.getWorldObj() == null || !isConnector(bundle, side)) {
                 return false;
             }
-            ConduitMode m = bundle.mode(ConduitKind.TUBE, side);
-            return which == ConnectorInventorySC.IN_FILTER ? m.inserts(ConduitKind.TUBE) : m.extracts(ConduitKind.TUBE);
+            ConduitMode m = bundle.mode(kind, side);
+            return which == ConnectorInventorySC.IN_FILTER || which == ConnectorInventorySC.FLUID_IN ? m.inserts(kind) : m.extracts(kind);
         }
 
         @Override
@@ -85,7 +92,7 @@ public class ContainerConduitSC extends Container {
 
         @Override
         public int getSlotStackLimit() {
-            return getSlotIndex() % ConnectorInventorySC.PER_SIDE == ConnectorInventorySC.SPEED ? 15 : 1;
+            return which == ConnectorInventorySC.SPEED ? 15 : 1;
         }
     }
 

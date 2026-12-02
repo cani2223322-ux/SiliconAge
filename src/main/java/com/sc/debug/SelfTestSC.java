@@ -1680,6 +1680,49 @@ public final class SelfTestSC {
                         && com.sc.conduit.ItemFilterSC.isFilter(c.getConnectorItems().get(e, com.sc.conduit.ConnectorInventorySC.OUT_FILTER))
                         && c.allPartStacks().size() == 1 && c.getConnectorItems().contents().size() == 2,
                 "tube connector slots: filters and speed upgrades only in their slots, saved (they spill as themselves, never copies)");
+
+        // the fluid filter (2026-12-02)
+        net.minecraftforge.fluids.Fluid water = FluidRegistry.WATER, lava = FluidRegistry.LAVA;
+        ItemStack ff = new ItemStack(ModItems.fluidFilter);
+        boolean fEmpty = !com.sc.conduit.FluidFilterSC.passes(ff, water) && com.sc.conduit.FluidFilterSC.passes(null, water);
+        com.sc.conduit.FluidFilterSC.setEntry(ff, 0, "water");
+        boolean fWhite = com.sc.conduit.FluidFilterSC.passes(ff, water) && !com.sc.conduit.FluidFilterSC.passes(ff, lava);
+        com.sc.conduit.FluidFilterSC.setFlag(ff, com.sc.conduit.FluidFilterSC.BLACKLIST, true);
+        boolean fBlack = !com.sc.conduit.FluidFilterSC.passes(ff, water) && com.sc.conduit.FluidFilterSC.passes(ff, lava);
+        check(fEmpty && fWhite && fBlack, "fluid filter: empty whitelist blocks, whitelist / blacklist of water; no filter lets all through");
+        ItemStack fg = new ItemStack(ModItems.fluidFilter);
+        boolean toggled = com.sc.conduit.FluidFilterSC.toggle(fg, "lava") && com.sc.conduit.FluidFilterSC.contains(fg, "lava")
+                && com.sc.conduit.FluidFilterSC.toggle(fg, "lava") && !com.sc.conduit.FluidFilterSC.contains(fg, "lava")
+                && !com.sc.conduit.FluidFilterSC.toggle(fg, "no_such_fluid_sc");
+        com.sc.conduit.FluidFilterSC.setEntry(fg, 2, "water");
+        com.sc.conduit.FluidFilterSC.setEntry(fg, 4, "water");          // moves, never twice
+        String[] fn = com.sc.conduit.FluidFilterSC.names(fg);
+        check(toggled && fn[2] == null && "water".equals(fn[4]) && com.sc.conduit.FluidFilterSC.fluidIn(new ItemStack(net.minecraft.init.Items.water_bucket)) == water
+                        && com.sc.conduit.FluidFilterSC.fluidIn(new ItemStack(net.minecraft.init.Items.bucket)) == null
+                        && com.sc.conduit.FluidFilterSC.fluidIn(new ItemStack(net.minecraft.init.Items.iron_ingot)) == null
+                        && "Minecraft".equals(com.sc.conduit.FluidFilterSC.modName(water)),
+                "fluid filter: the list's click puts a fluid in and takes it out, unknown names refused, a fluid sits in one slot only, buckets give their fluid");
+        TileEntityConduitBundleSC pb = new TileEntityConduitBundleSC();
+        com.sc.conduit.ConnectorInventorySC pinv = pb.getConnectorItems();
+        int fOut = com.sc.conduit.ConnectorInventorySC.index(e, com.sc.conduit.ConnectorInventorySC.FLUID_OUT);
+        int fIn = com.sc.conduit.ConnectorInventorySC.index(e, com.sc.conduit.ConnectorInventorySC.FLUID_IN);
+        boolean apart = fOut >= com.sc.conduit.ConnectorInventorySC.TUBE_SLOTS && fIn == fOut + 1 && fIn < pinv.getSizeInventory()
+                && com.sc.conduit.ConnectorInventorySC.index(net.minecraftforge.common.util.ForgeDirection.DOWN, com.sc.conduit.ConnectorInventorySC.SPEED) == 2;
+        boolean fValid = pinv.isItemValidForSlot(fOut, ff) && !pinv.isItemValidForSlot(fOut, f) && !pinv.isItemValidForSlot(outSlot, ff)
+                && !pinv.isItemValidForSlot(fIn, speed);
+        pinv.setInventorySlotContents(fOut, ff);
+        pinv.setInventorySlotContents(outSlot, new ItemStack(ModItems.itemFilter, 1, 0));
+        pb.addPart(com.sc.conduit.ConduitKind.PIPE, 0);
+        pb.addPart(com.sc.conduit.ConduitKind.TUBE, 0);
+        net.minecraft.nbt.NBTTagCompound pn = new net.minecraft.nbt.NBTTagCompound();
+        pb.writeToNBT(pn);
+        TileEntityConduitBundleSC pc = new TileEntityConduitBundleSC();
+        pc.readFromNBT(pn);
+        boolean saved = com.sc.conduit.FluidFilterSC.isFilter(pc.getConnectorItems().get(e, com.sc.conduit.ConnectorInventorySC.FLUID_OUT));
+        java.util.List<ItemStack> pipeOnly = pc.getConnectorItems().clear(true);
+        check(apart && fValid && saved && pipeOnly.size() == 1 && com.sc.conduit.FluidFilterSC.isFilter(pipeOnly.get(0))
+                        && com.sc.conduit.ItemFilterSC.isFilter(pc.getConnectorItems().get(e, com.sc.conduit.ConnectorInventorySC.OUT_FILTER)),
+                "pipe connector slots: fluid filters after the tube's (old saves keep their slots), only fluid filters go in, saved, removing the pipe takes only its own");
     }
 
     /** Portable tanks: capacity per tier, any side, contents kept through the item and a tier upgrade. */

@@ -11,23 +11,34 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 
 /**
- * The item slots of a bundle's tube connectors, three per side (Ender IO style): the extract
- * filter, the insert filter and the speed upgrades. A separate IInventory on purpose - if the
+ * The item slots of a bundle's connectors (Ender IO style): three per side for the tube - the
+ * extract filter, the insert filter and the speed upgrades - then (2026-12-02) two per side for
+ * the fluid pipe, its extract and insert fluid filters. The pipe's come after all the tube's, so
+ * the tube slots of older saves keep their numbers. A separate IInventory on purpose - if the
  * bundle itself were one, hoppers and other mods' pipes would stuff things into it.
  */
 public class ConnectorInventorySC implements IInventory {
 
     public static final int OUT_FILTER = 0, IN_FILTER = 1, SPEED = 2, PER_SIDE = 3;
+    /** The fluid pipe's slots ("which" for index / get): its extract and insert fluid filters. */
+    public static final int FLUID_OUT = 3, FLUID_IN = 4;
+    /** Where the pipe's slots start: after the tube's 6 x 3. */
+    public static final int TUBE_SLOTS = 6 * PER_SIDE;
 
     private final TileEntity owner;
-    private final ItemStack[] slots = new ItemStack[6 * PER_SIDE];
+    private final ItemStack[] slots = new ItemStack[TUBE_SLOTS + 6 * 2];
 
     public ConnectorInventorySC(TileEntity owner) {
         this.owner = owner;
     }
 
     public static int index(ForgeDirection side, int which) {
-        return side.ordinal() * PER_SIDE + which;
+        return which >= FLUID_OUT ? TUBE_SLOTS + side.ordinal() * 2 + (which - FLUID_OUT) : side.ordinal() * PER_SIDE + which;
+    }
+
+    /** Whether the slot is one of the fluid pipe's (a fluid filter's). */
+    public static boolean isPipeSlot(int slot) {
+        return slot >= TUBE_SLOTS;
     }
 
     public ItemStack get(ForgeDirection side, int which) {
@@ -49,10 +60,17 @@ public class ConnectorInventorySC implements IInventory {
         return true;
     }
 
-    /** Takes everything out (the tube is being removed). */
+    /** Takes everything out (the whole block is being removed). */
     public java.util.List<ItemStack> clear() {
+        java.util.List<ItemStack> out = clear(false);
+        out.addAll(clear(true));
+        return out;
+    }
+
+    /** Takes out the pipe's slots (pipe = true) or the tube's: that conduit is being removed. */
+    public java.util.List<ItemStack> clear(boolean pipe) {
         java.util.List<ItemStack> out = new java.util.ArrayList<ItemStack>();
-        for (int i = 0; i < slots.length; i++) {
+        for (int i = pipe ? TUBE_SLOTS : 0; i < (pipe ? slots.length : TUBE_SLOTS); i++) {
             if (slots[i] != null) {
                 out.add(slots[i]);
                 slots[i] = null;
@@ -146,6 +164,9 @@ public class ConnectorInventorySC implements IInventory {
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (stack == null) {
             return false;
+        }
+        if (isPipeSlot(slot)) {
+            return FluidFilterSC.isFilter(stack);
         }
         return slot % PER_SIDE == SPEED ? stack.getItem() instanceof ItemTubeSpeedSC : ItemFilterSC.isFilter(stack);
     }

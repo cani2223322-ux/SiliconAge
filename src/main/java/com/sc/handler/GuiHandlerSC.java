@@ -40,6 +40,8 @@ public class GuiHandlerSC implements IGuiHandler {
     public static final int TRADE_GUI_ID = 21;
     /** ОМ-7 (docs/plan-ideas-2026-10-26.md): the Energy Bank's controller. */
     public static final int ENERGY_BANK_GUI_ID = 22;
+    /** Fluid filter set-up (the filter in the player's hand, 2026-12-02). */
+    public static final int FLUID_FILTER_GUI_ID = 23;
 
     /** The Tuner of a trade screen: the entity `id`, alive and within ContainerTradeSC.REACH of the player. */
     private static com.sc.settle.npc.EntityTunerSC tuner(EntityPlayer player, World world, int id) {
@@ -54,10 +56,17 @@ public class GuiHandlerSC implements IGuiHandler {
         return slot >= 0 && slot < 9 && com.sc.conduit.ItemFilterSC.isFilter(player.inventory.getStackInSlot(slot));
     }
 
+    private static boolean fluidFilterSlot(EntityPlayer player, int slot) {
+        return slot >= 0 && slot < 9 && com.sc.conduit.FluidFilterSC.isFilter(player.inventory.getStackInSlot(slot));
+    }
+
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
         if (id == FILTER_GUI_ID) {           // x is a hotbar slot here, not a position - no block lookup
             return filterSlot(player, x) ? new com.sc.inventory.ContainerFilterSC(player, x) : null;
+        }
+        if (id == FLUID_FILTER_GUI_ID) {     // the same: x is the hotbar slot
+            return fluidFilterSlot(player, x) ? new com.sc.inventory.ContainerFluidFilterSC(player, x) : null;
         }
         if (id == TRADE_GUI_ID) {            // x is the Tuner's entity id
             com.sc.settle.npc.EntityTunerSC t = tuner(player, world, x);
@@ -108,6 +117,9 @@ public class GuiHandlerSC implements IGuiHandler {
     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
         if (id == FILTER_GUI_ID) {
             return filterSlot(player, x) ? new com.sc.inventory.GuiFilterSC(player, x) : null;
+        }
+        if (id == FLUID_FILTER_GUI_ID) {
+            return fluidFilterSlot(player, x) ? new com.sc.inventory.GuiFluidFilterSC(player, x) : null;
         }
         if (id == TRADE_GUI_ID) {
             com.sc.settle.npc.EntityTunerSC t = tuner(player, world, x);

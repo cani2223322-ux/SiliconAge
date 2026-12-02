@@ -56,7 +56,7 @@ public class ModCreativeTab extends CreativeTabs {
         // tools and upgrades
         order.addAll(ModItems.TOOLS.values());
         order.addAll(ModItems.WRENCHES);
-        add(order, ModItems.upgrade, ModItems.tubeSpeedUpgrade, ModItems.itemFilter, ModItems.armorChip,
+        add(order, ModItems.upgrade, ModItems.tubeSpeedUpgrade, ModItems.itemFilter, ModItems.fluidFilter, ModItems.armorChip,
                 ModItems.fieldLinkModule, ModItems.windRotor, ModItems.isotopeCapsule, ModItems.manual);
         // machines, energy, logistics, the field
         add(order, ModBlocks.machineSC, ModBlocks.machineSC2, ModBlocks.machineSC3);

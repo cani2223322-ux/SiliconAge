@@ -199,14 +199,14 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         return connectorItems;
     }
 
-    /** Removes a part (a tube's filters and upgrades fall out). @return the item it was made from, or null if it wasn't there */
+    /** Removes a part (a tube's filters and upgrades, a pipe's fluid filters fall out). @return the item it was made from, or null if it wasn't there */
     public ItemStack removePart(ConduitKind kind) {
         ItemStack drop = partStack(kind);
         if (drop == null) {
             return null;
         }
-        if (kind == ConduitKind.TUBE) {
-            spillConnectorItems();
+        if (kind != ConduitKind.CABLE) {
+            spill(connectorItems.clear(kind == ConduitKind.PIPE));
         }
         switch (kind) {
             case CABLE: cable = null; break;
@@ -248,10 +248,16 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
 
     /** Throws the connector slots' items into the world (server side). */
     public void spillConnectorItems() {
+        if (worldObj != null && !worldObj.isRemote) {
+            spill(connectorItems.clear());
+        }
+    }
+
+    private void spill(List<ItemStack> stacks) {
         if (worldObj == null || worldObj.isRemote) {
             return;
         }
-        for (ItemStack s : connectorItems.clear()) {
+        for (ItemStack s : stacks) {
             net.minecraft.entity.item.EntityItem item = new net.minecraft.entity.item.EntityItem(worldObj,
                     xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, s);
             item.delayBeforeCanPickup = 10;
@@ -713,9 +719,19 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
             IFluidHandler source = (IFluidHandler) neighbour(dir);
             ForgeDirection face = dir.getOpposite();
             FluidStack held = tank().getFluid();
+            ItemStack outFilter = connectorItems.get(dir, com.sc.conduit.ConnectorInventorySC.FLUID_OUT);
+            if (held != null && !com.sc.conduit.FluidFilterSC.passes(outFilter, held.getFluid())) {
+                idle(k, now);
+                continue;                                  // the pipe carries a fluid this side may not give
+            }
             FluidStack drained = held != null
                     ? source.drain(face, new FluidStack(held.getFluid(), room), false)
                     : source.drain(face, room, false);
+            boolean picked = false;                        // drained is a fluid the filter chose out of the source's tanks
+            if (held == null && drained != null && !com.sc.conduit.FluidFilterSC.passes(outFilter, drained.getFluid())) {
+                drained = pickFluid(source, face, outFilter, room);
+                picked = true;
+            }
             if (drained == null || drained.amount <= 0) {
                 idle(k, now);
                 continue;
@@ -734,9 +750,14 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
                 continue;
             }
             idleStep[k] = 0;
-            FluidStack taken = held != null
-                    ? source.drain(face, new FluidStack(held.getFluid(), fits), true)
+            FluidStack taken = held != null || picked
+                    ? source.drain(face, new FluidStack(drained.getFluid(), fits), true)
                     : source.drain(face, fits, true);
+            if (taken != null && taken.amount > 0 && !com.sc.conduit.FluidFilterSC.passes(outFilter, taken.getFluid())) {
+                source.fill(face, taken, true);            // Э-4: handed out another fluid than it showed - back it goes
+                idle(k, now);
+                continue;
+            }
             if (taken != null && taken.amount > 0) {
                 // Э-4: a foreign tank may hand out more (or another fluid) than asked - what doesn't fit goes back
                 int filled = tank().fill(taken, true);
@@ -748,6 +769,32 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
                 fluidChanged();
             }
         }
+    }
+
+    /**
+     * A fluid of the source's tanks on that face that gets past the extract filter, simulated up to
+     * max - for a machine with several tanks whose first fluid the filter keeps in. Null if none.
+     */
+    private static FluidStack pickFluid(IFluidHandler source, ForgeDirection face, ItemStack filter, int max) {
+        net.minecraftforge.fluids.FluidTankInfo[] tanks;
+        try {
+            tanks = source.getTankInfo(face);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (tanks == null) {
+            return null;
+        }
+        for (net.minecraftforge.fluids.FluidTankInfo t : tanks) {
+            if (t == null || t.fluid == null || t.fluid.amount <= 0 || !com.sc.conduit.FluidFilterSC.passes(filter, t.fluid.getFluid())) {
+                continue;
+            }
+            FluidStack d = source.drain(face, new FluidStack(t.fluid.getFluid(), max), false);
+            if (d != null && d.amount > 0 && d.getFluid() == t.fluid.getFluid()) {
+                return d;
+            }
+        }
+        return null;
     }
 
     /**
@@ -772,7 +819,7 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
             }
             IFluidHandler target = (IFluidHandler) te;
             ForgeDirection face = r.dir.getOpposite();
-            if (!target.canFill(face, fluid.getFluid())) {
+            if (!target.canFill(face, fluid.getFluid()) || !insertPasses(r, fluid)) {
                 continue;
             }
             FluidStack offer = fluid.copy();
@@ -810,7 +857,7 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
             }
             IFluidHandler target = (IFluidHandler) te;
             ForgeDirection face = r.dir.getOpposite();
-            if (!target.canFill(face, held.getFluid())) {
+            if (!target.canFill(face, held.getFluid()) || !insertPasses(r, held)) {
                 continue;
             }
             FluidStack offer = held.copy();
@@ -824,6 +871,12 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
                 fluidChanged();
             }
         }
+    }
+
+    /** Whether the insert fluid filter of that route's connector lets the fluid in. */
+    private static boolean insertPasses(Route r, FluidStack fluid) {
+        return com.sc.conduit.FluidFilterSC.passes(r.owner.connectorItems.get(r.dir, com.sc.conduit.ConnectorInventorySC.FLUID_IN),
+                fluid.getFluid());
     }
 
     /** Every tank on a normal connector of this pipe network (same pipe type), nearest first. */

@@ -989,7 +989,8 @@ public final class BookContent {
             ItemStack s = new ItemStack(ModBlocks.pipeSC, 1, type.ordinal());
             pipes.add(BookEl.item(s, s.getDisplayName(), type.throughput + " " + mb() + "/t" + (type.chemicallyResistant ? ", " + Lang.tr("sc.manual.energy.corrosionsafe") : "")));
         }
-        pipes.addAll(paras("sc.manual.energy.piperules")).about(new ItemStack(ModBlocks.pipeSC, 1, OreDictionary.WILDCARD_VALUE));
+        pipes.addAll(paras("sc.manual.energy.piperules")).about(new ItemStack(ModBlocks.pipeSC, 1, OreDictionary.WILDCARD_VALUE),
+                new ItemStack(ModItems.fluidFilter));
         list.add(pipes);
         BookEntry tanks = new BookEntry("tanks", c, new ItemStack(ModBlocks.tankSC, 1, 0), Lang.tr("sc.manual.energy.tankhead"));
         tanks.add(BookEl.title(Lang.tr("sc.manual.energy.tankhead")));

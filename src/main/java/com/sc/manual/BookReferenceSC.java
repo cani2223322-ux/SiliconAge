@@ -231,9 +231,9 @@ final class BookReferenceSC {
         e.add(BookEl.link("converter", Lang.tr("sc.manual.energy.convhead")));
         e.add(BookEl.head(Lang.tr("sc.book.modules.other")));
         ItemStack[] other = {new ItemStack(ModItems.fieldLinkModule), new ItemStack(ModItems.bridgeLinkModule), new ItemStack(ModItems.tubeSpeedUpgrade),
-                new ItemStack(ModItems.itemFilter), new ItemStack(ModItems.oreLens), new ItemStack(ModItems.areaCard), new ItemStack(ModItems.oreScanner),
+                new ItemStack(ModItems.itemFilter), new ItemStack(ModItems.fluidFilter), new ItemStack(ModItems.oreLens), new ItemStack(ModItems.areaCard), new ItemStack(ModItems.oreScanner),
                 ModItems.armorChip.stackOf(com.sc.util.ChipType.values()[0], 1)};
-        String[] keys = {"fieldlink", "bridgelink", "tubespeed", "filter", "orelens", "areacard", "orescanner", "chip"};
+        String[] keys = {"fieldlink", "bridgelink", "tubespeed", "filter", "fluidfilter", "orelens", "areacard", "orescanner", "chip"};
         for (int i = 0; i < other.length; i++) {
             e.add(BookEl.item(other[i], other[i].getDisplayName(), Lang.tr("sc.book.modules.o." + keys[i])));
         }

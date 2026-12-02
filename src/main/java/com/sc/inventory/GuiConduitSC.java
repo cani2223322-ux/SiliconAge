@@ -132,19 +132,23 @@ public class GuiConduitSC extends GuiContainer {
         }
     }
 
-    /** Which connector slots work: a tube connector's extract filter + speed while extracting, insert filter while inserting. */
+    /**
+     * Which connector slots work: a tube connector's extract filter + speed while extracting, insert
+     * filter while inserting; a pipe connector's extract / insert fluid filter the same way.
+     */
     private boolean[] connectorSlotsUsed() {
-        boolean tube = selected == ConduitKind.TUBE && connector();
+        boolean tube = selected == ConduitKind.TUBE && connector(), pipe = selected == ConduitKind.PIPE && connector();
         ConduitMode m = bundle.has(ConduitKind.TUBE) ? bundle.mode(ConduitKind.TUBE, side) : ConduitMode.OFF;
+        ConduitMode p = bundle.has(ConduitKind.PIPE) ? bundle.mode(ConduitKind.PIPE, side) : ConduitMode.OFF;
         boolean out = tube && m.extracts(ConduitKind.TUBE), in = tube && m.inserts(ConduitKind.TUBE);
-        return new boolean[]{out, out, in};
+        return new boolean[]{out, out, in, pipe && p.extracts(ConduitKind.PIPE), pipe && p.inserts(ConduitKind.PIPE)};
     }
 
     /** Which connector slots show: the working ones, and on the tube's tab the idle ones still holding an item. */
     private boolean[] connectorSlotsShown() {
         boolean[] shown = connectorSlotsUsed();
         for (int i = 0; i < shown.length; i++) {
-            shown[i] |= selected == ConduitKind.TUBE && ((net.minecraft.inventory.Slot) inventorySlots.inventorySlots.get(i)).getHasStack();
+            shown[i] |= selected == ContainerConduitSC.SLOT_KIND[i] && ((net.minecraft.inventory.Slot) inventorySlots.inventorySlots.get(i)).getHasStack();
         }
         return shown;
     }
@@ -361,7 +365,8 @@ public class GuiConduitSC extends GuiContainer {
 
     private List<String> tooltip(int mouseX, int mouseY) {
         List<String> tip = new ArrayList<String>();
-        String[] slotNames = {"sc.conduit.gui.slot.outfilter", "sc.conduit.gui.slot.speed", "sc.conduit.gui.slot.infilter"};
+        String[] slotNames = {"sc.conduit.gui.slot.outfilter", "sc.conduit.gui.slot.speed", "sc.conduit.gui.slot.infilter",
+                "sc.conduit.gui.slot.fluidout", "sc.conduit.gui.slot.fluidin"};
         for (int i = 0; i < ContainerConduitSC.CONNECTOR_SLOTS; i++) {
             net.minecraft.inventory.Slot slot = (net.minecraft.inventory.Slot) inventorySlots.inventorySlots.get(i);
             int sx = guiLeft + slot.xDisplayPosition, sy = guiTop + slot.yDisplayPosition;
