@@ -80,9 +80,9 @@ public class OreGenSC implements IWorldGenerator {
 
     /**
      * One vein of `ore` in stone from (x, y, z), shifted by +8 into the populate window as WorldGenMinable does.
-     * WorldGenMinable places nothing for a vein of 2 and ~0.4 blocks for 3 (tantalite, baddeleyite, sperrylite are 2;
-     * wolframite, argyrodite, spodumene 3), so a vein below SubstrateOreGenSC.SMALL_VEIN is a short random walk of
-     * 1..size blocks instead. `generator`: a WorldGenMinable of this ore and size, or null to make one when needed.
+     * WorldGenMinable places nothing for a vein of 2 and ~0.4 blocks for 3 (a config may still set such sizes - the
+     * defaults were 2 and 3 for the rare ores until 2026-12-02), so a vein below SubstrateOreGenSC.SMALL_VEIN is a short
+     * random walk of 1..size blocks instead. `generator`: a WorldGenMinable of this ore and size, or null to make one when needed.
      */
     public static void vein(World world, Random random, OreEntry ore, int size, WorldGenMinable generator, int x, int y, int z) {
         if (size < SubstrateOreGenSC.SMALL_VEIN) {

@@ -14,6 +14,8 @@ import net.minecraftforge.common.config.Configuration;
  */
 public final class ConfigSC {
 
+    /** Veins a chunk for every ore by default (2026-12-02: 6, was 4). */
+    public static final int DEFAULT_VEINS_PER_CHUNK = 6;
     private static final Map<OreEntry, OreGenSettings> ORE_SETTINGS = new EnumMap<OreEntry, OreGenSettings>(OreEntry.class);
 
     /**
@@ -192,7 +194,7 @@ public final class ConfigSC {
                 // writes into not-yet-generated neighbour chunks (cascading worldgen).
                 int veinSize = config.getInt("veinSize", category, ore.defaultVeinSize, 1, 32,
                         "Blocks per vein for " + ore.oreName + " / Блоков в жиле " + ore.oreName);
-                int veinsPerChunk = config.getInt("veinsPerChunk", category, 4, 0, 64,
+                int veinsPerChunk = config.getInt("veinsPerChunk", category, DEFAULT_VEINS_PER_CHUNK, 0, 64,
                         "Attempted veins per chunk / Попыток жил на чанк");
                 ORE_SETTINGS.put(ore, new OreGenSettings(minY, maxY, veinSize, veinsPerChunk));
             }
