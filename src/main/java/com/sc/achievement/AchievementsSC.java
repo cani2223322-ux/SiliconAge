@@ -136,7 +136,17 @@ public final class AchievementsSC {
         });
 
         // after the controller (row -2, right to left)
-        add("quarry", 10, -2, new ItemStack(ModBlocks.quarrySC), controller, false, block(ModBlocks.quarrySC));
+        // the quarries (2026-12-02): the LV one is made of iron now (no transistor, no controller), so it has a line of its own -
+        // the iron drill head (no parent: granting the quarry must not hand out the semiconductors) -> any quarry -> HV and up
+        final Item ironHead = ModItems.DRILL_HEADS.get(com.sc.item.ItemDrillHeadSC.Kind.IRON.ordinal());
+        Achievement head = add("ironHead", 8, -4, new ItemStack(ironHead), null, false, item(ironHead));
+        Achievement quarryLV = add("quarryLV", 10, -4, new ItemStack(ModBlocks.quarrySC, 1, 0), head, false, block(ModBlocks.quarrySC));
+        final Item quarryItem = Item.getItemFromBlock(ModBlocks.quarrySC);
+        add("quarry", 10, -2, new ItemStack(ModBlocks.quarrySC, 1, 2), quarryLV, false, new Test() {
+            public boolean has(ItemStack s) {
+                return s.getItem() == quarryItem && s.getItemDamage() >= 2;        // HV, EV, the Exo Drilling Rig
+            }
+        });
         add("field", 8, -2, new ItemStack(ModBlocks.fieldGeneratorSC), controller, false, block(ModBlocks.fieldGeneratorSC));
         Achievement wireless = add("wireless", 6, -2, new ItemStack(ModBlocks.wirelessTx), controller, false, block(ModBlocks.wirelessTx));
         add("translator", 4, -2, new ItemStack(ModBlocks.quantumTranslator), wireless, false, block(ModBlocks.quantumTranslator));
@@ -296,6 +306,22 @@ public final class AchievementsSC {
                 if (BlockMachineSC.blockFor(m) == b && BlockMachineSC.metaFor(m) == s.getItemDamage()) {
                     return m.tier;
                 }
+            }
+        }
+        return null;
+    }
+
+    /** Whether stack s earns achievement a (the self-test's; the item steps only). */
+    public static boolean earns(Achievement a, ItemStack s) {
+        int i = ITEM_A.indexOf(a);
+        return i >= 0 && s != null && s.getItem() != null && ITEM_T.get(i).has(s);
+    }
+
+    /** The page's achievement with this id (the part after "achievement.siliconage."), or null - the self-test's. */
+    public static Achievement byId(String id) {
+        for (Achievement a : ALL) {
+            if (a.statId.equals("achievement.siliconage." + id)) {
+                return a;
             }
         }
         return null;

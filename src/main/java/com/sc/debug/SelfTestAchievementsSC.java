@@ -10,6 +10,7 @@ import com.sc.block.BlockMachineSC;
 import com.sc.energy.GeneratorType;
 import com.sc.energy.Tier;
 import com.sc.init.ModBlocks;
+import com.sc.init.ModItems;
 import com.sc.machine.MachineType;
 
 import net.minecraft.init.Blocks;
@@ -26,7 +27,7 @@ final class SelfTestAchievementsSC {
 
     static void run() {
         List<Achievement> all = AchievementsSC.all();
-        SelfTestSC.check(all.size() == 42, "achievements: 42 on the page (" + all.size() + ")");
+        SelfTestSC.check(all.size() == 44, "achievements: 44 on the page (" + all.size() + ")");
         SelfTestSC.check(AchievementPage.getAchievementPage("Silicon Age") != null, "achievements: the page is registered");
         Set<String> ids = new HashSet<String>(), cells = new HashSet<String>();
         String ru = lang("ru_RU"), en = lang("en_US");
@@ -62,6 +63,31 @@ final class SelfTestAchievementsSC {
         SelfTestSC.check(AchievementsSC.tierOfStack(BlockMachineSC.stackOf(MachineType.CRUSHER, 1)) == Tier.LV,
                 "achievements: the Crusher is LV");
         SelfTestSC.check(AchievementsSC.tierOfStack(new ItemStack(Blocks.stone)) == null, "achievements: stone is no tier");
+
+        // the quarries (2026-12-02): the iron LV quarry must not hand out the transistor / controller chain
+        Achievement head = AchievementsSC.byId("ironHead"), lv = AchievementsSC.byId("quarryLV"), hv = AchievementsSC.byId("quarry"),
+                controller = AchievementsSC.byId("controller");
+        ItemStack lvQuarry = new ItemStack(ModBlocks.quarrySC, 1, 0), mvQuarry = new ItemStack(ModBlocks.quarrySC, 1, 1),
+                hvQuarry = new ItemStack(ModBlocks.quarrySC, 1, 2), rig = new ItemStack(ModBlocks.quarrySC, 1, 4);
+        SelfTestSC.check(head != null && lv != null && hv != null && controller != null, "achievements: ironHead, quarryLV, quarry are there");
+        if (head != null && lv != null && hv != null && controller != null) {
+            boolean chain = true;
+            for (Achievement a = lv; a != null; a = a.parentAchievement) {
+                chain &= a != controller;
+            }
+            for (Achievement a = hv; a != null; a = a.parentAchievement) {
+                chain &= a != controller;
+            }
+            SelfTestSC.check(chain && head.parentAchievement == null && lv.parentAchievement == head && hv.parentAchievement == lv,
+                    "achievements: iron head -> LV quarry -> HV quarry, no controller on the way");
+            SelfTestSC.check(AchievementsSC.earns(head, new ItemStack(ModItems.DRILL_HEADS.get(com.sc.item.ItemDrillHeadSC.Kind.IRON.ordinal()))),
+                    "achievements: the iron drill head earns ironHead");
+            SelfTestSC.check(AchievementsSC.earns(lv, lvQuarry) && AchievementsSC.earns(lv, hvQuarry),
+                    "achievements: any quarry earns quarryLV");
+            SelfTestSC.check(!AchievementsSC.earns(hv, lvQuarry) && !AchievementsSC.earns(hv, mvQuarry)
+                    && AchievementsSC.earns(hv, hvQuarry) && AchievementsSC.earns(hv, rig),
+                    "achievements: quarry (Deeper and Deeper) is HV and up only");
+        }
     }
 
     private static String lang(String name) {

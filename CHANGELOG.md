@@ -16,6 +16,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Карьер LV без стали и транзистора: железные слитки, повторитель, блок железа вместо стального корпуса. Новая Железная головка бура (железо + блок железа): скорость как у стальной, ресурс 1000 блоков; стальная по-прежнему подходит.
 - Водозабор: новый блок без энергии и меню. Ставится в воду (рядом 2 источника или больше), набирает 50 мБ воды в тик — ровно на один котёл LV — и сам отдаёт её соседям: котлу, баку, трубам. Крафт из железа, стекла и ведра.
 - Электропомпа (LV): новая машина, те же правила, 100 мБ в тик за 2 EU/t — на два котла LV или один MV; воду отдаёт соседям сама, принимает ускорители и модули бака.
+- Достижения карьера под новый рецепт: новые «Кустарный бур» (железная головка бура) и «Первая скважина» (любой карьер), а «Глубже и глубже» теперь за карьер HV или выше. Раньше LV-карьер из железа сразу выдавал достижения за кремний, транзистор и контроллер.
 
 ### English
 
@@ -28,6 +29,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - The LV quarry without steel or a transistor: iron ingots, a repeater, an iron block instead of the steel casing. A new Iron Drill Head (iron + an iron block): as fast as the steel one, 1000 blocks of life; the steel one still fits.
 - Water Intake: a new block without energy or a screen. Put it in the water (2 sources or more next to it): it takes in 50 mB of water a tick - exactly one LV boiler's worth - and hands it to its neighbours by itself: a boiler, a tank, pipes. Crafted from iron, glass and a bucket.
 - Electric Water Pump (LV): a new machine with the same rules, 100 mB a tick for 2 EU/t - two LV boilers or one MV; it hands the water to its neighbours by itself and takes overclockers and tank extensions.
+- Quarry achievements follow the new recipe: the new "Homemade Drill" (the Iron Drill Head) and "First Borehole" (any quarry), and "Deeper and Deeper" is now for an HV or better quarry. The iron LV quarry used to hand out the silicon, transistor and controller achievements at once.
 
 ## 0.2.6-beta — 2026-12-01
 
