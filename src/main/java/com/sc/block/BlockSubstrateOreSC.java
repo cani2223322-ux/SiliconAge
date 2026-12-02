@@ -26,10 +26,12 @@ import net.minecraft.world.World;
  * the quarry work unchanged; Silk Touch gives that ore too (no stacks of this block in survival). Harvest level per
  * ore as oreSC's, hardness 3.
  */
-public class BlockSubstrateOreSC extends Block {
+public class BlockSubstrateOreSC extends Block implements IOreGlowSC {
 
     @SideOnly(Side.CLIENT)
     private IIcon[] icons;
+    /** The ore's crystals alone - the ordinary ore's (OreGlowRendererSC). */
+    private IIcon[] glowIcons;
 
     public BlockSubstrateOreSC() {
         super(Material.rock);
@@ -47,10 +49,23 @@ public class BlockSubstrateOreSC extends Block {
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister register) {
         icons = new IIcon[OreEntry.values().length];
+        glowIcons = new IIcon[icons.length];
         for (OreEntry ore : OreEntry.values()) {
             icons[ore.meta()] = register.registerIcon(Reference.ASSETS + ":substrate_ore_" + ore.oreName);
+            glowIcons[ore.meta()] = register.registerIcon(Reference.ASSETS + ":ore_" + ore.oreName + "_glow");
         }
     }
+
+    @Override
+    public IIcon getGlowIcon(int meta) {
+        return glowIcons == null ? null : glowIcons[meta >= 0 && meta < glowIcons.length ? meta : 0];
+    }
+
+    @Override
+    public int getRenderType() {
+        return Render.id;
+    }
+
 
     @Override
     @SideOnly(Side.CLIENT)

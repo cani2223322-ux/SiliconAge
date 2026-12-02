@@ -28,6 +28,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Модуль „Удержание чанков“ карьера: кроме чанка, где копает бур, держит и следующий по ходу копки — бур не ждёт загрузки на границе чанков (сколько чанков копки — новая настройка balance.quarryChunkWindow, по умолчанию 2). На вкладке „Функции“ новый переключатель „Удержание чанков“: можно выключить, не вынимая модуль. Полностью отключить на сервере — по-прежнему balance.quarryChunkLoading.
 - Исправлено (с IC2 / IndustrialUpgrade): накопители, генераторы, машины и кабели мода могли выпасть из энергосети и больше в неё не вернуться — полный накопитель ничего не отдавал. Теперь мод раз в 5 секунд проверяет, что сеть держит каждый его блок, и возвращает выпавшие; блок, уходящий из сети, больше не выбивает свою новую копию на том же месте.
 - Исправлено (с IC2 без IndustrialUpgrade): LV-медь могла сгореть на LV-линии — сеть IC2 даёт на кабеле напряжение чуть выше номинала источника (например, 41,6 при 32). Кабель теперь горит, если напряжение больше чем вдвое выше его уровня; источник уровнем выше (в 4 раза) по-прежнему его сжигает.
+- Новый вид руд мода: вместо тонких крапинок — крупные кристаллы с тёмной каймой и бликом, у каждой руды свой цвет и форма (кубики галенита и галита, иглы ильменита и вольфрамита, зёрна боксита и монацита). Кристаллы светятся в темноте: руду видно издалека в пещере без факелов, но вокруг она ничего не освещает. Руды Подложки получили те же кристаллы. Свечение отключается в конфиге клиента (client.oreGlow).
 
 ### English
 
@@ -52,6 +53,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - The quarry's Chunk Loader module holds the next chunk on the drill's way as well as the one it digs in - the drill doesn't wait for a load at a chunk border (how many dig chunks - the new balance.quarryChunkWindow, 2 by default). A new "Chunk loading" switch on the Functions tab turns it off without taking the module out. A server still switches it off altogether with balance.quarryChunkLoading.
 - Fixed (with IC2 / IndustrialUpgrade): the mod's storages, generators, machines and cables could drop out of the energy net and never come back - a full storage gave nothing. Now the mod checks every 5 seconds that the net holds each of its blocks and puts the missing ones back; a block leaving the net no longer knocks out its newer copy at the same place.
 - Fixed (with IC2 without IndustrialUpgrade): LV copper could burn on an LV line - IC2's net puts a little more than the source's rated voltage on a cable (41.6 for 32, say). A cable now burns above twice its voltage; a source a tier up (4 times) still burns it.
+- The mod's ores look new: big crystals with a dark rim and a highlight instead of thin specks, each ore its own colour and shape (galena's and halite's cubes, ilmenite's and wolframite's needles, bauxite's and monazite's grains). The crystals glow in the dark: an ore shows from afar in a cave with no torches, yet lights nothing up. The Substrate's ores got the same crystals. The glow can be switched off in the client's config (client.oreGlow).
 
 ## 0.2.6-beta — 2026-12-01
 

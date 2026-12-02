@@ -21,9 +21,11 @@ import net.minecraft.util.IIcon;
  * doc capped the ore list at 16 instead of the originally-requested 19: see §10's "4-я
  * проверка" note).
  */
-public class BlockOreSC extends Block {
+public class BlockOreSC extends Block implements IOreGlowSC {
 
     private IIcon[] icons;
+    /** The crystals alone (OreGlowRendererSC). */
+    private IIcon[] glowIcons;
 
     public BlockOreSC() {
         super(Material.rock);
@@ -40,10 +42,23 @@ public class BlockOreSC extends Block {
     @Override
     public void registerBlockIcons(IIconRegister register) {
         icons = new IIcon[OreEntry.values().length];
+        glowIcons = new IIcon[icons.length];
         for (OreEntry ore : OreEntry.values()) {
             icons[ore.meta()] = register.registerIcon(Reference.ASSETS + ":ore_" + ore.oreName);
+            glowIcons[ore.meta()] = register.registerIcon(Reference.ASSETS + ":ore_" + ore.oreName + "_glow");
         }
     }
+
+    @Override
+    public IIcon getGlowIcon(int meta) {
+        return glowIcons == null ? null : glowIcons[meta >= 0 && meta < glowIcons.length ? meta : 0];
+    }
+
+    @Override
+    public int getRenderType() {
+        return Render.id;
+    }
+
 
     @Override
     public IIcon getIcon(int side, int meta) {

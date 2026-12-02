@@ -82,6 +82,9 @@ public final class ConfigSC {
     /** «У мода есть свой сайт»: a chat line with links on every world / server join (SiteMessageSC). */
     @com.sc.handler.ConfigSyncSC.ClientOnly
     public static boolean siteMessage = true;
+    /** 2026-12-02: the mod's ores' crystals glow in the dark (OreGlowRendererSC); the client's own taste. */
+    @com.sc.handler.ConfigSyncSC.ClientOnly
+    public static boolean oreGlow = true;
     /** Bridges (section "bridge", docs/plan-ground-bridge.md §10): on at all; Space Bridge trips to other dimensions; EU and gases x this. */
     public static boolean bridgeEnabled = true, bridgeCrossDimension = true;
     public static float bridgeCostMultiplier = 1F;
@@ -216,6 +219,10 @@ public final class ConfigSC {
             siteMessage = config.getBoolean("message", "site", true,
                     "On joining a world or server, tell in the chat about the mod's site (guides, handbook, calculator) with links"
                     + " / При входе в мир или на сервер писать в чате о сайте мода (гайды, справочник, калькулятор) со ссылками");
+            oreGlow = config.getBoolean("oreGlow", "client", true,
+                    "The crystals of the mod's ores glow in the dark: seen from afar in a cave, yet they light nothing up (off: plain"
+                    + " blocks; needs a restart) / Кристаллы руд мода светятся в темноте: видны издалека в пещере, но ничего вокруг не"
+                    + " освещают (выкл. - обычные блоки; нужен перезапуск)");
             machineSounds = config.getBoolean("machines", "sounds", true,
                     "Working machines, generators and quarries make their sound / Работающие машины, генераторы и карьеры звучат");
             soundVolume = num(config, "volume", "sounds", 1F, 0F, 1F,

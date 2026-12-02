@@ -60,6 +60,8 @@ public class ClientProxy extends CommonProxy {
         if (com.sc.debug.PackCheckSC.wanted()) {        // developer check of a whole pack only (-Dsc.packcheck)
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(com.sc.debug.PackCheckSC.INSTANCE);
         }
+        com.sc.block.IOreGlowSC.Render.id = RenderingRegistry.getNextAvailableRenderId();   // the ores' glow (client.oreGlow)
+        RenderingRegistry.registerBlockHandler(new com.sc.client.OreGlowRendererSC(com.sc.block.IOreGlowSC.Render.id));
         BlockConduitSC.renderId = RenderingRegistry.getNextAvailableRenderId();
         RenderingRegistry.registerBlockHandler(new ConduitRenderer(BlockConduitSC.renderId));
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
