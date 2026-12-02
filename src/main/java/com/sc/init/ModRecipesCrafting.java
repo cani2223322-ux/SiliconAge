@@ -824,8 +824,9 @@ public final class ModRecipesCrafting {
                 'I', ingot(Material.TIN), 'P', Blocks.piston, 'W', wire, 'T', transistor);
         OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.PULLER), "IPI", "WTW",
                 'I', ingot(Material.TIN), 'P', Blocks.sticky_piston, 'W', wire, 'T', transistor);
-        OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.HEAT_SINK), "AAA", "ACA", "ATA",
-                'A', ingot(Material.ALUMINIUM), 'C', ingot(Material.COPPER), 'T', transistor);
+        // 2026-12-02: no transistor - a passive radiator, aluminium fins and copper between them (the Blast Furnace needs it early)
+        OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.HEAT_SINK), "AAA", "CCC", "AAA",
+                'A', ingot(Material.ALUMINIUM), 'C', ingot(Material.COPPER));
         GameRegistry.addRecipe(new CarryRecipe(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TANK_EXTENSION), CarryRecipe.EMPTY,
                 com.sc.block.BlockTankSC.class, null, "IGI", "WXW", " T ",
                 'I', ingot(Material.TIN), 'G', Blocks.glass, 'W', wire, 'X', new ItemStack(ModBlocks.tankSC, 1, 0), 'T', transistor));
