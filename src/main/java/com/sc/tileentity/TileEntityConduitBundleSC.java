@@ -1456,10 +1456,18 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
 
     // ---- IC2 IEnergyConductor: §9.1's amps/loss mapped onto IC2's model ----
 
+    /**
+     * IC2's loss a block for one unit of our lossPerBlock (2026-12-02): IC2's own copper loses 0.2. IC2's net (and
+     * IndustrialUpgrade's, which replaces it) splits a packet between the machines by 1 / path loss and takes the whole
+     * path loss off each share - at the full 1 EU a block a 4 EU/t machine three copper cables from a 32 EU/t transformer
+     * got 2 EU/t while a full bank stood behind it. Our own net (no IC2) still charges lossPerBlock a block a tick.
+     */
+    public static final double IC2_LOSS_PER_UNIT = 0.2D;
+
     @Override
     @Optional.Method(modid = Reference.IC2_MODID)
     public double getConductionLoss() {
-        return cable == null ? 0 : cable.lossPerBlock;
+        return cable == null ? 0 : cable.lossPerBlock * IC2_LOSS_PER_UNIT;
     }
 
     @Override
@@ -1471,8 +1479,13 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
     @Override
     @Optional.Method(modid = Reference.IC2_MODID)
     public double getInsulationBreakdownEnergy() {
-        return cable != null && cable.insulated ? cable.maxThroughput() * 2 : 0;
+        // a bare cable has no insulation to break: IC2's own bare cables answer 9001 - with 0, IndustrialUpgrade's net
+        // "broke" it on the first packet and removeInsulation burnt the whole cable (2026-12-02)
+        return cable == null ? 0 : cable.insulated ? cable.maxThroughput() * 2 : BARE_INSULATION_BREAKDOWN;
     }
+
+    /** IC2's insulation breakdown energy of a cable with no insulation (its own bare cables'). */
+    public static final double BARE_INSULATION_BREAKDOWN = 9001D;
 
     @Override
     @Optional.Method(modid = Reference.IC2_MODID)

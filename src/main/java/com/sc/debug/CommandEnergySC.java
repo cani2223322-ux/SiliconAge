@@ -89,7 +89,7 @@ public class CommandEnergySC extends CommandBase {
         return Loader.isModLoaded(Reference.IC2_MODID);
     }
 
-    private static List<String> describe(TileEntity te) {
+    static List<String> describe(TileEntity te) {
         List<String> lines = new ArrayList<String>();
         lines.add("@ " + te.xCoord + " " + te.yCoord + " " + te.zCoord + " " + te.getClass().getSimpleName());
         if (te instanceof TileEntityEnergyBase) {

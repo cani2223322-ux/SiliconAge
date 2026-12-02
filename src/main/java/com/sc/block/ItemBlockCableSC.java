@@ -47,6 +47,11 @@ public class ItemBlockCableSC extends ItemBlockConduitSC {
         int meta = stack.getItemDamage();
         CableType type = values[meta >= 0 && meta < values.length ? meta : 0];
         list.add("§7" + Lang.tr("sc.manual.energy.cableline", type.tier.name(), type.tier.getVoltage(), type.maxThroughput(), type.maxAmps, type.lossPerBlock));
+        if (type.lossPerBlock > 0 && cpw.mods.fml.common.Loader.isModLoaded(com.sc.Reference.IC2_MODID)) {
+            // on IC2's net the loss is IC2's scale (its copper 0.2), see TileEntityConduitBundleSC.IC2_LOSS_PER_UNIT
+            list.add("§7" + Lang.tr("sc.cable.ic2.loss", String.format(java.util.Locale.ROOT, "%.1f",
+                    type.lossPerBlock * com.sc.tileentity.TileEntityConduitBundleSC.IC2_LOSS_PER_UNIT)));
+        }
         if (com.sc.tileentity.TileEntityConduitBundleSC.ic2CurrentUnchecked()) {
             list.add(Lang.tr("sc.cable.ic2.nocurrent"));    // ЭН-1: IC2's net checks only the voltage (client config; the server's in SP)
         }

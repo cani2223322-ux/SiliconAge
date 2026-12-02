@@ -8889,3 +8889,4 @@ sc.quarrygui.access.hint2=открывать, настраивать, брать
 sc.quarrygui.access.typehint=Ник игрока (Enter или „Добавить“):
 sc.quarry.access.owneronly=Список доступа меняет только владелец (%s)
 sc.quarry.access.cant=Нельзя добавить: пустой или неверный ник, уже в списке, владелец или список полон (8)
+sc.cable.ic2.loss=В сети IC2 потери %s EU на блок (как у медного кабеля IC2)

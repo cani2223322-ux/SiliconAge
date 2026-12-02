@@ -8889,3 +8889,4 @@ sc.quarrygui.access.hint2=open, set up, take the haul, break and dismantle the q
 sc.quarrygui.access.typehint=Player name (Enter or “Add”):
 sc.quarry.access.owneronly=Only the owner (%s) changes the access list
 sc.quarry.access.cant=Can't add: empty or invalid name, already there, the owner, or the list is full (8)
+sc.cable.ic2.loss=On the IC2 net the loss is %s EU a block (as IC2's copper cable)
