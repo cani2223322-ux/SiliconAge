@@ -2224,10 +2224,53 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         return ownerProfile;
     }
 
-    /** The owner by UUID once it is known (a renamed owner keeps access, a newcomer with the old name gets none); by name before that. */
+    /**
+     * The owner by UUID once it is known (a renamed owner keeps access, a newcomer with the old name gets none); by name before that.
+     * Also (2026-12-02) the players on the access list - by name, as the field generator's - and the server's ops.
+     */
     public boolean allowed(EntityPlayer p) {
-        return owner.isEmpty() || isOwner(p)
+        return owner.isEmpty() || isOwner(p) || trusted.contains(p.getCommandSenderName().toLowerCase(java.util.Locale.ROOT))
                 || p instanceof EntityPlayerMP && net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().func_152596_g(((EntityPlayerMP) p).getGameProfile());
+    }
+
+    /** The access list (2026-12-02): players who may do all the owner may - open, set up, take, break, dismantle. Lower case. */
+    public static final int MAX_TRUSTED = 8;
+    private final List<String> trusted = new ArrayList<String>();
+
+    public List<String> getTrusted() {
+        return java.util.Collections.unmodifiableList(trusted);
+    }
+
+    /** Who may change the access list: the owner and the server's ops (not the players on it). Server side. */
+    public boolean mayEditTrusted(EntityPlayer p) {
+        return owner.isEmpty() || isOwner(p) || com.sc.block.BlockQuarrySC.isOp(p);
+    }
+
+    /** @return false for an empty or too long name, one already there, the owner, or a full list */
+    public boolean addTrusted(String name) {
+        String n = name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
+        if (n.isEmpty() || n.length() > 16 || !n.matches("[a-z0-9_]+") || trusted.contains(n) || trusted.size() >= MAX_TRUSTED
+                || owner.equalsIgnoreCase(n)) {
+            return false;
+        }
+        trusted.add(n);
+        trustedChanged();
+        return true;
+    }
+
+    public boolean removeTrusted(String name) {
+        boolean removed = trusted.remove(name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT));
+        if (removed) {
+            trustedChanged();
+        }
+        return removed;
+    }
+
+    private void trustedChanged() {
+        markDirty();
+        if (worldObj != null && !worldObj.isRemote) {
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);   // the screens of those looking show the new list
+        }
     }
 
     private boolean isOwner(EntityPlayer p) {
@@ -2820,6 +2863,11 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
                 filterMode, show, vflags, brightness, colorFrame, colorPlane, 2};
         nbt.setIntArray("Settings", s);
         nbt.setString("Owner", owner);
+        NBTTagList trustedList = new NBTTagList();
+        for (String n : trusted) {
+            trustedList.appendTag(new net.minecraft.nbt.NBTTagString(n));
+        }
+        nbt.setTag("Trusted", trustedList);
         nbt.setInteger("Facing", facing);
         NBTTagList f = new NBTTagList();
         for (int i = 0; i < FILTER_SLOTS; i++) {
@@ -2899,6 +2947,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         writeSettings(out);
         out.removeTag("Owner");
         out.removeTag("OwnerId");
+        out.removeTag("Trusted");
         out.removeTag("Facing");
         out.removeTag("FluidVeinTotal");
     }
@@ -2913,6 +2962,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         NBTTagCompound c = (NBTTagCompound) in.copy();
         c.removeTag("Owner");
         c.removeTag("OwnerId");
+        c.removeTag("Trusted");
         c.removeTag("Facing");
         c.removeTag("FluidVeinTotal");
         readSettings(c);
@@ -2954,6 +3004,16 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             }
         }
         owner = nbt.getString("Owner");
+        if (nbt.hasKey("Trusted", 9)) {                 // not in the wrench's copy: the pasted-on quarry keeps its own list
+            trusted.clear();
+            NBTTagList names = nbt.getTagList("Trusted", 8);
+            for (int i = 0; i < names.tagCount() && trusted.size() < MAX_TRUSTED; i++) {
+                String n = names.getStringTagAt(i).toLowerCase(java.util.Locale.ROOT);
+                if (!n.isEmpty() && !trusted.contains(n)) {
+                    trusted.add(n);
+                }
+            }
+        }
         if (nbt.hasKey("TankSides")) {
             int[] ts = nbt.getIntArray("TankSides");
             for (int i = 0; i < TANKS && i < ts.length; i++) {

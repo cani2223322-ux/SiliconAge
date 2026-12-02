@@ -19,6 +19,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Достижения карьера под новый рецепт: новые «Кустарный бур» (железная головка бура) и «Первая скважина» (любой карьер), а «Глубже и глубже» теперь за карьер HV или выше. Раньше LV-карьер из железа сразу выдавал достижения за кремний, транзистор и контроллер.
 - Фильтр жидкостей для жидкостных труб: до 5 жидкостей или газов, белый или чёрный список. Жидкость выбирается из списка всех жидкостей игры (с поиском и названием мода) или кликом ведром, ячейкой, баком. У разъёма трубы появились слоты фильтра на извлечение и на помещение; машине с несколькими баками фильтр извлечения отдаёт нужную жидкость.
 - Продвинутый фильтр предметов крафтится с золотыми слитками вместо транзисторов.
+- Список доступа карьера: кнопка „Доступ“ на вкладке „Карьер“, владелец вписывает ники (до 8). Игроки из списка могут всё, что и владелец: открывать, настраивать, брать добычу, ломать и разбирать карьер. Список меняет только владелец (или оператор); копия настроек Квантовым ключом его не переносит.
 
 ### English
 
@@ -34,6 +35,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Quarry achievements follow the new recipe: the new "Homemade Drill" (the Iron Drill Head) and "First Borehole" (any quarry), and "Deeper and Deeper" is now for an HV or better quarry. The iron LV quarry used to hand out the silicon, transistor and controller achievements at once.
 - Fluid Filter for fluid pipes: up to 5 fluids or gases, whitelist or blacklist. Pick a fluid from the list of every fluid in the game (with search and the mod it comes from) or click with a bucket, cell or tank. Pipe connectors got extract and insert filter slots; on a machine with several tanks the extract filter takes the right fluid.
 - The Advanced Item Filter is made with gold ingots instead of transistors.
+- Quarry access list: the Access button on the Quarry tab, the owner adds player names (up to 8). Players on the list may do all the owner may: open, set up, take the haul, break and dismantle the quarry. Only the owner (or an op) changes the list; the Quantum Wrench settings copy does not carry it.
 
 ## 0.2.6-beta — 2026-12-01
 

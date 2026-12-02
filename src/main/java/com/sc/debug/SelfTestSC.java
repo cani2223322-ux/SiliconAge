@@ -7417,6 +7417,29 @@ public final class SelfTestSC {
                         && qTo.getSizeX() == qTo.maxSize() && qTo.getReplace() == com.sc.tileentity.TileEntityQuarrySC.REPLACE_ASWAS,
                 "quarry settings (КР-7): the copy has no owner / facing, pasted the target keeps its own, size " + qTo.getSizeX()
                         + " = its maximum " + qTo.maxSize() + ", «Leave» carried over");
+        // the access list (2026-12-02): names, saved, not in the wrench's copy
+        com.sc.tileentity.TileEntityQuarrySC qa = new com.sc.tileentity.TileEntityQuarrySC();
+        qa.setOwner("Cani");
+        boolean added = qa.addTrusted("Friend_1") && !qa.addTrusted("friend_1") && !qa.addTrusted("cani") && !qa.addTrusted("")
+                && !qa.addTrusted("bad name") && !qa.addTrusted("x123456789012345678");
+        for (int i = 0; i < 10; i++) {
+            qa.addTrusted("p" + i);
+        }
+        boolean full = qa.getTrusted().size() == com.sc.tileentity.TileEntityQuarrySC.MAX_TRUSTED && qa.getTrusted().contains("friend_1");
+        net.minecraft.nbt.NBTTagCompound qaNbt = new net.minecraft.nbt.NBTTagCompound();
+        qa.writeToNBT(qaNbt);
+        com.sc.tileentity.TileEntityQuarrySC qb = new com.sc.tileentity.TileEntityQuarrySC();
+        qb.readFromNBT(qaNbt);
+        net.minecraft.nbt.NBTTagCompound qaCopy = new net.minecraft.nbt.NBTTagCompound();
+        qa.exportSettings(qaCopy);
+        com.sc.tileentity.TileEntityQuarrySC qc = new com.sc.tileentity.TileEntityQuarrySC();
+        qc.setOwner("Bob");
+        qc.addTrusted("alice");
+        qc.importSettings(qaCopy);
+        boolean removed = qb.removeTrusted("FRIEND_1") && !qb.getTrusted().contains("friend_1");
+        check(added && full && removed && qb.getTrusted().size() == com.sc.tileentity.TileEntityQuarrySC.MAX_TRUSTED - 1
+                        && !qaCopy.hasKey("Trusted") && qc.getTrusted().size() == 1 && qc.getTrusted().contains("alice"),
+                "quarry access list: names (lower case, no owner, no doubles, valid names only, 8 at most), saved, removed; the wrench's copy leaves the target's list");
         // КР-8: balance.quarryEnergy multiplies the EU a block
         com.sc.tileentity.TileEntityQuarrySC qe8 = new com.sc.tileentity.TileEntityQuarrySC();
         qe8.setQuarryTier(com.sc.energy.Tier.HV);

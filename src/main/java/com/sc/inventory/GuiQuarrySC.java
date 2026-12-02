@@ -87,6 +87,12 @@ public class GuiQuarrySC extends GuiContainer {
     private static final int[] GAUGE_X = {12, 52, 92, 132};
     private static final int WASH_X = 172, GAUGE_Y = 60, TAB_TANKS = 6;
 
+    /** The access list (2026-12-02): its button on the Quarry tab, and the panel it opens there instead of the tab. */
+    private static final int B_ACCESS = 150, B_ACCESS_BACK = 151, B_ACCESS_ADD = 152, B_ACCESS_DEL = 160;
+    private static boolean accessView;
+    private net.minecraft.client.gui.GuiTextField nameField;
+    private int builtTrusted = -1;
+
     private static GuiButton holo(int id, int x, int y, int w, int h, String text) {
         return new GuiFieldGeneratorSC.HoloButton(id, x, y, w, h, text);
     }
@@ -120,8 +126,16 @@ public class GuiQuarrySC extends GuiContainer {
         battery = new GuiBatterySlotSC(quarry, B_BATTERY, ENERGY_X, ENERGY_Y + ENERGY_H);
         battery.addButton(buttonList, guiLeft, guiTop);
         int x = guiLeft, y = guiTop;
+        String typed = nameField == null ? "" : nameField.getText();
+        nameField = null;
+        builtTrusted = -1;
         switch (tab) {
             case 0:
+                if (accessView) {
+                    accessButtons(x, y, typed);
+                    break;
+                }
+                buttonList.add(holo(B_ACCESS, x + 150, y + 236, 52, 14, ""));
                 buttonList.add(holo(B_RUN, x + 14, y + 144, 60, 16, ""));
                 buttonList.add(holo(B_RESET, x + 78, y + 144, 54, 16, Lang.tr("sc.quarrygui.reset")));
                 buttonList.add(holo(B_XP, x + 136, y + 144, 66, 16, ""));
@@ -215,6 +229,72 @@ public class GuiQuarrySC extends GuiContainer {
         refresh();
     }
 
+    /** The access panel's buttons: a name each (click to take it off), the name box and "Add", "Back". */
+    private void accessButtons(int x, int y, String typed) {
+        List<String> names = quarry.getTrusted();
+        builtTrusted = names.size();
+        for (int i = 0; i < names.size() && i < TileEntityQuarrySC.MAX_TRUSTED; i++) {
+            buttonList.add(holo(B_ACCESS_DEL + i, x + 14 + (i % 2) * 96, y + 96 + (i / 2) * 18, 92, 16, ""));
+        }
+        nameField = new net.minecraft.client.gui.GuiTextField(fontRendererObj, x + 15, y + 177, 118, 16);
+        nameField.setMaxStringLength(16);
+        nameField.setText(typed);
+        nameField.setEnabled(mayEditAccess());
+        buttonList.add(holo(B_ACCESS_ADD, x + 138, y + 175, 64, 20, Lang.tr("sc.fieldgui.access.add")));
+        buttonList.add(holo(B_ACCESS_BACK, x + 14, y + 234, 70, 16, Lang.tr("sc.quarrygui.access.back")));
+    }
+
+    /** Who may change the list here: the owner or an op - those the server lets in who aren't on the list themselves. */
+    private boolean mayEditAccess() {
+        return container.may(mc.thePlayer) && !quarry.getTrusted().contains(mc.thePlayer.getCommandSenderName().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private void addTyped() {
+        if (nameField != null && !nameField.getText().trim().isEmpty() && mayEditAccess()) {
+            QuarryNetSC.sendAccess(quarry, true, nameField.getText().trim());
+            nameField.setText("");
+        }
+    }
+
+    @Override
+    protected void keyTyped(char c, int key) {
+        if (nameField != null && nameField.isFocused()) {
+            if (key == org.lwjgl.input.Keyboard.KEY_RETURN || key == org.lwjgl.input.Keyboard.KEY_NUMPADENTER) {
+                addTyped();
+            } else if (key == org.lwjgl.input.Keyboard.KEY_ESCAPE) {
+                nameField.setFocused(false);
+            } else {
+                nameField.textboxKeyTyped(c, key);
+            }
+            return;                                          // typing "e" mustn't close the screen
+        }
+        super.keyTyped(c, key);
+    }
+
+    @Override
+    protected void mouseClicked(int x, int y, int button) {
+        super.mouseClicked(x, y, button);
+        if (nameField != null) {
+            nameField.mouseClicked(x, y, button);
+        }
+    }
+
+    /** The access panel's texts. */
+    private void accessTab() {
+        caption("sc.quarrygui.cap.access", 14, 38);
+        small(Lang.tr("sc.fieldgui.owner", quarry.getOwner().isEmpty() ? "-" : quarry.getOwner()), 14, 52, 188, C);
+        small(Lang.tr("sc.quarrygui.access.hint1"), 14, 64, 188, DIM);
+        small(Lang.tr("sc.quarrygui.access.hint2"), 14, 72, 188, DIM);
+        small(Lang.tr("sc.fieldgui.access.list", quarry.getTrusted().size(), TileEntityQuarrySC.MAX_TRUSTED), 14, 86, 188, CAP);
+        if (quarry.getTrusted().isEmpty()) {
+            small(Lang.tr("sc.fieldgui.access.empty"), 16, 100, 186, 0x465A6E);
+        }
+        small(Lang.tr("sc.quarrygui.access.typehint"), 14, 167, 188, DIM);
+        if (!mayEditAccess()) {
+            small(Lang.tr("sc.fieldgui.access.ownerOnly"), 14, 204, 188, GuiHoloSC.BAD);
+        }
+    }
+
     @Override
     public void onGuiClosed() {
         super.onGuiClosed();
@@ -264,6 +344,23 @@ public class GuiQuarrySC extends GuiContainer {
             GuiButton b = (GuiButton) o;
             int id = b.id;
             if (id >= TAB_BASE) {
+                continue;
+            }
+            if (id == B_ACCESS) {
+                b.displayString = Lang.tr("sc.quarrygui.access", quarry.getTrusted().size());
+                b.enabled = true;                            // anyone may look at the list
+                continue;
+            }
+            if (id == B_ACCESS_BACK) {
+                b.enabled = true;
+                continue;
+            }
+            if (id == B_ACCESS_ADD || id >= B_ACCESS_DEL && id < B_ACCESS_DEL + TileEntityQuarrySC.MAX_TRUSTED) {
+                b.enabled = mayEditAccess();
+                int i = id - B_ACCESS_DEL;
+                if (id != B_ACCESS_ADD && i < quarry.getTrusted().size()) {
+                    b.displayString = "§cx§r " + quarry.getTrusted().get(i);
+                }
                 continue;
             }
             b.enabled = may;
@@ -409,6 +506,12 @@ public class GuiQuarrySC extends GuiContainer {
     @Override
     public void updateScreen() {
         super.updateScreen();
+        if (builtTrusted >= 0 && builtTrusted != quarry.getTrusted().size()) {
+            initGui();                                       // the access list changed: its buttons again (initGui keeps what's typed)
+        }
+        if (nameField != null) {
+            nameField.updateCursorCounter();
+        }
         refresh();
     }
 
@@ -423,7 +526,24 @@ public class GuiQuarrySC extends GuiContainer {
         if (id >= TAB_BASE) {
             sendSliders();
             tab = id - TAB_BASE;
+            accessView = false;
             initGui();
+            return;
+        }
+        if (id == B_ACCESS || id == B_ACCESS_BACK) {
+            accessView = id == B_ACCESS;
+            initGui();
+            return;
+        }
+        if (id == B_ACCESS_ADD) {
+            addTyped();
+            return;
+        }
+        if (id >= B_ACCESS_DEL && id < B_ACCESS_DEL + TileEntityQuarrySC.MAX_TRUSTED) {
+            int i = id - B_ACCESS_DEL;
+            if (i < quarry.getTrusted().size()) {
+                QuarryNetSC.sendAccess(quarry, false, quarry.getTrusted().get(i));
+            }
             return;
         }
         if (id >= B_STEP) {
@@ -634,7 +754,7 @@ public class GuiQuarrySC extends GuiContainer {
         GuiEnergyGaugeSC.draw(x + ENERGY_X, y + ENERGY_Y, ENERGY_W, ENERGY_H,
                 (float) quarry.getEnergyStored() / Math.max(1, quarry.getMaxEnergyStored()));
         boolean inv = tab == 3 || tab == 5 || exo && tab == 2;
-        if (tab == 0) {
+        if (tab == 0 && !accessView) {
             GuiHoloSC.screen(x + SX, y + ST, SW, 100);
             GuiHoloSC.screen(x + SX, y + 138, SW, 118);
             for (int[] c : CARDS) {
@@ -908,7 +1028,9 @@ public class GuiQuarrySC extends GuiContainer {
         }
         switch (tab) {
             case 0:
-                if (quarry.isExo()) {
+                if (accessView) {
+                    accessTab();
+                } else if (quarry.isExo()) {
                     rigStatus();
                 } else {
                     quarryStatus();
@@ -1055,9 +1177,9 @@ public class GuiQuarrySC extends GuiContainer {
 
     private void owner() {
         if (!container.may(mc.thePlayer)) {
-            small(Lang.tr("sc.quarrygui.owneronly"), 14, 230, 188, GuiHoloSC.BAD);
+            small(Lang.tr("sc.quarrygui.owneronly"), 14, 230, 132, GuiHoloSC.BAD);
         }
-        small(Lang.tr("sc.fieldgui.owner", quarry.getOwner().isEmpty() ? "-" : quarry.getOwner()), 14, 242, 188, 0x465A6E);
+        small(Lang.tr("sc.fieldgui.owner", quarry.getOwner().isEmpty() ? "-" : quarry.getOwner()), 14, 242, 132, 0x465A6E);
     }
 
     /** The Area tab: the five rows over their buttons, or the rig's note; the display column is buttons only. */
@@ -1282,6 +1404,9 @@ public class GuiQuarrySC extends GuiContainer {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         TextFitSC.beginFrame();
         super.drawScreen(mouseX, mouseY, partialTicks);
+        if (nameField != null) {
+            nameField.drawTextBox();
+        }
         if (tab == 1 && ++sliderTick % 10 == 0 && !org.lwjgl.input.Mouse.isButtonDown(0)) {
             sendSliders();
         }
