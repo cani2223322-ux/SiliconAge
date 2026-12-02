@@ -1401,11 +1401,15 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
     @Optional.Method(modid = Reference.IC2_MODID)
     private void postIc2LoadEvent() {
         MinecraftForge.EVENT_BUS.post(new EnergyTileLoadEvent(this));
+        com.sc.energy.Ic2LoadQueueSC.joined(this);
     }
 
     @Optional.Method(modid = Reference.IC2_MODID)
     private void postIc2UnloadEvent() {
-        MinecraftForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this));
+        com.sc.energy.Ic2LoadQueueSC.left(this);
+        if (!com.sc.energy.Ic2LoadQueueSC.Ic2Net.holdsOther(this)) {   // a newer copy of this bundle holds the place
+            MinecraftForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this));
+        }
     }
 
     // IC2 2.2.828's energy net never burns a conductor: it stores getConductorBreakdownEnergy()
@@ -1423,8 +1427,13 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         if (stats == null || stats.getVoltage() <= 0) {
             return;
         }
-        int ic2Tier = ic2.api.energy.EnergyNet.instance.getTierFromPower(stats.getVoltage());
-        if (ic2Tier > 0 && ic2Tier > cable.tier.toIc2Tier()) {
+        // 2026-12-02: above twice the cable's voltage, not above the voltage itself - IC2's grid gives a node more than the
+        // source's rated voltage (an LV storage into a copper cable and one big sink: 41.6 V there), and rounding that up a
+        // tier burnt plain LV copper on an LV line; a source a tier up is 4 times the voltage, so it still burns at once.
+        // (IndustrialUpgrade's net reports the tier number, not volts - this never fires there; its own breakdown applies.)
+        if (stats.getVoltage() > cable.tier.getVoltage() * IC2_VOLTAGE_MARGIN) {
+            cpw.mods.fml.common.FMLLog.info("[Silicon Age] cable at %d %d %d burnt: the IC2 net's voltage there %s, the cable's %d",
+                    xCoord, yCoord, zCoord, stats.getVoltage(), cable.tier.getVoltage());
             ExplosionLogic.burnCable(this);
             return;
         }
@@ -1442,6 +1451,9 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
             overCurrentChecks = 0;
         }
     }
+
+    /** How far above its voltage IC2's grid may drive a cable before it burns (a tier up is x4). */
+    public static final double IC2_VOLTAGE_MARGIN = 2D;
 
     /** Checks (every other tick) in a row above the rating before the cable burns - not on a single spike. */
     private static final int OVER_CURRENT_CHECKS = 3;
