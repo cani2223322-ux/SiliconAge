@@ -181,7 +181,15 @@ public final class GuiShotSC {
                 click(g, left + 250, top + 50);
             } else if (client == 150) {
                 shot = "9-furnace";
-            } else if (client == 155) {
+            } else if (client == 152) {
+                click(g, left + 30, top + 146);                                // back, then «До пыли», «До промытой руды», off
+            } else if (client == 162 || client == 164) {
+                click(g, left + 30, top + 146);
+            } else if (client == 166) {
+                click(g, left + 300, top + 186);
+            } else if (client == 178) {
+                shot = "10-off";
+            } else if (client == 180) {
                 mc.thePlayer.closeScreen();
                 client = 1000;
             }

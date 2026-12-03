@@ -16,7 +16,8 @@ import net.minecraftforge.fluids.FluidStack;
 /**
  * The Ore Processing Plant controller's screen, server side: its inputs (3 x 3), outputs (4 x 3), filter (9) and module (4) slots and the player's
  * inventory; the tabs move the plant's slots off the window where a tab doesn't show them (client only - setTab). Everything else goes
- * by IntSyncSC (see the V_* indexes). Buttons (sendEnchantPacket - a byte): BTN_MODE, BTN_UNLOAD, BTN_SORT, BTN_HATCH + i x 3 + mode.
+ * by IntSyncSC (see the V_* indexes). Buttons (sendEnchantPacket - a byte): BTN_MODE, BTN_UNLOAD, BTN_SORT, BTN_POWER,
+ * BTN_TAKE + stage, BTN_HATCH + i x 3 + mode.
  */
 public class ContainerFactorySC extends Container {
 
@@ -27,7 +28,7 @@ public class ContainerFactorySC extends Container {
     public static final int INV_X = (W - 162) / 2 + 1, INV_Y = 178, HOTBAR_Y = 236;
     public static final int TAB_CHAIN = 0, TAB_STORE = 1, TAB_HATCHES = 2, TAB_MODULES = 3, TAB_BUILD = 4, TABS = 5;
 
-    public static final int BTN_MODE = 0, BTN_UNLOAD = 1, BTN_SORT = 2, BTN_HATCH = 40;
+    public static final int BTN_MODE = 0, BTN_UNLOAD = 1, BTN_SORT = 2, BTN_POWER = 3, BTN_TAKE = 4, BTN_HATCH = 40;
 
     private static final int V_ENERGY = 0, V_EUT = 1, V_STATUS = 2, V_FLAGS = 3, V_FACING = 4, V_LAT = 5, V_PROBLEMS = 6, V_BAD = 7, V_BADX = 8,
             V_IN_ID = 11, V_IN_MB = 12, V_OUT_ID = 13, V_OUT_MB = 14, V_PERF = 15, V_WORK = 16, V_DONE = 17, V_BY = 18,
@@ -132,11 +133,15 @@ public class ContainerFactorySC extends Container {
     @Override
     public boolean enchantItem(EntityPlayer player, int id) {
         if (id == BTN_MODE) {
-            te.toggleIngots();
+            te.cycleLast();
         } else if (id == BTN_UNLOAD) {
             te.unloadToHatches();
         } else if (id == BTN_SORT) {
             te.sortOutputs();
+        } else if (id == BTN_POWER) {
+            te.toggleOff();
+        } else if (id >= BTN_TAKE && id < BTN_TAKE + TileEntityFactorySC.STAGES) {
+            te.take(id - BTN_TAKE, player);
         } else if (id >= BTN_HATCH && id < BTN_HATCH + TileEntityFactorySC.HATCHES_SHOWN * 3) {
             te.setHatchMode((id - BTN_HATCH) / 3, (id - BTN_HATCH) % 3);
         } else {
@@ -181,7 +186,7 @@ public class ContainerFactorySC extends Container {
         v[V_ENERGY] = te.getEnergyStored();
         v[V_EUT] = te.euPerTickShown();
         v[V_STATUS] = te.status();
-        v[V_FLAGS] = (te.formed() ? 1 : 0) | (te.toIngots() ? 2 : 0);
+        v[V_FLAGS] = (te.formed() ? 1 : 0) | (te.off() ? 2 : 0) | te.last() << 2;
         v[V_FACING] = te.facing();
         int[] at = te.badAt();
         v[V_PROBLEMS] = te.problems();
@@ -252,7 +257,7 @@ public class ContainerFactorySC extends Container {
             euPerTick = val;
         } else if (id <= V_BADX + 2) {
             int flags = sync.value(V_FLAGS);
-            te.setClientState(sync.value(V_FACING), sync.value(V_LAT), (flags & 1) != 0, (flags & 2) != 0, sync.value(V_STATUS),
+            te.setClientState(sync.value(V_FACING), sync.value(V_LAT), (flags & 1) != 0, (flags & 2) != 0, flags >> 2, sync.value(V_STATUS),
                     sync.value(V_PROBLEMS), sync.value(V_BAD), sync.value(V_BADX), sync.value(V_BADX + 1), sync.value(V_BADX + 2));
         } else if (id <= V_OUT_MB) {
             te.inTank().setFluid(fluid(sync.value(V_IN_ID), sync.value(V_IN_MB)));

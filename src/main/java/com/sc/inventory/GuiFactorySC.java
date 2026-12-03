@@ -30,7 +30,7 @@ import net.minecraftforge.fluids.FluidStack;
  * The Ore Processing Plant controller's screen (2026-12-03): a wide steel window in the machines' style, five tabs - «Цепочка»
  * (GuiFactoryChainSC: the plant cut open, a click on a machine - that machine), «Склад» (the inputs and outputs, the counters, «Выгрузить в сундуки», «Сортировать», the filter slots),
  * «Люки» (the two tanks, the hatches with their wall, mode and «Показать»), «Модули» (the module slots and what they give), «Постройка» (the box layer by layer, the wrong blocks red, the
- * checklist, «Подсветить в мире»). The energy gauge is on every tab.
+ * checklist, «Подсветить в мире»). The energy gauge and the switch are on every tab.
  */
 public class GuiFactorySC extends GuiContainer {
 
@@ -40,12 +40,13 @@ public class GuiFactorySC extends GuiContainer {
     private static final int TAB_Y = 19, TAB_H = 17, TAB_W = 59;
     private static final int GAUGE_X = 318, GAUGE_Y = SY, GAUGE_W = 34, GAUGE_H = 100;
     private static final int MID_X = 76, MID_W = ContainerFactorySC.OUT_X - 6 - MID_X;
+    private static final int POWER_X = ContainerFactorySC.INV_X + 170, POWER_W = W - 8 - POWER_X;
     private static final int ROW_Y = 58, ROW_H = 12, ROWS = 6;
     private static final int GRID_X = 16, GRID_Y = 58, CELL = 18;
 
-    private static final int B_TAB = 0, B_MODE = 10, B_UNLOAD = 11, B_SORT = 12, B_LIGHT = 13, B_LAYER = 14, B_BACK = 17, B_ROW = 20;
+    private static final int B_TAB = 0, B_MODE = 10, B_UNLOAD = 11, B_SORT = 12, B_LIGHT = 13, B_LAYER = 14, B_BACK = 17, B_POWER = 18, B_TAKE = 19, B_ROW = 20;
     static final String[] STAGE_KEYS = {"crush", "wash", "spin", "smelt"};
-    private static final String[] STATUS_KEYS = {"unformed", "idle", "working", "noenergy", "outfull"};
+    private static final String[] STATUS_KEYS = {"unformed", "idle", "working", "noenergy", "outfull", "off"};
 
     private final ContainerFactorySC box;
     private final TileEntityFactorySC te;
@@ -55,7 +56,7 @@ public class GuiFactorySC extends GuiContainer {
     private final List<GuiButton> storeButtons = new ArrayList<GuiButton>(),
             hatchButtons = new ArrayList<GuiButton>(), buildButtons = new ArrayList<GuiButton>();
     private TextFitSC.Tab[] tabs;
-    private GuiButton modeButton, backButton;
+    private GuiButton modeButton, backButton, takeButton, powerButton;
 
     public GuiFactorySC(InventoryPlayer inv, TileEntityFactorySC te) {
         super(new ContainerFactorySC(inv, te));
@@ -86,7 +87,9 @@ public class GuiFactorySC extends GuiContainer {
             buttonList.add(tabs[i]);
         }
         buttonList.add(modeButton = new TextFitSC.Button(B_MODE, x + 14, y + SY + SH - 19, 116, 14, ""));
-        buttonList.add(backButton = new TextFitSC.Button(B_BACK, x + 14, y + SY + SH - 19, 116, 14, Lang.tr("sc.gui.factory.back")));
+        buttonList.add(backButton = new TextFitSC.Button(B_BACK, x + 14, y + SY + SH - 19, 66, 14, Lang.tr("sc.gui.factory.back")));
+        buttonList.add(takeButton = new TextFitSC.Button(B_TAKE, x + 82, y + SY + SH - 19, 66, 14, ""));
+        buttonList.add(powerButton = new TextFitSC.Button(B_POWER, x + POWER_X, y + ContainerFactorySC.INV_Y - 1, POWER_W, 18, ""));
         add(storeButtons, new TextFitSC.Button(B_UNLOAD, x + MID_X, y + 84, MID_W, 14, Lang.tr("sc.gui.factory.unload")));
         add(storeButtons, new TextFitSC.Button(B_SORT, x + MID_X, y + 100, MID_W, 14, Lang.tr("sc.gui.factory.sort")));
         String[] modes = {Lang.tr("sc.gui.factory.mode.auto"), Lang.tr("sc.gui.factory.mode.in"), Lang.tr("sc.gui.factory.mode.out")};
@@ -117,7 +120,10 @@ public class GuiFactorySC extends GuiContainer {
             tabs[i].enabled = i != tab;
         }
         modeButton.visible = tab == ContainerFactorySC.TAB_CHAIN && chain.whole();
-        backButton.visible = tab == ContainerFactorySC.TAB_CHAIN && chain.close();
+        backButton.visible = takeButton.visible = tab == ContainerFactorySC.TAB_CHAIN && chain.close();
+        takeButton.enabled = chain.held() > 0;
+        takeButton.displayString = Lang.tr("sc.gui.factory.take", chain.held());
+        powerButton.displayString = Lang.tr(te.off() ? "sc.gui.factory.turnOn" : "sc.gui.factory.turnOff");
         show(storeButtons, tab == ContainerFactorySC.TAB_STORE);
         show(buildButtons, tab == ContainerFactorySC.TAB_BUILD);
         int shown = Math.min(box.hatchCount, ROWS);
@@ -126,7 +132,7 @@ public class GuiFactorySC extends GuiContainer {
             b.visible = tab == ContainerFactorySC.TAB_HATCHES && r < shown;
             b.enabled = m == 3 || box.hatches[r][4] != m;
         }
-        modeButton.displayString = Lang.tr(te.toIngots() ? "sc.gui.factory.toIngots" : "sc.gui.factory.toDust");
+        modeButton.displayString = Lang.tr("sc.gui.factory.last." + STAGE_KEYS[te.last()]);
         for (GuiButton b : buildButtons) {
             if (b.id >= B_LAYER && b.id < B_LAYER + 3) {
                 b.enabled = b.id - B_LAYER != layer();
@@ -152,6 +158,10 @@ public class GuiFactorySC extends GuiContainer {
             chain.back();
         } else if (b.id == B_MODE) {
             send(ContainerFactorySC.BTN_MODE);
+        } else if (b.id == B_TAKE) {
+            send(ContainerFactorySC.BTN_TAKE + chain.stage());
+        } else if (b.id == B_POWER) {
+            send(ContainerFactorySC.BTN_POWER);
         } else if (b.id == B_UNLOAD) {
             send(ContainerFactorySC.BTN_UNLOAD);
         } else if (b.id == B_SORT) {
@@ -309,6 +319,7 @@ public class GuiFactorySC extends GuiContainer {
         TextFitSC.hover(guiLeft + GAUGE_X, guiTop + GAUGE_Y, GAUGE_W, GAUGE_H,
                 Lang.tr("sc.gui.factory.energy", num(te.getEnergyStored()), num(te.getMaxEnergyStored()), box.euPerTick));
         fit(Lang.tr("sc.gui.factory.inventory"), ContainerFactorySC.INV_X, ContainerFactorySC.INV_Y - 11, 160, 0x404040);
+        fit(statusText(), POWER_X, ContainerFactorySC.INV_Y - 11, POWER_W, 0x404040);
         switch (box.tab()) {
             case ContainerFactorySC.TAB_CHAIN:
                 chain.draw(mx, my);
@@ -539,6 +550,12 @@ public class GuiFactorySC extends GuiContainer {
     public void drawScreen(int mx, int my, float partial) {
         TextFitSC.beginFrame();
         super.drawScreen(mx, my, partial);
+        if (modeButton.visible) {
+            TextFitSC.hover(modeButton.xPosition, modeButton.yPosition, 116, 14, Lang.tr("sc.gui.factory.last.help"));
+        }
+        if (takeButton.visible) {
+            TextFitSC.hover(takeButton.xPosition, takeButton.yPosition, 66, 14, Lang.tr("sc.gui.factory.take.help"));
+        }
         List<String> tip = TextFitSC.hoverAt(mx, my);
         if (tip != null && !(box.tab() == ContainerFactorySC.TAB_CHAIN && chain.moving())) {
             drawHoveringText(GuiGaugeSC.wrapTooltip(fontRendererObj, tip, width), mx, my, fontRendererObj);

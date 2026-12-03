@@ -43,8 +43,8 @@ import net.minecraftforge.oredict.OreDictionary;
  * the wall are tried, the one with the fewest wrong blocks is kept (the screen shows it), the face turns outwards.
  * <p>
  * The work: ores put into its inputs (through an item hatch, or by hand) go down the chain - crushing, washing (with water from the
- * input tank; no water or no washer - skipped), the centrifuge, the furnace (when «До слитков» and the result is an ingot) - every stage
- * with a machine present, by the machines' own recipes, speed (their overclockers) and EU/t; a stage with no machine is skipped. The
+ * input tank; no water or no washer - skipped), the centrifuge, the furnace (when the result is an ingot) - every stage up to the last one
+ * wanted (last(), the rest isn't done) with a machine present, by the machines' own recipes, speed (their overclockers) and EU/t; a stage with no machine is skipped. The
  * crushing gives BONUS more. What can't be processed, and what a filter slot names, goes to the outputs as it is. Several machines of a
  * kind work in parallel (an Induction Furnace - two pieces). The energy: the controller's buffer, filled from the sockets in the
  * walls (TileEntityFactorySocketSC) - nothing else takes a cable. NBT "scFactory".
@@ -70,7 +70,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     public static final int ST_CRUSH = 0, ST_WASH = 1, ST_SPIN = 2, ST_SMELT = 3, STAGES = 4;
     public static final int LOOK_OFF = 0, LOOK_ON = 1, LOOK_WARN = 2;
-    public static final int S_UNFORMED = 0, S_IDLE = 1, S_WORKING = 2, S_NO_ENERGY = 3, S_OUT_FULL = 4;
+    public static final int S_UNFORMED = 0, S_IDLE = 1, S_WORKING = 2, S_NO_ENERGY = 3, S_OUT_FULL = 4, S_OFF = 5;
     /** The screen's cells: what stands there (BAD - it is wrong). */
     public static final int C_AIR = 0, C_CASING = 1, C_VENT = 2, C_CONTROLLER = 3, C_ITEM_HATCH = 4, C_FLUID_HATCH = 5, C_CRUSHER = 6,
             C_WASHER = 7, C_CENTRIFUGE = 8, C_FURNACE = 9, C_INDUCTION = 10, C_WRONG = 11, C_SOCKET = 12, BAD = 16;
@@ -110,7 +110,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     private final ItemStack[] slots = new ItemStack[SLOTS];
     private final FluidTank inTank = new FluidTank(TANK), outTank = new FluidTank(TANK);
-    private boolean toIngots = true;
+    /** The last stage done to the ore; switched off - nothing moves. */
+    private int last = ST_SMELT;
+    private boolean off;
     /** The face looking out (2..5) and the controller's place along its wall (1..3). */
     private int facing = 3, lat = 2;
     private boolean formed;
@@ -260,7 +262,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             }
         }
         for (int i = 0; i < IN_SLOTS; i++) {
-            if (slots[i] != null && !filtered(slots[i]) && route(slots[i], -1) == ST_CRUSH) {
+            if (isOreInput(i)) {
                 ores += slots[i].stackSize;
             }
         }
@@ -381,8 +383,12 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return i >= 0 && i < CELLS ? cells[i] : 0;
     }
 
-    public boolean toIngots() {
-        return toIngots;
+    public int last() {
+        return last;
+    }
+
+    public boolean off() {
+        return off;
     }
 
     public FluidTank inTank() {
@@ -485,10 +491,52 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         }
     }
 
-    public void toggleIngots() {
-        toIngots = !toIngots;
+    /** The furnace - the centrifuge - the washer - the crusher - the furnace again. */
+    public void cycleLast() {
+        last = (last + STAGES - 1) % STAGES;
         routeKey++;
         markDirty();
+    }
+
+    public void toggleOff() {
+        off = !off;
+        markDirty();
+    }
+
+    /** Gives the player what a stage works on and what waits for it (for the crushing - the ore in the inputs too); no room - it stays. */
+    public void take(int stage, EntityPlayer p) {
+        for (Station s : stations) {
+            if (s.stage == stage && s.job != null) {
+                p.inventory.addItemStackToInventory(s.job);
+                addWork(s.job, stage - 1);
+                s.job = null;
+                s.progress = 0;
+            }
+        }
+        for (java.util.Iterator<Work> it = work.iterator(); it.hasNext(); ) {
+            Work w = it.next();
+            if (next(w) == stage) {
+                p.inventory.addItemStackToInventory(w.stack);
+                if (w.stack.stackSize <= 0) {
+                    it.remove();
+                }
+            }
+        }
+        for (int i = 0; i < IN_SLOTS && stage == ST_CRUSH; i++) {
+            if (isOreInput(i)) {
+                p.inventory.addItemStackToInventory(slots[i]);
+                if (slots[i].stackSize <= 0) {
+                    slots[i] = null;
+                }
+            }
+        }
+        measure();
+        markDirty();
+    }
+
+    /** Input i holds what the crushing takes. */
+    private boolean isOreInput(int i) {
+        return slots[i] != null && !filtered(slots[i]) && route(slots[i], -1) == ST_CRUSH;
     }
 
     /** The box's block (a, b, c) in the world. */
@@ -552,7 +600,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             waiting = !scan();
         }
         boolean noEnergy = false, outFull = false, worked = false;
-        if (formed) {
+        if (formed && !off) {
             if (t % EJECT_INTERVAL == 0 && upgradeCount(UpgradeType.EJECTOR) > 0) {
                 unloadToHatches();
                 pushFluids();
@@ -581,7 +629,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             }
             euThisSecond += Math.max(0, before - getEnergyStored());
         }
-        status = !formed ? S_UNFORMED : noEnergy && !worked ? S_NO_ENERGY : outFull && !worked ? S_OUT_FULL : worked ? S_WORKING : S_IDLE;
+        status = !formed ? S_UNFORMED : off ? S_OFF : noEnergy && !worked ? S_NO_ENERGY : outFull && !worked ? S_OUT_FULL : worked ? S_WORKING : S_IDLE;
         if (t % 20 == 0) {
             euPerTickShown = euThisSecond / 20;
             euThisSecond = 0;
@@ -591,7 +639,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             fitTanks();
             measure();
         }
-        int newLook = !formed ? LOOK_OFF : status == S_NO_ENERGY || status == S_OUT_FULL ? LOOK_WARN : LOOK_ON;
+        int newLook = !formed || off ? LOOK_OFF : status == S_NO_ENERGY || status == S_OUT_FULL ? LOOK_WARN : LOOK_ON;
         if (newLook != look && t % 10 == 0) {
             look = newLook;
             worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
@@ -842,11 +890,14 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     }
 
     private boolean applies(int st, ItemStack s, int done) {
+        if (st > last) {
+            return false;
+        }
         if (done < 0 && st != ST_CRUSH && !(st == ST_SMELT && hasOrePrefix(s, "dust")) && !chainItem(s)) {
             return false;                                  // a raw input: an ore, its crushed / purified form, or a dust to smelt
         }
         if (st == ST_SMELT) {
-            ItemStack r = toIngots ? TileEntityMachineSC.smeltResult(s) : null;
+            ItemStack r = TileEntityMachineSC.smeltResult(s);
             return r != null && hasOrePrefix(r, "ingot");
         }
         if (st == ST_CRUSH && !hasOrePrefix(s, "ore")) {
@@ -1410,7 +1461,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         outTank.setFluid(null);
         inTank.readFromNBT(t.getCompoundTag("in"));
         outTank.readFromNBT(t.getCompoundTag("out"));
-        toIngots = !t.getBoolean("dust");
+        last = t.hasKey("last") ? Math.max(0, Math.min(ST_SMELT, t.getInteger("last"))) : t.getBoolean("dust") ? ST_SPIN : ST_SMELT;
+        off = t.getBoolean("off");
         facing = t.hasKey("f") ? Math.max(2, Math.min(5, t.getInteger("f"))) : 3;
         lat = t.hasKey("lat") ? Math.max(1, Math.min(3, t.getInteger("lat"))) : 2;
         processed = t.getLong("done");
@@ -1476,7 +1528,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         t.setTag("inv", inv);
         t.setTag("in", inTank.writeToNBT(new NBTTagCompound()));
         t.setTag("out", outTank.writeToNBT(new NBTTagCompound()));
-        t.setBoolean("dust", !toIngots);
+        t.setInteger("last", last);
+        t.setBoolean("off", off);
         t.setInteger("f", facing);
         t.setInteger("lat", lat);
         t.setLong("done", processed);
@@ -1541,12 +1594,13 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     // ------------------------------------------------------------------ the client's copy for the screen (the container fills it)
 
-    public void setClientState(int facing, int lat, boolean formed, boolean toIngots, int status, int problems, int badCount, int bx, int by,
+    public void setClientState(int facing, int lat, boolean formed, boolean off, int last, int status, int problems, int badCount, int bx, int by,
                                int bz) {
         this.facing = facing >= 2 && facing <= 5 ? facing : 3;
         this.lat = lat >= 1 && lat <= 3 ? lat : 2;
         this.formed = formed;
-        this.toIngots = toIngots;
+        this.off = off;
+        this.last = last;
         this.status = status;
         this.problems = problems;
         this.badCount = badCount;

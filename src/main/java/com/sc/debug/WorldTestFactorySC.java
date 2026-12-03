@@ -30,7 +30,8 @@ import net.minecraftforge.fluids.FluidStack;
  * fluid hatch come out as iron ingots (more than two an ore - the washing / centrifuge bonuses and the plant's), the water is spent;
  * a cobblestone passes through; «Выгрузить в сундуки» fills the chest. Then the modules: HV into a socket with a Transformer (accepted,
  * nothing blows up; without one it isn't offered), the Puller takes iron ore (not the cobblestone) out of the chest, the Ejector gives the
- * ingots back, overclockers shorten the jobs, the Tank Extension and the Energy Storage add room.
+ * ingots back, overclockers shorten the jobs, the Tank Extension and the Energy Storage add room. At the end the switch, the last stage
+ * and «Забрать».
  */
 public class WorldTestFactorySC {
 
@@ -200,6 +201,51 @@ public class WorldTestFactorySC {
         modules(w, chest);
     }
 
+    private void run(int n) {
+        for (int i = 0; i < n; i++) {
+            c.setEnergyStoredClient(c.getMaxEnergyStored());
+            c.updateEntity();
+        }
+    }
+
+    /** Switched off - the ore lies; «До дроблёной руды» - crushed ore comes out; «Забрать» - the ore worked on and waiting is the player's. */
+    private void controls(World w) {
+        for (int i = 0; i < TileEntityFactorySC.SLOTS; i++) {
+            c.setInventorySlotContents(i, null);
+        }
+        c.toggleOff();
+        c.setInventorySlotContents(0, new ItemStack(Blocks.iron_ore, 4));
+        run(40);
+        boolean off = c.status() == TileEntityFactorySC.S_OFF && c.inWork() == 0 && c.getStackInSlot(0).stackSize == 4;
+        c.toggleOff();
+        while (c.last() != TileEntityFactorySC.ST_CRUSH) {
+            c.cycleLast();
+        }
+        run(4000);
+        int crushed = 0, other = 0;
+        for (int i = TileEntityFactorySC.FIRST_OUT; i < TileEntityFactorySC.FIRST_FILTER; i++) {
+            ItemStack s = c.getStackInSlot(i);
+            if (s != null && TileEntityFactorySC.hasOrePrefix(s, "crushed")) {
+                crushed += s.stackSize;
+            } else if (s != null) {
+                other += s.stackSize;
+            }
+        }
+        net.minecraft.entity.player.EntityPlayer p = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft((net.minecraft.world.WorldServer) w);
+        java.util.Arrays.fill(p.inventory.mainInventory, null);
+        c.setInventorySlotContents(0, new ItemStack(Blocks.iron_ore, 20));
+        run(3);
+        int working = c.inWork();
+        c.take(TileEntityFactorySC.ST_CRUSH, p);
+        int got = 0;
+        for (ItemStack s : p.inventory.mainInventory) {
+            got += s == null ? 0 : s.stackSize;
+        }
+        boolean ok = off && crushed >= 8 && working > 0 && got == 20 && c.inWork() == 0;
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " factory controls: off - lies " + off + ", 4 ores to crushed only -> "
+                + crushed + " (+" + other + " other), taken " + got + " of 20 (" + working + " were in work, left " + c.inWork() + ")");
+    }
+
     private static ItemStack module(UpgradeType t, int n) {
         return new ItemStack(ModItems.upgrade, n, t.ordinal());
     }
@@ -242,6 +288,7 @@ public class WorldTestFactorySC {
         System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " factory puller and ejector: " + MORE + " ores in the chest -> "
                 + ingots + " ingots, ore left " + ore + ", cobble left alone " + cobble + ", processed " + c.processed() + ", kinds of by-products "
                 + c.byKinds().size() + " of " + c.byproducts() + (ok ? "" : " - " + c.debugState()));
+        controls(w);
         for (int x = X - 3; x <= X + 7; x++) {
             for (int z = Z - 3; z <= Z + 7; z++) {
                 for (int y = Y - 1; y <= Y + 4; y++) {

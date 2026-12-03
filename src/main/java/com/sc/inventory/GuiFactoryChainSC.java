@@ -90,6 +90,15 @@ final class GuiFactoryChainSC {
         }
     }
 
+    int stage() {
+        return stage;
+    }
+
+    /** Pieces at the machine looked at: worked on and waiting. */
+    int held() {
+        return box.stageBusy[stage] + box.stageWait[stage];
+    }
+
     void back() {
         in = false;
     }
@@ -159,7 +168,7 @@ final class GuiFactoryChainSC {
         for (int j = 0; j < IN_H; j += 14) {
             rect(IN_X, IN_Y + j, IN_W, 1, 0xFF1A2530);
         }
-        boolean lit = te.formed() && te.status() != TileEntityFactorySC.S_NO_ENERGY;
+        boolean lit = te.formed() && !te.off() && te.status() != TileEntityFactorySC.S_NO_ENERGY;
         for (int l = 0; l < 4; l++) {                                       // the lamps
             int lx = IN_X + 26 + l * STEP;
             rect(lx, IN_Y, 12, 1, lit ? 0xFFFFF0C0 : 0xFF3A4048);
@@ -188,13 +197,13 @@ final class GuiFactoryChainSC {
         }
         info();
         right(Lang.tr(K + "perf", box.perMinute), BOX_Y + 89, GuiHoloSC.VALUE);
-        left();
+        left(138, 98);
         right(Lang.tr(K + "bonus.short", Math.round(TileEntityFactorySC.BONUS * 100)), SY + 104, GuiHoloSC.OK);
     }
 
-    private void left() {
+    private void left(int x, int w) {
         if (box.secondsLeft >= 0) {
-            gui.fit(Lang.tr(K + "left") + " " + GuiFactorySC.duration(box.secondsLeft), 138, SY + 104, 98, GuiHoloSC.LABEL);
+            gui.fit(Lang.tr(K + "left") + " " + GuiFactorySC.duration(box.secondsLeft), x, SY + 104, w, GuiHoloSC.LABEL);
         }
     }
 
@@ -235,6 +244,7 @@ final class GuiFactoryChainSC {
         int x = M_X + s * STEP, n = box.stageCount[s];
         boolean run = running(s), dry = dry(s), slow = s == box.slowStage;
         int y = M_Y + (s == TileEntityFactorySC.ST_CRUSH && run && clock / 2 % 2 == 0 ? 1 : 0);
+        boolean idle = n == 0 || s > te.last();
         if (n == 0) {
             rect(x, M_Y, M, M, 0xFF0E161E);
             dashes(x, M_Y, M, M);
@@ -256,11 +266,11 @@ final class GuiFactoryChainSC {
             }
         }
         int px = x - 14, py = BOX_Y + 73;                                   // the name plate on the floor casings
-        rect(px, py, 60, 15, n == 0 ? 0xFF2A3440 : over ? GuiHoloSC.CYAN : GuiHoloSC.CYAN_MID);
+        rect(px, py, 60, 15, idle ? 0xFF2A3440 : over ? GuiHoloSC.CYAN : GuiHoloSC.CYAN_MID);
         rect(px + 1, py + 1, 58, 13, 0xFF0A121C);
         String name = dry ? Lang.tr(K + "st.nowater") : n == 0 ? Lang.tr(K + "nomachine")
                 : Lang.tr(K + "stage." + KEYS[s]) + (n > 1 ? " x" + n : "");
-        gui.fitC(name, px + 2, py + 1, 56, n == 0 ? GuiHoloSC.IDLE : slow || dry ? GuiHoloSC.WARN : GuiHoloSC.VALUE);
+        gui.fitC(name, px + 2, py + 1, 56, idle ? GuiHoloSC.IDLE : slow || dry ? GuiHoloSC.WARN : GuiHoloSC.VALUE);
         GuiHoloSC.bar(px + 5, py + 11, 50, 2, progress(s), 12, slow ? 0xFFFFB040 : GuiHoloSC.CYAN);
         if (over) {
             tip(s, n, slow);
@@ -270,7 +280,7 @@ final class GuiFactoryChainSC {
     private void tip(int s, int n, boolean slow) {
         List<String> tip = new ArrayList<String>();
         tip.add(Lang.tr(K + "stage." + KEYS[s] + ".full") + ": " + n);
-        tip.add(n == 0 ? Lang.tr(K + "skip." + KEYS[s]) : Lang.tr(K + "busy", box.stageBusy[s], n));
+        tip.add(s > te.last() ? past() : n == 0 ? Lang.tr(K + "skip." + KEYS[s]) : Lang.tr(K + "busy", box.stageBusy[s], n));
         if (box.stageJob[s] != null) {
             tip.add(Lang.tr(K + "now", box.stageJob[s].getDisplayName(), box.stageProgress[s]));
         }
@@ -281,6 +291,11 @@ final class GuiFactoryChainSC {
         TextFitSC.hover(gui.left() + M_X + s * STEP - 14, gui.top() + M_Y - 1, 60, M + 18, tip);
     }
 
+    /** Why the ore doesn't get to this machine. */
+    private String past() {
+        return Lang.tr(K + "past", Lang.tr(K + "last." + KEYS[te.last()]));
+    }
+
     /** One line: what stops or slows the plant, else its state. */
     private void info() {
         int st = te.status(), slow = box.slowStage, col = GuiHoloSC.WARN;
@@ -288,6 +303,8 @@ final class GuiFactoryChainSC {
         if (st == TileEntityFactorySC.S_UNFORMED) {
             text = Lang.tr(K + "info.unformed");
             col = GuiHoloSC.BAD;
+        } else if (st == TileEntityFactorySC.S_OFF) {
+            text = gui.statusText();
         } else if (st == TileEntityFactorySC.S_NO_ENERGY) {
             text = Lang.tr(K + (te.count(TileEntityFactorySC.C_SOCKET) > 0 ? "info.noenergy" : "info.nosocket"));
         } else if (st == TileEntityFactorySC.S_OUT_FULL) {
@@ -367,10 +384,10 @@ final class GuiFactoryChainSC {
                 lx, SY + 43, lw, SY + 52, GuiHoloSC.VALUE) + 1;
         gui.fit(Lang.tr(K + "queue", box.stageWait[s]), lx, ly, lw, slow ? GuiHoloSC.WARN : GuiHoloSC.LABEL);
         gui.fit(own(s), lx, ly + 10, lw, GuiHoloSC.LABEL);
-        String advice = n == 0 ? Lang.tr(K + "skip." + KEYS[s]) : dry ? Lang.tr(K + "info.nowater") : slow ? Lang.tr(K + "slow.short")
+        String advice = s > te.last() ? past() : n == 0 ? Lang.tr(K + "skip." + KEYS[s]) : dry ? Lang.tr(K + "info.nowater") : slow ? Lang.tr(K + "slow.short")
                 : run ? Lang.tr(K + "keepsup") : "";
-        lines(advice, lx, ly + 20, lw, SY + 94, n == 0 || dry || slow ? GuiHoloSC.WARN : GuiHoloSC.OK);
-        left();
+        lines(advice, lx, ly + 20, lw, SY + 94, s > te.last() || n == 0 || dry || slow ? GuiHoloSC.WARN : GuiHoloSC.OK);
+        left(152, 78);
         right(Lang.tr(K + "perf", box.perMinute), SY + 104, GuiHoloSC.VALUE);
     }
 
@@ -394,7 +411,7 @@ final class GuiFactoryChainSC {
             return Lang.tr(K + "byproducts", GuiFactorySC.num(box.byproducts));
         }
         if (s == TileEntityFactorySC.ST_SMELT) {
-            return Lang.tr(te.toIngots() ? K + "out.ingots" : K + "out.dust");
+            return Lang.tr(K + "last." + KEYS[te.last()]);
         }
         return Lang.tr(K + "speed", GuiFactorySC.speed(te.upgradeCount(UpgradeType.OVERCLOCKER)));
     }
@@ -411,7 +428,7 @@ final class GuiFactoryChainSC {
 
     /** A washer standing without water. */
     private boolean dry(int s) {
-        return s == TileEntityFactorySC.ST_WASH && box.stageCount[s] > 0 && !te.washWater() && !running(s);
+        return s == TileEntityFactorySC.ST_WASH && s <= te.last() && box.stageCount[s] > 0 && !te.washWater() && !running(s);
     }
 
     private float progress(int s) {
