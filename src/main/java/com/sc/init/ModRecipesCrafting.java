@@ -153,7 +153,7 @@ public final class ModRecipesCrafting {
         OreRecipes.shapeless(cable(CableType.COPPER_INSULATED), cable(CableType.COPPER_BARE), rubber());
         OreRecipes.shapeless(cable(CableType.SILVER), ingot(Material.SILVER), new ItemStack(ModItems.rubberBlue));
         OreRecipes.shapeless(cable(CableType.TUNGSTEN), ingot(Material.TUNGSTEN), new ItemStack(ModItems.rubberHeatResist));
-        OreRecipes.shapeless(cable(CableType.SUPERCONDUCTOR),
+        OreRecipes.shapeless(cable(CableType.SUPERCONDUCTOR, 8),
                 ingot(Material.NIOBIUM), ingot(Material.TIN), new ItemStack(ModItems.liquidHeCell));
         // above EV: IV (NbTi), QV (Quantum), XV (Exo) - each from two of the tier below
         OreRecipes.shapeless(cable(CableType.NIOBIUM_TITANIUM, 2), cable(CableType.SUPERCONDUCTOR), cable(CableType.SUPERCONDUCTOR),
