@@ -16,12 +16,14 @@ import net.minecraft.item.ItemStack;
  */
 public class ItemBlockFactorySC extends ItemBlock {
 
-    private final boolean advanced;
     private final String tip;
+    /** The plant's extra yield, percent. */
+    private final int bonus;
 
     public ItemBlockFactorySC(Block block) {
         super(block);
-        advanced = ((BlockFactorySC) block).advanced;
+        bonus = Math.round((((BlockFactorySC) block).advanced ? com.sc.tileentity.TileEntityFactoryAdvSC.BONUS_ADV
+                : com.sc.tileentity.TileEntityFactorySC.BONUS) * 100);
         tip = "sc.tooltip." + ((BlockFactorySC) block).key + ".";
         setHasSubtypes(true);
         setMaxDamage(0);
@@ -42,7 +44,6 @@ public class ItemBlockFactorySC extends ItemBlock {
     @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
     public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean advanced) {
         TooltipSC.wrap(list, Lang.tr(tip + BlockFactorySC.nameOf(stack.getItemDamage())), "§7");
-        TooltipSC.more(list, Lang.tr(tip + "details", Math.round((advanced ? com.sc.tileentity.TileEntityFactoryAdvSC.BONUS_ADV
-                : com.sc.tileentity.TileEntityFactorySC.BONUS) * 100)), Lang.tr(tip + "howto"));
+        TooltipSC.more(list, Lang.tr(tip + "details", bonus), Lang.tr(tip + "howto"));
     }
 }

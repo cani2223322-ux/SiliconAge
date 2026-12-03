@@ -67,7 +67,7 @@ public class GuiFactorySC extends GuiContainer {
         this.te = te;
         this.chain = te instanceof TileEntityFactoryAdvSC ? new GuiFactoryLinesSC(this, box, (TileEntityFactoryAdvSC) te) : new GuiFactoryChainSC(this, box, te);
         n = te.side();
-        cell = te.advanced() ? 13 : 18;
+        cell = 91 / n;
         xSize = W;
         ySize = H;
     }
@@ -109,9 +109,7 @@ public class GuiFactorySC extends GuiContainer {
             add(buildButtons, new TextFitSC.Choice(B_LAYER + l, x + GRID_X + l * 20, y + SY + 6, 18, 12, String.valueOf(l + 1)));
         }
         add(buildButtons, new TextFitSC.Button(B_LIGHT, x + 118, y + SY + SH - 18, SR - 118, 14, Lang.tr("sc.gui.factory.light")));
-        List<GuiButton> own = new ArrayList<GuiButton>();
-        chain.buttons(x, y, own);
-        buttonList.addAll(own);
+        chain.buttons(x, y, buttonList);
         refreshButtons();
     }
 

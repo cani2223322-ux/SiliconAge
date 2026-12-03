@@ -1,22 +1,14 @@
 package com.sc.inventory;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.lwjgl.opengl.GL11;
 
 import com.sc.block.BlockFactorySC;
-import com.sc.block.BlockMachineSC;
-import com.sc.init.ModBlocks;
 import com.sc.machine.MachineType;
 import com.sc.machine.UpgradeType;
 import com.sc.manual.Lang;
 import com.sc.tileentity.TileEntityFactorySC;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.IIcon;
 
 /**
  * The plant's «Цепочка» tab (GuiFactorySC): the plant cut open - the casings, the hatches, the water pipe, the belt with what is being
@@ -62,19 +54,6 @@ final class GuiFactoryChainSC extends GuiFactoryViewSC {
     @Override
     boolean slow(int s) {
         return s == box.slowStage;
-    }
-
-    @Override
-    void scene(int s, int x, int y, int w, int h, float t, boolean run, float p) {
-        if (s == TileEntityFactorySC.ST_CRUSH) {
-            GuiSceneSC.crusher(x, y, w, h, t, run, p);
-        } else if (s == TileEntityFactorySC.ST_WASH) {
-            GuiSceneSC.washer(x, y, w, h, t, run, te.inTank().getFluidAmount() / (float) te.tankCapacity());
-        } else if (s == TileEntityFactorySC.ST_SPIN) {
-            GuiSceneSC.centrifuge(x, y, w, h, t, run, p, 0xFFB8A898);
-        } else {
-            furnace(s, x, y, w, h, t, run);
-        }
     }
 
     @Override
@@ -230,22 +209,8 @@ final class GuiFactoryChainSC extends GuiFactoryViewSC {
         gui.fitC(name, px + 2, py + 1, 56, idle ? GuiHoloSC.IDLE : slow || dry ? GuiHoloSC.WARN : GuiHoloSC.VALUE);
         GuiHoloSC.bar(px + 5, py + 11, 50, 2, progress(s), 12, slow ? 0xFFFFB040 : GuiHoloSC.CYAN);
         if (over) {
-            tip(s, n, slow);
+            tip(s, s > te.last() ? past() : n == 0 ? Lang.tr(K + "skip." + KEYS[s]) : null, M_X + s * STEP - 14, M_Y - 1, 60, M + 18);
         }
-    }
-
-    private void tip(int s, int n, boolean slow) {
-        List<String> tip = new ArrayList<String>();
-        tip.add(Lang.tr(K + "stage." + KEYS[s] + ".full") + ": " + n);
-        tip.add(s > te.last() ? past() : n == 0 ? Lang.tr(K + "skip." + KEYS[s]) : Lang.tr(K + "busy", box.stageBusy[s], n));
-        if (box.stageJob[s] != null) {
-            tip.add(Lang.tr(K + "now", box.stageJob[s].getDisplayName(), box.stageProgress[s]));
-        }
-        if (slow) {
-            tip.add(Lang.tr(K + "slow.help"));
-        }
-        tip.add("§8" + Lang.tr(K + "look"));
-        TextFitSC.hover(gui.left() + M_X + s * STEP - 14, gui.top() + M_Y - 1, 60, M + 18, tip);
     }
 
     /** Why the ore doesn't get to this machine. */
@@ -301,15 +266,6 @@ final class GuiFactoryChainSC extends GuiFactoryViewSC {
     /** The stage's machine; the furnace's - an induction one when there is no electric one. */
     @Override
     MachineType type(int s) {
-        if (s == TileEntityFactorySC.ST_CRUSH) {
-            return MachineType.CRUSHER;
-        }
-        if (s == TileEntityFactorySC.ST_WASH) {
-            return MachineType.ORE_WASHER;
-        }
-        if (s == TileEntityFactorySC.ST_SPIN) {
-            return MachineType.CENTRIFUGE;
-        }
-        return furnaceType();
+        return s == TileEntityFactorySC.ST_SMELT ? furnaceType() : TileEntityFactorySC.typeOf(s);
     }
 }

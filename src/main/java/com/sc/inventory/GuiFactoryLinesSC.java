@@ -400,17 +400,7 @@ final class GuiFactoryLinesSC extends GuiFactoryViewSC {
             }
         }
         if (over) {
-            List<String> tip = new ArrayList<String>();
-            tip.add(names(s) + ": " + n);
-            tip.add(n == 0 ? missing(s) : Lang.tr(K + "busy", box.stageBusy[s], n));
-            if (box.stageJob[s] != null) {
-                tip.add(Lang.tr(K + "now", box.stageJob[s].getDisplayName(), box.stageProgress[s]));
-            }
-            if (slow(s)) {
-                tip.add(Lang.tr(K + "slow.help"));
-            }
-            tip.add("§8" + Lang.tr(K + "look"));
-            TextFitSC.hover(gui.left() + x - 1, gui.top() + y - 1, m + 2, m + 2, tip);
+            tip(s, n == 0 ? missing(s) : null, x - 1, y - 1, m + 2, m + 2);
         }
     }
 
@@ -471,15 +461,6 @@ final class GuiFactoryLinesSC extends GuiFactoryViewSC {
     @Override
     void scene(int s, int x, int y, int w, int h, float t, boolean run, float p) {
         switch (kindOf(s)) {
-            case K_CRUSHER:
-                GuiSceneSC.crusher(x, y, w, h, t, run, p);
-                break;
-            case K_WASHER:
-                GuiSceneSC.washer(x, y, w, h, t, run, te.inTank().getFluidAmount() / (float) te.tankCapacity());
-                break;
-            case K_CENTRIFUGE:
-                GuiSceneSC.centrifuge(x, y, w, h, t, run, p, s == TI_SPIN ? 0xFFB8A8D0 : 0xFFB8A898);
-                break;
             case K_KILN:
                 GuiSceneSC.kiln(x, y, w, h, t, run, p, 0xFFD8D0C0, 0xFFF4F0E8);
                 break;
@@ -493,7 +474,7 @@ final class GuiFactoryLinesSC extends GuiFactoryViewSC {
                 GuiSceneSC.furnace(x, y, w, h, t, run, run ? 1F : 0.15F);
                 break;
             default:
-                furnace(s, x, y, w, h, t, run);
+                super.scene(s, x, y, w, h, t, run, p);
                 break;
         }
     }

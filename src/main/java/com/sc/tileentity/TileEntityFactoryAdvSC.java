@@ -9,18 +9,14 @@ import com.sc.init.ModBlocks;
 import com.sc.init.ModFluids;
 import com.sc.init.ModItems;
 import com.sc.machine.MachineRecipe;
-import com.sc.machine.MachineType;
 import com.sc.machine.RecipeRegistry;
-import com.sc.machine.UpgradeType;
 import com.sc.util.Material;
 import com.sc.util.OreEntry;
 
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
@@ -48,10 +44,6 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
 
     /** The machine kinds (groups of stations). */
     public static final int K_CRUSHER = 0, K_WASHER = 1, K_CENTRIFUGE = 2, K_FURNACE = 3, K_KILN = 4, K_CELL = 5, K_REACTOR = 6, K_BLAST = 7, KINDS = 8;
-    private static final MachineType[] TYPES = {MachineType.CRUSHER, MachineType.ORE_WASHER, MachineType.CENTRIFUGE, MachineType.ELECTRIC_FURNACE,
-            MachineType.KILN, MachineType.CHLOR_ALKALI_ELECTROLYZER, MachineType.CHEM_REACTOR, MachineType.BLAST_FURNACE};
-    private static final int[] CODES = {C_CRUSHER, C_WASHER, C_CENTRIFUGE, C_FURNACE, C_KILN, C_CELL, C_REACTOR, C_BLAST};
-
     /** The nodes: one job of one line. */
     public static final int ORE_CRUSH = 0, ORE_WASH = 1, ORE_SPIN = 2, ORE_SMELT = 3, MG_CRUSH = 4, MG_BAKE = 5, MG_CELL = 6, AL_CRUSH = 7, AL_SPIN = 8,
             AL_CELL = 9, ST_COAL = 10, ST_BLAST = 11, TI_CRUSH = 12, TI_SPIN = 13, TI_REACT = 14, TI_BLAST = 15, TI_SALT = 16, NODES = 17;
@@ -60,6 +52,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
             TITANIUM, TITANIUM, TITANIUM, TITANIUM, TITANIUM};
     private static final int[] NODE_KIND = {K_CRUSHER, K_WASHER, K_CENTRIFUGE, K_FURNACE, K_CRUSHER, K_KILN, K_CELL, K_CRUSHER, K_CENTRIFUGE, K_CELL,
             K_CRUSHER, K_BLAST, K_CRUSHER, K_CENTRIFUGE, K_REACTOR, K_BLAST, K_CELL};
+    /** Where a line's ore, crushed ore and dust go (the ores' line has its own way after the crushing). */
+    private static final int[] ORE_AT = {ORE_CRUSH, MG_CRUSH, AL_CRUSH, OUT, TI_CRUSH}, CRUSHED_AT = {OUT, MG_BAKE, AL_SPIN, OUT, TI_SPIN},
+            DUST_AT = {OUT, MG_CELL, AL_CELL, OUT, TI_REACT};
     /** What a line can't do without. */
     private static final int[][] NEEDS = {{K_CRUSHER}, {K_CRUSHER, K_KILN, K_CELL}, {K_CRUSHER, K_CENTRIFUGE, K_CELL}, {K_CRUSHER, K_BLAST},
             {K_CRUSHER, K_CENTRIFUGE, K_KILN, K_CELL, K_REACTOR, K_BLAST}};
@@ -103,7 +98,6 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     private final int[] second = new int[LINES], running = new int[LINES];
     private int head;
     private final Map<Integer, Integer> forms = new HashMap<Integer, Integer>();
-    private int formsKey = -1;
     /** The screen's ints: the server works them out every second, the client gets them (INFO_*, P_*). */
     private final int[] info = new int[EXTRA];
 
@@ -136,39 +130,8 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         return SLOTS_PER_KIND;
     }
 
-    @Override
-    int groupOf(MachineType t) {
-        if (t == MachineType.INDUCTION_FURNACE) {
-            return K_FURNACE;
-        }
-        for (int k = 0; k < KINDS; k++) {
-            if (TYPES[k] == t) {
-                return k;
-            }
-        }
-        return -1;
-    }
-
-    @Override
-    int machineCode(MachineType t) {
-        int k = groupOf(t);
-        return t == MachineType.INDUCTION_FURNACE ? C_INDUCTION : k < 0 ? C_WRONG | BAD : CODES[k];
-    }
-
-    public static int lineOf(int node) {
-        return NODE_LINE[node];
-    }
-
     public static int kindOf(int node) {
         return NODE_KIND[node];
-    }
-
-    public static MachineType typeOf(int kind) {
-        return TYPES[kind];
-    }
-
-    public static int codeOf(int kind) {
-        return CODES[kind];
     }
 
     /** A value of a line for the screen (INFO_*). */
@@ -193,10 +156,6 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
 
     /** F_* | the line its metal belongs to << 4. */
     private int form(ItemStack s) {
-        if (formsKey != routeKey) {
-            formsKey = routeKey;
-            forms.clear();
-        }
         int key = Item.getIdFromItem(s.getItem()) << 16 | s.getItemDamage() & 0xFFFF;
         Integer f = forms.get(key);
         if (f == null) {
@@ -228,7 +187,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         }
         if (hasOrePrefix(s, "crushed")) {
             int l = metal(s, false);
-            return F_CRUSHED | (l == ORES || recipe(l == MAGNESIUM ? MG_BAKE : l == ALUMINIUM ? AL_SPIN : TI_SPIN, s) == null ? ORES : l) << 4;
+            return F_CRUSHED | (l == ORES || recipe(CRUSHED_AT[l], s) == null ? ORES : l) << 4;
         }
         return hasOrePrefix(s, "dust") ? F_DUST | metal(s, true) << 4 : F_OTHER;
     }
@@ -253,10 +212,10 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         int l = active[form >> 4] ? form >> 4 : ORES;
         switch (form & 15) {
             case F_ORE:
-                return !active[l] ? OUT : l == MAGNESIUM ? MG_CRUSH : l == ALUMINIUM ? AL_CRUSH : l == TITANIUM ? TI_CRUSH : ORE_CRUSH;
+                return active[l] ? ORE_AT[l] : OUT;
             case F_CRUSHED:
                 if (l != ORES) {
-                    return l == MAGNESIUM ? MG_BAKE : l == ALUMINIUM ? AL_SPIN : TI_SPIN;
+                    return CRUSHED_AT[l];
                 }
                 if (!active[ORES]) {
                     return OUT;
@@ -267,9 +226,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
                 if (stageCount[K_CENTRIFUGE] > 0 && recipe(ORE_SPIN, s) != null) {
                     return ORE_SPIN;
                 }
-                return smelts(s) ? ORE_SMELT : OUT;
+                return smeltsHere(s) ? ORE_SMELT : OUT;
             case F_DUST:
-                return l == MAGNESIUM ? MG_CELL : l == ALUMINIUM ? AL_CELL : l == TITANIUM ? TI_REACT : active[ORES] && smelts(s) ? ORE_SMELT : OUT;
+                return l != ORES ? DUST_AT[l] : active[ORES] && smeltsHere(s) ? ORE_SMELT : OUT;
             case F_COAL:
                 return needCarbon() ? ST_COAL : OUT;
             case F_CARBON:
@@ -285,9 +244,8 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         }
     }
 
-    private boolean smelts(ItemStack s) {
-        ItemStack r = stageCount[K_FURNACE] > 0 ? TileEntityMachineSC.smeltResult(s) : null;
-        return r != null && hasOrePrefix(r, "ingot");
+    private boolean smeltsHere(ItemStack s) {
+        return stageCount[K_FURNACE] > 0 && smelts(s);
     }
 
     @Override
@@ -315,7 +273,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         Fluid f = node == TI_REACT ? ModFluids.chlorine : node == TI_BLAST ? ModFluids.ticl4 : node == TI_SALT || node == ORE_WASH ? FluidRegistry.WATER : null;
         ItemStack in = s.copy();
         in.stackSize = Math.max(1, Math.min(64, s.stackSize));
-        return RecipeRegistry.findMatch(TYPES[NODE_KIND[node]], carbon == null ? new ItemStack[]{in} : new ItemStack[]{in, carbon},
+        return RecipeRegistry.findMatch(typeOf(NODE_KIND[node]), carbon == null ? new ItemStack[]{in} : new ItemStack[]{in, carbon},
                 f == null ? null : new FluidStack(f, 100000), null);
     }
 
@@ -400,10 +358,10 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         survey();
         int most = 4 + 2 * chainBoost;
         if (needCarbon() && have[F_CARBON] + have[F_COAL] < 8) {
-            reagent(0, COAL_SLOTS, 8);
+            reagent(F_COAL, 8);
         }
         if (active[TITANIUM] && have[F_HALITE] < 4) {
-            reagent(COAL_SLOTS, REAGENTS, 4);
+            reagent(F_HALITE, 4);
         }
         passStuck = false;
         for (int i = 0; i < IN_SLOTS; i++) {
@@ -413,7 +371,8 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
             }
             int form = form(s), f = form & 15, node = filtered(s) ? OUT : route(s, form);
             if (node != OUT && (f == F_COAL || f == F_CARBON || f == F_HALITE)) {
-                toReagents(s, f);
+                merge(s, slotsOf(f), endOf(f), REAGENTS);
+                markDirty();
                 node = OUT;                                      // what their slots can't take goes on
             }
             if (node == OUT) {
@@ -437,8 +396,8 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     }
 
     /** Up to n pieces out of the coal / halite slots into the plant. */
-    private void reagent(int from, int to, int n) {
-        for (int i = FIRST_REAGENT + from; i < FIRST_REAGENT + to; i++) {
+    private void reagent(int kind, int n) {
+        for (int i = slotsOf(kind); i < endOf(kind); i++) {
             ItemStack s = slots[i];
             if (s != null) {
                 ItemStack part = s.splitStack(Math.min(n, s.stackSize));
@@ -455,27 +414,19 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         }
     }
 
-    /** As much as fits into the coal / halite slots; the rest stays in `s`. */
-    private void toReagents(ItemStack s, int f) {
-        int from = FIRST_REAGENT + (f == F_HALITE ? COAL_SLOTS : 0), to = FIRST_REAGENT + (f == F_HALITE ? REAGENTS : COAL_SLOTS);
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = from; i < to && s.stackSize > 0; i++) {
-                if (pass == 0 && same(slots[i], s)) {
-                    int n = Math.min(s.stackSize, s.getMaxStackSize() - slots[i].stackSize);
-                    slots[i].stackSize += n;
-                    s.stackSize -= n;
-                } else if (pass == 1 && slots[i] == null) {
-                    slots[i] = s.splitStack(Math.min(s.stackSize, s.getMaxStackSize()));
-                }
-            }
-        }
-        markDirty();
+    /** The slots of a reagent (F_*): from here to endOf(f) - 1. */
+    private static int slotsOf(int f) {
+        return FIRST_REAGENT + (f == F_HALITE ? COAL_SLOTS : 0);
+    }
+
+    private static int endOf(int f) {
+        return FIRST_REAGENT + (f == F_HALITE ? REAGENTS : COAL_SLOTS);
     }
 
     /** Room in the coal / halite slots. */
     private boolean reagentRoom(ItemStack s, int f) {
-        for (int i = f == F_HALITE ? COAL_SLOTS : 0; i < (f == F_HALITE ? REAGENTS : COAL_SLOTS); i++) {
-            ItemStack h = slots[FIRST_REAGENT + i];
+        for (int i = slotsOf(f); i < endOf(f); i++) {
+            ItemStack h = slots[i];
             if (h == null || same(h, s) && h.stackSize < h.getMaxStackSize()) {
                 return true;
             }
@@ -619,14 +570,11 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         if (w == null) {
             return false;
         }
-        TileEntity te = worldObj.getTileEntity(st.x, st.y, st.z);
-        TileEntityMachineSC m = te instanceof TileEntityMachineSC ? (TileEntityMachineSC) te : null;
-        int need = 1, ticks, extra = upgradeCount(UpgradeType.OVERCLOCKER);
+        int need = 1;
         Work side = null;
-        if (node == ORE_SMELT) {
-            ticks = m != null ? m.smeltTicks(extra) : TileEntityMachineSC.configTicks(TileEntityMachineSC.SMELT_TICKS);
-        } else {
-            MachineRecipe r = recipe(node, w.stack);
+        MachineRecipe r = null;
+        if (node != ORE_SMELT) {
+            r = recipe(node, w.stack);
             if (r == null || r.fluidInputB != null || r.fluidInputA != null && held(r.fluidInputA.getFluid()) < r.fluidInputA.amount) {
                 return false;
             }
@@ -643,18 +591,13 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
             if (r.fluidInputA != null) {
                 drain(r.fluidInputA);
             }
-            ticks = m != null ? m.effectiveTicks(r, extra) : TileEntityMachineSC.configTicks(r.ticks);
         }
         st.node = node;
-        st.job = w.stack.splitStack(need);
+        begin(st, r, w.stack.splitStack(need));
         st.with = side == null ? null : side.stack.splitStack(1);
         waiting[node] -= need;
         use(w);
         use(side);
-        st.progress = 0;
-        st.total = Math.max(1, ticks);
-        st.eu = Math.max(1, m != null ? m.effectiveEuPerTick(extra) : TileEntityMachineSC.configEuPerTick(st.type));
-        markDirty();
         return true;
     }
 
@@ -662,7 +605,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     void finish(Station st) {
         ItemStack job = st.job;
         int node = st.node, line = NODE_LINE[node];
-        MachineRecipe r = recipe(node, job);
+        MachineRecipe r = st.recipe != null ? st.recipe : recipe(node, job);
         ItemStack smelted = node == ORE_SMELT ? TileEntityMachineSC.smeltResult(job) : null;
         if (smelted != null) {
             ItemStack out = smelted.copy();
@@ -752,38 +695,13 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     }
 
     @Override
-    public void take(int node, EntityPlayer p) {
-        for (Station s : stations) {
-            if (s.job != null && s.node == node) {
-                p.inventory.addItemStackToInventory(s.job);
-                if (s.with != null) {
-                    p.inventory.addItemStackToInventory(s.with);
-                }
-                giveBack(s);
-                s.job = null;
-                s.with = null;
-                s.progress = 0;
-            }
-        }
-        for (Iterator<Work> it = work.iterator(); it.hasNext(); ) {
-            Work w = it.next();
-            if (next(w) == node) {
-                p.inventory.addItemStackToInventory(w.stack);
-                if (w.stack.stackSize <= 0) {
-                    it.remove();
-                }
-            }
-        }
-        for (int i = 0; i < IN_SLOTS; i++) {
-            if (slots[i] != null && !filtered(slots[i]) && route(slots[i], form(slots[i])) == node) {
-                p.inventory.addItemStackToInventory(slots[i]);
-                if (slots[i].stackSize <= 0) {
-                    slots[i] = null;
-                }
-            }
-        }
+    boolean inputFor(int i, int node) {
+        return slots[i] != null && !filtered(slots[i]) && route(slots[i], form(slots[i])) == node;
+    }
+
+    @Override
+    void recount() {
         tally();
-        markDirty();
     }
 
     // ------------------------------------------------------------------ the numbers, once a second
@@ -794,37 +712,13 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     }
 
     @Override
-    public int stageBusy(int node) {
-        int n = 0;
-        for (Station s : stations) {
-            n += s.job != null && s.node == node ? 1 : 0;
-        }
-        return n;
-    }
-
-    @Override
-    Station firstBusy(int node) {
-        for (Station s : stations) {
-            if (s.job != null && s.node == node) {
-                return s;
-            }
-        }
-        return null;
+    int nodeOf(Station s) {
+        return s.node;
     }
 
     @Override
     void measure() {
-        int extra = upgradeCount(UpgradeType.OVERCLOCKER), boost = 0;
-        long eu = 0;
-        for (Station s : stations) {
-            TileEntity te = worldObj.getTileEntity(s.x, s.y, s.z);
-            if (te instanceof TileEntityMachineSC) {
-                boost = Math.max(boost, ((TileEntityMachineSC) te).overclockers(extra));
-                eu += ((TileEntityMachineSC) te).effectiveEuPerTick(extra);
-            }
-        }
-        chainBoost = boost;
-        workBuffer = (int) Math.min(Integer.MAX_VALUE / 4, eu * 2);
+        measureMachines();
         refreshLines();
         head = (head + 1) % 60;
         for (int l = 0; l < LINES; l++) {
@@ -836,11 +730,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     }
 
     private int rate(int line) {
-        int n = 0;
-        for (int v : ring[line]) {
-            n += v;
-        }
-        return n;
+        return sum(ring[line]);
     }
 
     /** The queues, the slow kinds, every line's state. */
@@ -883,16 +773,16 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         info[P_TICL4] = ticl4;
     }
 
-    private int inReagents(int from, int to) {
+    private int inReagents(int f) {
         int n = 0;
-        for (int i = FIRST_REAGENT + from; i < FIRST_REAGENT + to; i++) {
+        for (int i = slotsOf(f); i < endOf(f); i++) {
             n += slots[i] == null ? 0 : slots[i].stackSize;
         }
         return n;
     }
 
     private int coal() {
-        return inReagents(0, COAL_SLOTS) + have[F_COAL] + have[F_CARBON];
+        return inReagents(F_COAL) + have[F_COAL] + have[F_CARBON];
     }
 
     /** How long the line's materials last at this pace, and which runs out first. */
@@ -901,7 +791,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         int[] amount = {none, none, none, none};
         if (l == TITANIUM) {
             amount[LEFT_ORE] = queued[TI_CRUSH] * 2 + queued[TI_SPIN] + queued[TI_REACT] + gas;
-            amount[LEFT_HALITE] = inReagents(COAL_SLOTS, REAGENTS) + have[F_HALITE] + chlorine / 500 + gas;
+            amount[LEFT_HALITE] = inReagents(F_HALITE) + have[F_HALITE] + chlorine / 500 + gas;
             amount[LEFT_COAL] = coal() + gas;
             amount[LEFT_MAGNESITE] = queued[MG_CRUSH] + (queued[MG_BAKE] + queued[MG_CELL] + have[F_MG]) / 2;
         } else if (l == STEEL) {
@@ -958,7 +848,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
                 return L_NO_COAL;
             }
             if (chlorine < 500 && stageBusy(TI_SALT) == 0) {
-                return have[F_HALITE] + inReagents(COAL_SLOTS, REAGENTS) == 0 ? L_NO_HALITE : !washWater() ? L_NO_WATER : lyeFull() ? L_LYE : 0;
+                return have[F_HALITE] + inReagents(F_HALITE) == 0 ? L_NO_HALITE : !washWater() ? L_NO_WATER : lyeFull() ? L_LYE : 0;
             }
         }
         boolean coming = queued[MG_CRUSH] + queued[MG_BAKE] + queued[MG_CELL] + stageBusy(MG_CRUSH) + stageBusy(MG_BAKE) + stageBusy(MG_CELL) > 0;
@@ -966,18 +856,8 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     }
 
     @Override
-    public int extraInts() {
-        return EXTRA;
-    }
-
-    @Override
-    public void writeExtra(int[] to, int at) {
-        System.arraycopy(info, 0, to, at, EXTRA);
-    }
-
-    @Override
-    public void readExtra(int i, int value) {
-        info[i] = value;
+    public int[] extra() {
+        return info;
     }
 
     // ------------------------------------------------------------------ NBT

@@ -1,5 +1,6 @@
 package com.sc.inventory;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.lwjgl.opengl.GL11;
@@ -68,10 +69,6 @@ abstract class GuiFactoryViewSC {
             fade = close() ? FADE : 0;
         }
         follow();
-    }
-
-    int stage() {
-        return stage;
     }
 
     /** The stages «Забрать» empties. */
@@ -211,14 +208,6 @@ abstract class GuiFactoryViewSC {
         return y;
     }
 
-    void furnace(int s, int x, int y, int w, int h, float t, boolean run) {
-        if (type(s) == MachineType.INDUCTION_FURNACE) {
-            GuiFurnaceSceneSC.crucibles(x, y, w, h, t, run ? 0.8F : 0.1F, new boolean[]{box.stageBusy[s] > 0, box.stageBusy[s] > 1});
-        } else {
-            GuiFurnaceSceneSC.chamber(x, y, w, h, t, run);
-        }
-    }
-
     /** The plant's furnace: an induction one when there is no electric one. */
     MachineType furnaceType() {
         return te.count(TileEntityFactorySC.C_FURNACE) == 0 && te.count(TileEntityFactorySC.C_INDUCTION) > 0
@@ -250,7 +239,41 @@ abstract class GuiFactoryViewSC {
     /** It stands without what it needs. */
     abstract boolean dry(int s);
 
-    abstract void scene(int s, int x, int y, int w, int h, float t, boolean run, float p);
+    /** The machine's own picture at work. */
+    void scene(int s, int x, int y, int w, int h, float t, boolean run, float p) {
+        switch (type(s)) {
+            case CRUSHER:
+                GuiSceneSC.crusher(x, y, w, h, t, run, p);
+                break;
+            case ORE_WASHER:
+                GuiSceneSC.washer(x, y, w, h, t, run, te.inTank().getFluidAmount() / (float) te.tankCapacity());
+                break;
+            case CENTRIFUGE:
+                GuiSceneSC.centrifuge(x, y, w, h, t, run, p, 0xFFB8A898);
+                break;
+            case INDUCTION_FURNACE:
+                GuiFurnaceSceneSC.crucibles(x, y, w, h, t, run ? 0.8F : 0.1F, new boolean[]{box.stageBusy[s] > 0, box.stageBusy[s] > 1});
+                break;
+            default:
+                GuiFurnaceSceneSC.chamber(x, y, w, h, t, run);
+                break;
+        }
+    }
+
+    /** A machine's tooltip over its place on the picture; `idle` - why nothing comes to it (null - it works). */
+    void tip(int s, String idle, int x, int y, int w, int h) {
+        List<String> tip = new ArrayList<String>();
+        tip.add(names(s) + ": " + box.stageCount[s]);
+        tip.add(idle != null ? idle : Lang.tr(K + "busy", box.stageBusy[s], box.stageCount[s]));
+        if (box.stageJob[s] != null) {
+            tip.add(Lang.tr(K + "now", box.stageJob[s].getDisplayName(), box.stageProgress[s]));
+        }
+        if (slow(s)) {
+            tip.add(Lang.tr(K + "slow.help"));
+        }
+        tip.add("§8" + Lang.tr(K + "look"));
+        TextFitSC.hover(gui.left() + x, gui.top() + y, w, h, tip);
+    }
 
     /** The line of this stage alone. */
     abstract String own(int s);

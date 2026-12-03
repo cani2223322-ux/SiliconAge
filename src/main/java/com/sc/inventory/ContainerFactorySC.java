@@ -68,8 +68,8 @@ public class ContainerFactorySC extends Container {
         stageJob = new ItemStack[stages];
         cells = V_STAGE + stages * STAGE_INTS;
         extra = cells + (te.cellCount() + CELLS_PER_INT - 1) / CELLS_PER_INT;
-        sync = new IntSyncSC(extra + te.extraInts());
-        values = new int[extra + te.extraInts()];
+        sync = new IntSyncSC(extra + te.extra().length);
+        values = new int[extra + te.extra().length];
         for (int i = 0; i < TileEntityFactorySC.IN_SLOTS; i++) {
             addSlotToContainer(new Slot(te, i, slotX(i), slotY(i)));
         }
@@ -284,7 +284,7 @@ public class ContainerFactorySC extends Container {
             v[V_KINDS + i * 2] = k == null ? 0 : Item.getIdFromItem(k.getItem()) | k.getItemDamage() << 16;
             v[V_KINDS + i * 2 + 1] = k == null ? 0 : k.stackSize;
         }
-        te.writeExtra(v, extra);
+        System.arraycopy(te.extra(), 0, v, extra, te.extra().length);
         sync.send(this, crafters, v);
     }
 
@@ -346,7 +346,7 @@ public class ContainerFactorySC extends Container {
                 te.setCellClient((id - cells) * CELLS_PER_INT + j, (val >> (j * 6)) & 63);
             }
         } else {
-            te.readExtra(id - extra, val);
+            te.extra()[id - extra] = val;
         }
     }
 
