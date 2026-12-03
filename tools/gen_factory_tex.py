@@ -2,10 +2,10 @@
 """The Ore Processing Plant (2026-12-03, concepts made with BroRouter): grey iron plates in the machines' style (bevel, rivets,
 a seam), a vent grille, the controller's screen (dark - not built, green - working, amber - attention) with ore -> ingot on it,
 the item hatch (a dark opening: white frame - auto, blue arrow in - input, orange arrow out - output) and the fluid hatch (a round
-port with the same three colours).
+port with the same three colours), the power socket (a round dark recess, two copper contacts).
 
 Writes textures/blocks factory_casing, factory_vent, factory_controller_off/on/warn, factory_itemHatch_auto/in/out,
-factory_fluidHatch_auto/in/out (32 x 32, as the machines).
+factory_fluidHatch_auto/in/out, factory_socket (32 x 32, as the machines).
 
 Usage: python tools/gen_factory_tex.py [project dir] [--preview file.png]
 """
@@ -195,10 +195,28 @@ def fluid_hatch(mode):
     return im
 
 
+def socket():
+    im = plate(6)
+    c0 = (S - 1) / 2.0
+    for y in range(S):
+        for x in range(S):
+            d = ((x - c0) ** 2 + (y - c0) ** 2) ** 0.5
+            if d <= 11:
+                lit = (x - c0) + (y - c0) < 0
+                put(im, x, y, EDGE if d > 10 else shade(LIGHT, 1.08 if lit else 0.85) if d > 7.8 else DARK if lit and d > 6.8 else (30, 32, 37))
+    for x in (11, 18):                                      # the contacts' holes with copper inside
+        rect(im, x, 14, x + 2, 17, (8, 9, 11))
+        rect(im, x + 1, 15, x + 1, 16, (226, 138, 66))
+    for y in (9, 21):                                       # the earth clips
+        rect(im, 15, y, 16, y + 1, (226, 170, 80))
+    return im
+
+
 def main():
     out = {
         'factory_casing': casing(),
         'factory_vent': vent(),
+        'factory_socket': socket(),
     }
     for st in ('off', 'on', 'warn'):
         out['factory_controller_' + st] = controller(st)

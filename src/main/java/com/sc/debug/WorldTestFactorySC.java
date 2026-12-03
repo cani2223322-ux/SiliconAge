@@ -7,8 +7,8 @@ import com.sc.init.ModItems;
 import com.sc.machine.MachineType;
 import com.sc.machine.UpgradeType;
 import com.sc.tileentity.TileEntityFactoryHatchSC;
-import com.sc.tileentity.TileEntityFactoryPartSC;
 import com.sc.tileentity.TileEntityFactorySC;
+import com.sc.tileentity.TileEntityFactorySocketSC;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -28,7 +28,7 @@ import net.minecraftforge.fluids.FluidStack;
  * crusher, a washer, a centrifuge and an electric furnace inside, an item hatch with a chest beside it, a fluid hatch. The box forms
  * (a casing taken away - not formed, the wrong block found; put back - formed); iron ore through the hatch and water through the
  * fluid hatch come out as iron ingots (more than two an ore - the washing / centrifuge bonuses and the plant's), the water is spent;
- * a cobblestone passes through; «Выгрузить в сундуки» fills the chest. Then the modules: HV into a casing with a Transformer (accepted,
+ * a cobblestone passes through; «Выгрузить в сундуки» fills the chest. Then the modules: HV into a socket with a Transformer (accepted,
  * nothing blows up; without one it isn't offered), the Puller takes iron ore (not the cobblestone) out of the chest, the Ejector gives the
  * ingots back, overclockers shorten the jobs, the Tank Extension and the Energy Storage add room.
  */
@@ -54,6 +54,12 @@ public class WorldTestFactorySC {
         if (ticks == 50) {
             structure(w);
         }
+        if (ticks == 51) {
+            socketsFeed(w);
+        }
+        if (ticks == 55) {
+            socketsCheck();
+        }
         if (ticks == 60) {
             feed(w);
         }
@@ -66,6 +72,25 @@ public class WorldTestFactorySC {
         if (c != null && ticks == 5200) {
             checkModules(w);
         }
+    }
+
+    private int fed;
+
+    /** Two sockets, a line each; the casing and the controller take nothing. */
+    private void socketsFeed(World w) {
+        c.setEnergyStoredClient(0);
+        fed = socket(w, 0).receiveEnergy(ForgeDirection.DOWN, 128, 100, false) + socket(w, 4).receiveEnergy(ForgeDirection.DOWN, 32, 30, false);
+    }
+
+    private void socketsCheck() {
+        boolean ok = fed == 130 && c.getEnergyStored() == 130 && !c.isEnergySink()
+                && !(c.getWorldObj().getTileEntity(X + 1, Y, Z) instanceof com.sc.energy.TileEntityEnergyBase);
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " factory sockets: two lines gave " + fed + ", the plant has "
+                + c.getEnergyStored());
+    }
+
+    private static TileEntityFactorySocketSC socket(World w, int dx) {
+        return (TileEntityFactorySocketSC) w.getTileEntity(X + dx, Y, Z);
     }
 
     private final WorldTestChunksSC chunks = new WorldTestChunksSC();
@@ -93,6 +118,8 @@ public class WorldTestFactorySC {
         w.setBlock(X, Y + 1, Z + 2, ModBlocks.factory, BlockFactorySC.ITEM_HATCH, 3);
         w.setBlock(X + 4, Y + 1, Z + 2, ModBlocks.factory, BlockFactorySC.FLUID_HATCH, 3);
         w.setBlock(X + 2, Y + 2, Z + 2, ModBlocks.factory, BlockFactorySC.VENT, 3);
+        w.setBlock(X, Y, Z, ModBlocks.factory, BlockFactorySC.SOCKET, 3);
+        w.setBlock(X + 4, Y, Z, ModBlocks.factory, BlockFactorySC.SOCKET, 3);
         machine(w, MachineType.CRUSHER, X + 1, Z + 1);
         machine(w, MachineType.ORE_WASHER, X + 2, Z + 1);
         machine(w, MachineType.CENTRIFUGE, X + 3, Z + 1);
@@ -178,7 +205,7 @@ public class WorldTestFactorySC {
     }
 
     private void modules(World w, IInventory chest) {
-        TileEntityFactoryPartSC part = (TileEntityFactoryPartSC) w.getTileEntity(X, Y, Z);
+        TileEntityFactorySocketSC part = socket(w, 0);
         int before = part.receiveEnergy(ForgeDirection.DOWN, 512, 512, true), buffer = c.getMaxEnergyStored();
         c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, module(UpgradeType.TRANSFORMER, 1));
         int after = part.receiveEnergy(ForgeDirection.DOWN, 512, 512, false);

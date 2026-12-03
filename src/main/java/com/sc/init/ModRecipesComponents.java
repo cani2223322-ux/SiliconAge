@@ -197,6 +197,7 @@ public final class ModRecipesComponents {
                 new ItemStack(net.minecraft.init.Blocks.chest), new ItemStack(net.minecraft.init.Blocks.hopper));
         OreRecipes.shapeless(new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.FLUID_HATCH), casing,
                 new ItemStack(ModBlocks.tankSC, 1, 0), new ItemStack(Items.bucket));
+        OreRecipes.shapeless(new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.SOCKET), casing, "dustRedstone");
     }
 
     /** §11.6: both variants are the base Rubber plus a dopant, one cold, one fired. */

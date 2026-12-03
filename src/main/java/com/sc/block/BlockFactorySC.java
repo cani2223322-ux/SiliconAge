@@ -6,9 +6,11 @@ import com.sc.Reference;
 import com.sc.SCMod;
 import com.sc.handler.GuiHandlerSC;
 import com.sc.init.ModCreativeTab;
+import com.sc.tileentity.FactoryLinkSC;
 import com.sc.tileentity.TileEntityFactoryHatchSC;
 import com.sc.tileentity.TileEntityFactoryPartSC;
 import com.sc.tileentity.TileEntityFactorySC;
+import com.sc.tileentity.TileEntityFactorySocketSC;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -31,16 +33,16 @@ import net.minecraft.world.World;
  * The Ore Processing Plant (2026-12-03): its blocks on one id "factory". Metas (append only): CASING «Корпус завода», VENT «Корпус
  * завода с вентиляцией» (the same, another look), CONTROLLER «Контроллер завода» (TileEntityFactorySC - the plant's brain and screen),
  * ITEM_HATCH «Люк предметов», FLUID_HATCH «Люк жидкостей» (TileEntityFactoryHatchSC - windows into the controller's slots / tanks).
- * Every part takes energy (TileEntityFactoryPartSC) and opens the controller's screen on a click. A 5 x 3 x 5 box of parts, the
+ * SOCKET «Розетка завода» (TileEntityFactorySocketSC) - the energy comes in there only. Every part opens the controller's screen on a click. A 5 x 3 x 5 box of parts, the
  * controller in the middle row of a wall; inside, 3 x 1 x 3 places for the ore machines (TileEntityFactorySC.scan).
  */
 public class BlockFactorySC extends Block {
 
-    public static final int CASING = 0, VENT = 1, CONTROLLER = 2, ITEM_HATCH = 3, FLUID_HATCH = 4, METAS = 5;
-    public static final String[] NAMES = {"casing", "vent", "controller", "itemHatch", "fluidHatch"};
+    public static final int CASING = 0, VENT = 1, CONTROLLER = 2, ITEM_HATCH = 3, FLUID_HATCH = 4, SOCKET = 5, METAS = 6;
+    public static final String[] NAMES = {"casing", "vent", "controller", "itemHatch", "fluidHatch", "socket"};
 
     @SideOnly(Side.CLIENT)
-    private IIcon casing, vent, ctlOff, ctlOn, ctlWarn;
+    private IIcon casing, vent, socket, ctlOff, ctlOn, ctlWarn;
     @SideOnly(Side.CLIENT)
     private IIcon[] itemHatch, fluidHatch;
 
@@ -73,6 +75,9 @@ public class BlockFactorySC extends Block {
         if (meta == CONTROLLER) {
             return new TileEntityFactorySC();
         }
+        if (meta == SOCKET) {
+            return new TileEntityFactorySocketSC();
+        }
         return isHatch(meta) ? new TileEntityFactoryHatchSC() : new TileEntityFactoryPartSC();
     }
 
@@ -98,6 +103,7 @@ public class BlockFactorySC extends Block {
         String p = Reference.ASSETS + ":factory_";
         casing = r.registerIcon(p + "casing");
         vent = r.registerIcon(p + "vent");
+        socket = r.registerIcon(p + "socket");
         ctlOff = r.registerIcon(p + "controller_off");
         ctlOn = r.registerIcon(p + "controller_on");
         ctlWarn = r.registerIcon(p + "controller_warn");
@@ -124,6 +130,8 @@ public class BlockFactorySC extends Block {
                 return itemHatch[0];
             case FLUID_HATCH:
                 return fluidHatch[0];
+            case SOCKET:
+                return socket;
             default:
                 return casing;
         }
@@ -162,8 +170,8 @@ public class BlockFactorySC extends Block {
         int[] at = null;
         if (te instanceof TileEntityFactorySC) {
             at = new int[]{x, y, z};
-        } else if (te instanceof TileEntityFactoryPartSC) {
-            at = ((TileEntityFactoryPartSC) te).controllerAt();
+        } else if (te instanceof FactoryLinkSC.Part) {
+            at = ((FactoryLinkSC.Part) te).link().controllerAt();
         }
         if (at == null) {
             if (!world.isRemote) {

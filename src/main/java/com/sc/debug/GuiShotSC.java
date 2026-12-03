@@ -107,6 +107,7 @@ public final class GuiShotSC {
         w.setBlock(X + 1, Y + 1, Z, ModBlocks.factory, BlockFactorySC.ITEM_HATCH, 3);
         w.setBlock(X + 3, Y + 1, Z, ModBlocks.factory, BlockFactorySC.FLUID_HATCH, 3);
         w.setBlock(X + 2, Y + 2, Z, ModBlocks.factory, BlockFactorySC.VENT, 3);
+        w.setBlock(X + 4, Y + 1, Z + 2, ModBlocks.factory, BlockFactorySC.SOCKET, 3);
         machine(w, MachineType.CRUSHER, 1, 1);
         machine(w, MachineType.CRUSHER, 2, 1);
         machine(w, MachineType.ORE_WASHER, 3, 1);

@@ -67,7 +67,7 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     // ------------------------------------------------------------------ items: a window into the controller's slots
 
     private TileEntityFactorySC itemController() {
-        return isItemHatch() ? controller() : null;
+        return isItemHatch() ? link().controller() : null;
     }
 
     @Override
@@ -152,7 +152,7 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     // ------------------------------------------------------------------ fluids: the controller's two tanks
 
     private TileEntityFactorySC fluidController() {
-        return worldObj != null && getBlockMetadata() == BlockFactorySC.FLUID_HATCH ? controller() : null;
+        return worldObj != null && getBlockMetadata() == BlockFactorySC.FLUID_HATCH ? link().controller() : null;
     }
 
     @Override

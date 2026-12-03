@@ -46,11 +46,11 @@ import net.minecraftforge.oredict.OreDictionary;
  * input tank; no water or no washer - skipped), the centrifuge, the furnace (when «До слитков» and the result is an ingot) - every stage
  * with a machine present, by the machines' own recipes, speed (their overclockers) and EU/t; a stage with no machine is skipped. The
  * crushing gives BONUS more. What can't be processed, and what a filter slot names, goes to the outputs as it is. Several machines of a
- * kind work in parallel (an Induction Furnace - two pieces). The energy: the controller's buffer, filled from every part (any block of
- * the box takes a cable). NBT "scFactory".
+ * kind work in parallel (an Induction Furnace - two pieces). The energy: the controller's buffer, filled from the sockets in the
+ * walls (TileEntityFactorySocketSC) - nothing else takes a cable. NBT "scFactory".
  * <p>
  * Modules (UPGRADE_SLOTS, isModule): Overclocker - every machine inside (with its own ones, MAX_EFFECTIVE in all), Transformer / Universal
- * Transformer - the voltage every block of the box takes, Energy Storage, Tank Extension, Ejector / Puller - the inventories and tanks
+ * Transformer - the voltage the sockets take, Energy Storage, Tank Extension, Ejector / Puller - the inventories and tanks
  * touching the hatches.
  */
 public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedInventory {
@@ -73,7 +73,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     public static final int S_UNFORMED = 0, S_IDLE = 1, S_WORKING = 2, S_NO_ENERGY = 3, S_OUT_FULL = 4;
     /** The screen's cells: what stands there (BAD - it is wrong). */
     public static final int C_AIR = 0, C_CASING = 1, C_VENT = 2, C_CONTROLLER = 3, C_ITEM_HATCH = 4, C_FLUID_HATCH = 5, C_CRUSHER = 6,
-            C_WASHER = 7, C_CENTRIFUGE = 8, C_FURNACE = 9, C_INDUCTION = 10, C_WRONG = 11, BAD = 16;
+            C_WASHER = 7, C_CENTRIFUGE = 8, C_FURNACE = 9, C_INDUCTION = 10, C_WRONG = 11, C_SOCKET = 12, BAD = 16;
     /** Why it isn't formed (bits). */
     public static final int P_FRAME = 1, P_INSIDE = 2, P_CRUSHER = 4;
     /** The hatches the screen lists at most. */
@@ -119,7 +119,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     private final List<Station> stations = new ArrayList<Station>();
     private final int[] stageCount = new int[STAGES];
     private final List<int[]> hatches = new ArrayList<int[]>();      // x, y, z, kind (0 items, 1 fluids)
-    private final List<TileEntityFactoryPartSC> parts = new ArrayList<TileEntityFactoryPartSC>();
+    private final List<TileEntityFactorySocketSC> sockets = new ArrayList<TileEntityFactorySocketSC>();
     private final List<Work> work = new ArrayList<Work>();
     /** Jobs read from NBT, waiting for the first scan to find their machines. */
     private final List<Station> loadedJobs = new ArrayList<Station>();
@@ -158,6 +158,17 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     public TileEntityFactorySC() {
         super(Tier.MV);
+    }
+
+    /** The energy comes in through the sockets only. */
+    @Override
+    public boolean isEnergySink() {
+        return false;
+    }
+
+    @Override
+    public boolean canConnectEnergy(ForgeDirection from) {
+        return false;
     }
 
     @Override
@@ -474,11 +485,6 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         }
     }
 
-    /** Any energy-taking neighbour outside the box (a cable, a storage): the screen's «Энергия: подключена». */
-    public int partCount() {
-        return parts.size();
-    }
-
     public void toggleIngots() {
         toIngots = !toIngots;
         routeKey++;
@@ -592,9 +598,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         }
     }
 
-    /** Every part's buffer into the controller's. */
+    /** Every socket's buffer into the controller's. */
     private void pullEnergy() {
-        for (TileEntityFactoryPartSC p : parts) {
+        for (TileEntityFactorySocketSC p : sockets) {
             int room = getMaxEnergyStored() - getEnergyStored();
             if (room <= 0) {
                 return;
@@ -933,7 +939,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         int[] count = new int[STAGES];
         List<Station> found = new ArrayList<Station>();
         hatches.clear();
-        parts.clear();
+        sockets.clear();
         boolean firstBad = true;
         for (int b = 0; b < SY; b++) {
             for (int c = 0; c < SZ; c++) {
@@ -952,11 +958,11 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                         continue;
                     }
                     TileEntity te = worldObj.getTileEntity(w[0], w[1], w[2]);
-                    if (te instanceof TileEntityFactoryPartSC) {
-                        TileEntityFactoryPartSC p = (TileEntityFactoryPartSC) te;
-                        p.bind(xCoord, yCoord, zCoord);
-                        parts.add(p);
-                        if (te instanceof TileEntityFactoryHatchSC) {
+                    if (te instanceof FactoryLinkSC.Part) {
+                        ((FactoryLinkSC.Part) te).link().bind(xCoord, yCoord, zCoord);
+                        if (te instanceof TileEntityFactorySocketSC) {
+                            sockets.add((TileEntityFactorySocketSC) te);
+                        } else if (te instanceof TileEntityFactoryHatchSC) {
                             hatches.add(new int[]{w[0], w[1], w[2], code == C_FLUID_HATCH ? 1 : 0});
                         }
                     } else if (te instanceof TileEntityMachineSC && !shell(a, b, c)) {
@@ -1058,6 +1064,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                         return C_ITEM_HATCH;
                     case BlockFactorySC.FLUID_HATCH:
                         return C_FLUID_HATCH;
+                    case BlockFactorySC.SOCKET:
+                        return C_SOCKET;
                     default:
                         return C_CONTROLLER | BAD;           // a second controller in the wall
                 }
@@ -1127,7 +1135,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     private TileEntity outside(int[] h, ForgeDirection d) {
         int x = h[0] + d.offsetX, y = h[1] + d.offsetY, z = h[2] + d.offsetZ;
         TileEntity te = worldObj.blockExists(x, y, z) ? worldObj.getTileEntity(x, y, z) : null;
-        return te instanceof TileEntityFactoryPartSC || te instanceof TileEntityFactorySC || inside(x, y, z) ? null : te;
+        return te instanceof FactoryLinkSC.Part || te instanceof TileEntityFactorySC || inside(x, y, z) ? null : te;
     }
 
     /** One of the 3 x 1 x 3 machine places. */

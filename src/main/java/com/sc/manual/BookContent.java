@@ -578,6 +578,7 @@ public final class BookContent {
         crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CASING));
         crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.ITEM_HATCH));
         crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.FLUID_HATCH));
+        crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.SOCKET));
         list.add(op);
         int clear = com.sc.machine.UpgradeType.CLEAR_MB_PER_EU;
         list.add(simple("sides", c, new ItemStack(ModBlocks.pipeSC), "sc.manual.machines.sideshead", "sc.manual.machines.sides")

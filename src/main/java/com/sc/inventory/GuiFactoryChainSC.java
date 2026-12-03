@@ -139,14 +139,15 @@ final class GuiFactoryChainSC {
     // ------------------------------------------------------------------ the whole plant
 
     private void plant(int mx, int my) {
-        boolean itemHatch = te.count(TileEntityFactorySC.C_ITEM_HATCH) > 0, fluidHatch = te.count(TileEntityFactorySC.C_FLUID_HATCH) > 0;
+        boolean itemHatch = te.count(TileEntityFactorySC.C_ITEM_HATCH) > 0, fluidHatch = te.count(TileEntityFactorySC.C_FLUID_HATCH) > 0,
+                socket = te.count(TileEntityFactorySC.C_SOCKET) > 0;
         for (int i = 0; i < 18; i++) {
             part(i == 5 || i == 12 ? BlockFactorySC.VENT : BlockFactorySC.CASING, BOX_X + i * 16, BOX_Y);
             part(BlockFactorySC.CASING, BOX_X + i * 16, BOX_Y + 72);
         }
         for (int side = 0; side < 2; side++) {
             int x = BOX_X + side * 272;
-            part(side == 0 && fluidHatch ? BlockFactorySC.FLUID_HATCH : BlockFactorySC.CASING, x, BOX_Y + 16);
+            part(side == 0 && fluidHatch ? BlockFactorySC.FLUID_HATCH : side == 1 && socket ? BlockFactorySC.SOCKET : BlockFactorySC.CASING, x, BOX_Y + 16);
             part(BlockFactorySC.CASING, x, BOX_Y + 32);
             part(BlockFactorySC.CASING, x, BOX_Y + 40);
             part(itemHatch ? BlockFactorySC.ITEM_HATCH : BlockFactorySC.CASING, x, BOX_Y + 56);
@@ -288,7 +289,7 @@ final class GuiFactoryChainSC {
             text = Lang.tr(K + "info.unformed");
             col = GuiHoloSC.BAD;
         } else if (st == TileEntityFactorySC.S_NO_ENERGY) {
-            text = Lang.tr(K + "info.noenergy");
+            text = Lang.tr(K + (te.count(TileEntityFactorySC.C_SOCKET) > 0 ? "info.noenergy" : "info.nosocket"));
         } else if (st == TileEntityFactorySC.S_OUT_FULL) {
             text = Lang.tr(K + "info.outfull");
         } else if (dry(TileEntityFactorySC.ST_WASH) && st == TileEntityFactorySC.S_WORKING) {

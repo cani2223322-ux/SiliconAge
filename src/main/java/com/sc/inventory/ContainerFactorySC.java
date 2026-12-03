@@ -30,8 +30,8 @@ public class ContainerFactorySC extends Container {
     public static final int BTN_MODE = 0, BTN_UNLOAD = 1, BTN_SORT = 2, BTN_HATCH = 40;
 
     private static final int V_ENERGY = 0, V_EUT = 1, V_STATUS = 2, V_FLAGS = 3, V_FACING = 4, V_LAT = 5, V_PROBLEMS = 6, V_BAD = 7, V_BADX = 8,
-            V_IN_ID = 11, V_IN_MB = 12, V_OUT_ID = 13, V_OUT_MB = 14, V_PERF = 15, V_WORK = 16, V_DONE = 17, V_BY = 18, V_PARTS = 19,
-            V_HATCHES = 20, V_STAGE = 21, STAGE_INTS = 6, V_HATCH0 = V_STAGE + TileEntityFactorySC.STAGES * STAGE_INTS, HATCH_INTS = 4,
+            V_IN_ID = 11, V_IN_MB = 12, V_OUT_ID = 13, V_OUT_MB = 14, V_PERF = 15, V_WORK = 16, V_DONE = 17, V_BY = 18,
+            V_HATCHES = 19, V_STAGE = 20, STAGE_INTS = 6, V_HATCH0 = V_STAGE + TileEntityFactorySC.STAGES * STAGE_INTS, HATCH_INTS = 4,
             V_CELLS = V_HATCH0 + TileEntityFactorySC.HATCHES_SHOWN * HATCH_INTS, CELLS_PER_INT = 6,
             CELL_INTS = (TileEntityFactorySC.CELLS + CELLS_PER_INT - 1) / CELLS_PER_INT, V_BUFFER = V_CELLS + CELL_INTS, V_SLOW = V_BUFFER + 1,
             V_LEFT = V_BUFFER + 2, V_KINDS = V_BUFFER + 3, COUNT = V_KINDS + TileEntityFactorySC.BY_SHOWN * 2;
@@ -43,7 +43,7 @@ public class ContainerFactorySC extends Container {
     private int tab;
 
     // ---- the client's copy
-    public int euPerTick, perMinute, inWork, processed, byproducts, parts, hatchCount;
+    public int euPerTick, perMinute, inWork, processed, byproducts, hatchCount;
     /** The slow stage (-1: none), seconds the ore lasts (-1: unknown). */
     public int slowStage = -1, secondsLeft = -1;
     /** The by-products most come out, `stackSize` - how many (null - none). */
@@ -199,7 +199,6 @@ public class ContainerFactorySC extends Container {
         v[V_WORK] = te.inWork();
         v[V_DONE] = (int) Math.min(Integer.MAX_VALUE, te.processed());
         v[V_BY] = (int) Math.min(Integer.MAX_VALUE, te.byproducts());
-        v[V_PARTS] = te.partCount();
         v[V_HATCHES] = te.hatchCount();
         for (int s = 0; s < TileEntityFactorySC.STAGES; s++) {
             int b = V_STAGE + s * STAGE_INTS;
@@ -266,8 +265,6 @@ public class ContainerFactorySC extends Container {
             processed = val;
         } else if (id == V_BY) {
             byproducts = val;
-        } else if (id == V_PARTS) {
-            parts = val;
         } else if (id == V_HATCHES) {
             hatchCount = val;
         } else if (id < V_HATCH0) {

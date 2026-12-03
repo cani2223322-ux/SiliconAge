@@ -204,7 +204,7 @@ public class GuiFactorySC extends GuiContainer {
         mc.playerController.sendEnchantPacket(inventorySlots.windowId, id);
     }
 
-    /** «Подсветить в мире»: the wrong blocks red; a formed plant - its hatches and controller blue. Then the screen closes. */
+    /** «Подсветить в мире»: the wrong blocks red; a formed plant - its hatches, sockets and controller blue. Then the screen closes. */
     private void lightProblems() {
         List<int[]> at = new ArrayList<int[]>();
         boolean bad = false;
@@ -224,7 +224,7 @@ public class GuiFactorySC extends GuiContainer {
                     for (int a = 0; a < TileEntityFactorySC.SX; a++) {
                         int code = te.cell(TileEntityFactorySC.cellIndex(a, b, c));
                         if (code == TileEntityFactorySC.C_CONTROLLER || code == TileEntityFactorySC.C_ITEM_HATCH
-                                || code == TileEntityFactorySC.C_FLUID_HATCH) {
+                                || code == TileEntityFactorySC.C_FLUID_HATCH || code == TileEntityFactorySC.C_SOCKET) {
                             at.add(te.world(a, b, c));
                         }
                     }
@@ -386,7 +386,9 @@ public class GuiFactorySC extends GuiContainer {
         if (box.hatchCount > ROWS) {
             fit(Lang.tr("sc.gui.factory.more", box.hatchCount - ROWS), 82, ROW_Y + ROWS * ROW_H + 1, SR - 82, GuiHoloSC.IDLE);
         }
-        fit(Lang.tr("sc.gui.factory.power", box.parts, box.euPerTick), 82, SY + SH - 11, SR - 82, box.euPerTick > 0 ? GuiHoloSC.OK : GuiHoloSC.IDLE);
+        int sockets = te.count(TileEntityFactorySC.C_SOCKET);
+        fit(Lang.tr("sc.gui.factory.power", sockets, box.euPerTick), 82, SY + SH - 11, SR - 82,
+                sockets == 0 ? GuiHoloSC.WARN : box.euPerTick > 0 ? GuiHoloSC.OK : GuiHoloSC.IDLE);
     }
 
     /** Which wall of the box (a, b, c) is in, looking at the controller. */
@@ -453,7 +455,8 @@ public class GuiFactorySC extends GuiContainer {
         fit(Lang.tr("sc.gui.factory.layer"), GRID_X + 62, SY + 8, 40, GuiHoloSC.LABEL);
         // the checklist
         int lx = 118, ly = SY + 6;
-        int items = te.count(TileEntityFactorySC.C_ITEM_HATCH), fluids = te.count(TileEntityFactorySC.C_FLUID_HATCH);
+        int items = te.count(TileEntityFactorySC.C_ITEM_HATCH), fluids = te.count(TileEntityFactorySC.C_FLUID_HATCH),
+                sockets = te.count(TileEntityFactorySC.C_SOCKET);
         int p = te.problems();
         ly = check(lx, ly, (p & TileEntityFactorySC.P_FRAME) == 0, true, Lang.tr("sc.gui.factory.ck.frame"));
         ly = check(lx, ly, (p & TileEntityFactorySC.P_INSIDE) == 0, true, Lang.tr("sc.gui.factory.ck.inside"));
@@ -464,7 +467,7 @@ public class GuiFactorySC extends GuiContainer {
         }
         ly = check(lx, ly, items > 0, false, Lang.tr("sc.gui.factory.ck.items", items));
         ly = check(lx, ly, fluids > 0, false, Lang.tr("sc.gui.factory.ck.fluids", fluids));
-        ly = check(lx, ly, box.euPerTick > 0 || te.getEnergyStored() > 0, false, Lang.tr("sc.gui.factory.ck.energy"));
+        ly = check(lx, ly, sockets > 0, false, Lang.tr("sc.gui.factory.ck.sockets", sockets));
         if (te.formed()) {
             fit(Lang.tr("sc.gui.factory.formed"), lx, ly + 1, SR - lx, GuiHoloSC.OK);
         } else if (te.badCount() > 0) {
@@ -496,6 +499,8 @@ public class GuiFactorySC extends GuiContainer {
                 return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.ITEM_HATCH);
             case TileEntityFactorySC.C_FLUID_HATCH:
                 return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.FLUID_HATCH);
+            case TileEntityFactorySC.C_SOCKET:
+                return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.SOCKET);
             case TileEntityFactorySC.C_CRUSHER:
                 return BlockMachineSC.stackOf(MachineType.CRUSHER, 1);
             case TileEntityFactorySC.C_WASHER:

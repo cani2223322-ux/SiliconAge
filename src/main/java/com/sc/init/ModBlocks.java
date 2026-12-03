@@ -53,7 +53,7 @@ public final class ModBlocks {
     public static com.sc.block.BlockWaterIntakeSC waterIntake;
     /** 2026-12-02: the hevea (rubber tree) - its log, the log with a tapping cut, leaves, sapling; the latex cup. */
     public static com.sc.block.BlockHeveaLogSC heveaLog;
-    /** 2026-12-03: the Ore Processing Plant - casing, vent casing, controller, item and fluid hatches (BlockFactorySC metas). */
+    /** 2026-12-03: the Ore Processing Plant - casing, vent casing, controller, item and fluid hatches, socket (BlockFactorySC metas). */
     public static com.sc.block.BlockFactorySC factory;
     public static com.sc.block.BlockHeveaTapSC heveaTap;
     public static com.sc.block.BlockHeveaLeavesSC heveaLeaves;
@@ -183,6 +183,7 @@ public final class ModBlocks {
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactorySC.class, "SiliconAge.factory");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryPartSC.class, "SiliconAge.factoryPart");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryHatchSC.class, "SiliconAge.factoryHatch");
+        GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactorySocketSC.class, "SiliconAge.factorySocket");
 
         fieldGeneratorSC = new BlockFieldGeneratorSC();
         GameRegistry.registerBlock(fieldGeneratorSC, com.sc.block.ItemBlockFieldGeneratorSC.class, "fieldGeneratorSC");

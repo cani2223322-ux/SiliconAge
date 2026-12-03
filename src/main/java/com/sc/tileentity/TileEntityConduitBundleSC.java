@@ -474,7 +474,7 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
             return false;
         }
         switch (kind) {
-            case CABLE: return te instanceof TileEntityEnergyBase || isIc2EnergyTile(te);
+            case CABLE: return te instanceof TileEntityEnergyBase ? ((TileEntityEnergyBase) te).canConnectEnergy(dir.getOpposite()) : isIc2EnergyTile(te);
             case PIPE: return te instanceof IFluidHandler;
             default: return te instanceof IInventory;
         }
