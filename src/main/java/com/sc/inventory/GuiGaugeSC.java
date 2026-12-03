@@ -9,6 +9,7 @@ import com.sc.manual.Lang;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.IIcon;
@@ -187,6 +188,14 @@ public final class GuiGaugeSC {
             }
         }
         return out;
+    }
+
+    /** Only (x, y, w, h) of the screen is drawn until GL_SCISSOR_TEST goes off. */
+    public static void scissor(int x, int y, int w, int h) {
+        Minecraft mc = Minecraft.getMinecraft();
+        int k = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaleFactor();
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(x * k, mc.displayHeight - (y + h) * k, w * k, h * k);
     }
 
     public static boolean isOver(int x, int y, int width, int height, int mouseX, int mouseY) {

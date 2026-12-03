@@ -129,8 +129,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     private final int[] oresPerSecond = new int[60];
     private int oreHead;
     /** Once a second: the fastest machine's overclockers, two working ticks of every machine, the slow stage (-1), seconds of ore left (-1). */
-    private final int[] queued = new int[STAGES];
     private int chainBoost, workBuffer, slowStage = -1, secondsLeft = -1, secondsRunning;
+    /** Pieces waiting for each stage (the crushing's - with the ore still in the inputs), once a second. */
+    private final int[] queued = new int[STAGES];
     /** What by-products came out: one of each kind, `stackSize` - how many. */
     private final List<ItemStack> byKinds = new ArrayList<ItemStack>();
 
@@ -220,7 +221,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     private void measure() {
         int extra = upgradeCount(UpgradeType.OVERCLOCKER), boost = 0;
         long eu = 0;
-        int[] total = new int[STAGES], busy = new int[STAGES], wait = new int[STAGES];
+        int[] total = new int[STAGES], busy = new int[STAGES];
+        java.util.Arrays.fill(queued, 0);
         for (Station s : stations) {
             TileEntity te = worldObj.getTileEntity(s.x, s.y, s.z);
             if (te instanceof TileEntityMachineSC) {
@@ -236,13 +238,13 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         for (Work w : work) {
             int n = next(w);
             if (n >= 0 && n < STAGES) {
-                wait[n] += w.stack.stackSize;
+                queued[n] += w.stack.stackSize;
             }
             ores += n == ST_CRUSH ? w.stack.stackSize : 0;
         }
         slowStage = -1;
         for (int s = 0; s < STAGES; s++) {
-            if (total[s] > 0 && busy[s] == total[s] && wait[s] >= SLOW_QUEUE && (slowStage < 0 || wait[s] > wait[slowStage])) {
+            if (total[s] > 0 && busy[s] == total[s] && queued[s] >= SLOW_QUEUE && (slowStage < 0 || queued[s] > queued[slowStage])) {
                 slowStage = s;
             }
         }
@@ -251,7 +253,6 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                 ores += slots[i].stackSize;
             }
         }
-        System.arraycopy(wait, 0, queued, 0, STAGES);
         queued[ST_CRUSH] = ores;
         int done = oresPerMinute();
         secondsRunning = done == 0 ? 0 : Math.min(oresPerSecond.length, secondsRunning + 1);
@@ -264,21 +265,31 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return slowStage;
     }
 
-    /** Pieces waiting for a stage (the crushing's - with the ore still in the inputs). */
     public int waiting(int stage) {
         return queued[stage];
     }
 
     /** What a stage makes of `in` (null - nothing), the main product only: for the screen's picture. */
     public ItemStack resultOf(int st, ItemStack in) {
-        if (st == ST_SMELT) {
-            ItemStack r = toIngots ? TileEntityMachineSC.smeltResult(in) : null;
-            return r != null && hasOrePrefix(r, "ingot") ? r : null;
-        }
         ItemStack many = in.copy();
         many.stackSize = 64;
-        MachineRecipe r = st == ST_CRUSH && !hasOrePrefix(in, "ore") ? null : recipe(st, many);
-        return r == null || r.outputs.length == 0 ? null : r.outputs[0];
+        if (!applies(st, many, 0)) {
+            return null;
+        }
+        if (st == ST_SMELT) {
+            return TileEntityMachineSC.smeltResult(in);
+        }
+        ItemStack[] out = recipe(st, many).outputs;
+        return out.length == 0 ? null : out[0];
+    }
+
+    /** How many blocks of this code (C_*) the box has. */
+    public int count(int code) {
+        int n = 0;
+        for (int i = 0; i < CELLS; i++) {
+            n += cell(i) == code ? 1 : 0;
+        }
+        return n;
     }
 
     /** How long the ore lasts at this pace (-1: unknown). */

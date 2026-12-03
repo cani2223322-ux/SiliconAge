@@ -14,11 +14,9 @@ import com.sc.manual.Lang;
 import com.sc.tileentity.TileEntityFactorySC;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
-import net.minecraftforge.fluids.FluidStack;
 
 /**
  * The plant's «Цепочка» tab (GuiFactorySC): the plant cut open - the casings, the hatches, the water pipe, the belt with what is being
@@ -40,12 +38,14 @@ final class GuiFactoryChainSC {
     private final GuiFactorySC gui;
     private final ContainerFactorySC box;
     private final TileEntityFactorySC te;
-    /** The machine looked at (-1: the whole plant), and the one the picture is moving to / from. */
-    private int open = -1, zoomTo, zoomDir, zoomTicks, fade;
+    /** The machine looked at; `in` - near it or on the way there, `zoom` - how far the picture has come (0: the whole plant, ZOOM: the machine). */
+    private int stage, zoom, fade;
+    private boolean in;
     private int clock, belt;
-    private float partial;
-    /** The recipes' results last looked up: a stage's input -> its output (forgotten once a second: the water, «До слитков»). */
-    private final ItemStack[] lastIn = new ItemStack[STAGES], lastOut = new ItemStack[STAGES];
+    /** The frame's part of a tick (GuiFactorySC). */
+    float partial;
+    /** What lies before each stage and [STAGES] - after the last; what each stage makes of it (null - passes it on). */
+    private final ItemStack[] flow = new ItemStack[STAGES + 1], made = new ItemStack[STAGES];
 
     GuiFactoryChainSC(GuiFactorySC gui, ContainerFactorySC box, TileEntityFactorySC te) {
         this.gui = gui;
@@ -54,66 +54,64 @@ final class GuiFactoryChainSC {
     }
 
     boolean whole() {
-        return open < 0 && zoomDir == 0;
+        return !in && zoom == 0;
     }
 
     boolean close() {
-        return open >= 0 && zoomDir == 0;
+        return in && zoom == ZOOM;
     }
 
     boolean moving() {
-        return zoomDir != 0;
+        return !whole() && !close();
     }
 
     void tick() {
         clock++;
-        if (clock % 20 == 0) {
-            java.util.Arrays.fill(lastIn, null);
-        }
         belt += te.status() == TileEntityFactorySC.S_WORKING ? 1 : 0;
         fade = Math.max(0, fade - 1);
-        if (zoomDir != 0 && ++zoomTicks >= ZOOM) {
-            open = zoomDir > 0 ? zoomTo : -1;
-            fade = zoomDir > 0 ? FADE : 0;
-            zoomDir = 0;
+        if (moving()) {
+            zoom += in ? 1 : -1;
+            fade = close() ? FADE : 0;
+        }
+        follow();
+    }
+
+    /** The ore's way: what is worked on (or waits first in the inputs) and what every machine makes of it. */
+    private void follow() {
+        flow[0] = null;
+        for (int i = 0; i < TileEntityFactorySC.IN_SLOTS && flow[0] == null && box.stageJob[0] == null; i++) {
+            ItemStack s = te.getStackInSlot(i);
+            flow[0] = TileEntityFactorySC.hasOrePrefix(s, "ore") ? s : null;
+        }
+        for (int s = 0; s < STAGES; s++) {
+            flow[s] = box.stageJob[s] != null ? box.stageJob[s] : flow[s];
+            made[s] = flow[s] != null && box.stageCount[s] > 0 ? te.resultOf(s, flow[s]) : null;
+            flow[s + 1] = made[s] != null ? made[s] : flow[s];
         }
     }
 
     void back() {
-        if (close()) {
-            zoomTo = open;
-            open = -1;
-            zoomDir = -1;
-            zoomTicks = 0;
-        }
+        in = false;
     }
 
     /** A click at (x, y) of the window. @return something was picked */
     boolean click(int x, int y) {
-        if (moving()) {
-            return false;
-        }
         for (int s = 0; s < STAGES; s++) {
-            if (open < 0 ? in(x, y, M_X + s * STEP - 14, M_Y - 1, 60, M + 18) : in(x, y, TILE_X + s * TILE_STEP, TILE_Y, TILE_W, TILE_H)) {
-                if (open < 0) {
-                    zoomTo = s;
-                    zoomDir = 1;
-                    zoomTicks = 0;
-                } else {
-                    open = s;
-                }
+            if (whole() ? over(s, x, y) : close() && GuiGaugeSC.isOver(TILE_X + s * TILE_STEP, TILE_Y, TILE_W, TILE_H, x, y)) {
+                stage = s;
+                in = true;
                 return true;
             }
         }
         return false;
     }
 
-    private static boolean in(int x, int y, int bx, int by, int w, int h) {
-        return x >= bx && x < bx + w && y >= by && y < by + h;
+    /** On the machine or its name plate in the whole picture. */
+    private static boolean over(int s, int x, int y) {
+        return GuiGaugeSC.isOver(M_X + s * STEP - 14, M_Y - 1, 60, M + 18, x, y);
     }
 
-    void draw(int mx, int my, float part) {
-        partial = part;
+    void draw(int mx, int my) {
         GL11.glDisable(GL11.GL_DEPTH_TEST);                                 // the machines stand before the belt's items
         if (close()) {
             closeUp();
@@ -123,9 +121,8 @@ final class GuiFactoryChainSC {
         } else if (!moving()) {
             plant(mx, my);
         } else {
-            float k = Math.min(1F, (zoomTicks + partial) / ZOOM);
-            k = zoomDir > 0 ? k : 1 - k;
-            float z = 1 + 3 * k * k, cx = M_X + zoomTo * STEP + M / 2F, cy = M_Y + M / 2F;
+            float k = Math.max(0F, Math.min(1F, (zoom + (in ? partial : -partial)) / ZOOM));
+            float z = 1 + 3 * k * k, cx = M_X + stage * STEP + M / 2F, cy = M_Y + M / 2F;
             scissor(SX + 2, SY + 2, SW - 4, SH - 4);
             GL11.glPushMatrix();
             GL11.glTranslatef(cx, cy, 0F);
@@ -142,21 +139,17 @@ final class GuiFactoryChainSC {
     // ------------------------------------------------------------------ the whole plant
 
     private void plant(int mx, int my) {
-        int itemHatches = 0, fluidHatches = 0;
-        for (int i = 0; i < TileEntityFactorySC.CELLS; i++) {
-            itemHatches += te.cell(i) == TileEntityFactorySC.C_ITEM_HATCH ? 1 : 0;
-            fluidHatches += te.cell(i) == TileEntityFactorySC.C_FLUID_HATCH ? 1 : 0;
-        }
+        boolean itemHatch = te.count(TileEntityFactorySC.C_ITEM_HATCH) > 0, fluidHatch = te.count(TileEntityFactorySC.C_FLUID_HATCH) > 0;
         for (int i = 0; i < 18; i++) {
             part(i == 5 || i == 12 ? BlockFactorySC.VENT : BlockFactorySC.CASING, BOX_X + i * 16, BOX_Y);
             part(BlockFactorySC.CASING, BOX_X + i * 16, BOX_Y + 72);
         }
         for (int side = 0; side < 2; side++) {
             int x = BOX_X + side * 272;
-            part(side == 0 && fluidHatches > 0 ? BlockFactorySC.FLUID_HATCH : BlockFactorySC.CASING, x, BOX_Y + 16);
+            part(side == 0 && fluidHatch ? BlockFactorySC.FLUID_HATCH : BlockFactorySC.CASING, x, BOX_Y + 16);
             part(BlockFactorySC.CASING, x, BOX_Y + 32);
             part(BlockFactorySC.CASING, x, BOX_Y + 40);
-            part(itemHatches > 0 ? BlockFactorySC.ITEM_HATCH : BlockFactorySC.CASING, x, BOX_Y + 56);
+            part(itemHatch ? BlockFactorySC.ITEM_HATCH : BlockFactorySC.CASING, x, BOX_Y + 56);
         }
         rect(IN_X, IN_Y, IN_W, IN_H, 0xFF121A22);
         for (int i = 0; i < IN_W; i += 16) {
@@ -174,7 +167,7 @@ final class GuiFactoryChainSC {
             }
         }
         boolean water = te.washWater();
-        if (fluidHatches > 0 && box.stageCount[TileEntityFactorySC.ST_WASH] > 0) {
+        if (fluidHatch && box.stageCount[TileEntityFactorySC.ST_WASH] > 0) {
             rect(IN_X, IN_Y + 6, 92, 3, 0xFF5A606A);                        // the water pipe to the washer
             rect(IN_X + 89, IN_Y + 6, 3, 16, 0xFF5A606A);
             for (int k = 0; water && k < 88; k += 8) {
@@ -190,9 +183,9 @@ final class GuiFactoryChainSC {
         }
         items();
         for (int s = 0; s < STAGES; s++) {
-            machine(s, water, mx, my);
+            machine(s, over(s, mx - gui.left(), my - gui.top()));
         }
-        info(water);
+        info();
         right(Lang.tr(K + "perf", box.perMinute), BOX_Y + 89, GuiHoloSC.VALUE);
         left();
         right(Lang.tr(K + "bonus.short", Math.round(TileEntityFactorySC.BONUS * 100)), SY + 104, GuiHoloSC.OK);
@@ -210,7 +203,6 @@ final class GuiFactoryChainSC {
         if (!running && box.inWork == 0) {
             return;
         }
-        ItemStack[] on = flow();
         if (!moving()) {
             scissor(IN_X, IN_Y, IN_W, IN_H);
         }
@@ -221,8 +213,8 @@ final class GuiFactoryChainSC {
             while (at < STAGES && px + 6 > M_X - IN_X + M / 2 + at * STEP) {
                 at++;
             }
-            if (on[at] != null) {
-                small(on[at], IN_X + px, BELT_Y - 13);
+            if (flow[at] != null) {
+                small(flow[at], IN_X + px, BELT_Y - 13);
             }
         }
         if (!moving()) {
@@ -238,36 +230,9 @@ final class GuiFactoryChainSC {
         GL11.glPopMatrix();
     }
 
-    /** What goes into each stage, and [STAGES] - what comes out of the last. */
-    private ItemStack[] flow() {
-        ItemStack[] f = new ItemStack[STAGES + 1];
-        for (int i = 0; i < TileEntityFactorySC.IN_SLOTS && f[0] == null; i++) {
-            ItemStack s = te.getStackInSlot(i);
-            f[0] = TileEntityFactorySC.hasOrePrefix(s, "ore") ? s : null;
-        }
-        for (int s = 0; s < STAGES; s++) {
-            f[s] = box.stageJob[s] != null ? box.stageJob[s] : f[s];
-            ItemStack r = box.stageCount[s] > 0 ? result(s, f[s]) : null;
-            f[s + 1] = r != null ? r : f[s];
-        }
-        return f;
-    }
-
-    private ItemStack result(int s, ItemStack in) {
-        if (in == null) {
-            return null;
-        }
-        if (lastIn[s] == null || !lastIn[s].isItemEqual(in)) {
-            lastIn[s] = in.copy();
-            lastOut[s] = te.resultOf(s, in);
-        }
-        return lastOut[s];
-    }
-
-    private void machine(int s, boolean water, int mx, int my) {
+    private void machine(int s, boolean over) {
         int x = M_X + s * STEP, n = box.stageCount[s];
-        boolean run = running(s), dry = s == TileEntityFactorySC.ST_WASH && n > 0 && !water && !run, slow = s == box.slowStage;
-        boolean over = in(mx - gui.left(), my - gui.top(), x - 14, M_Y - 1, 60, M + 18);
+        boolean run = running(s), dry = dry(s), slow = s == box.slowStage;
         int y = M_Y + (s == TileEntityFactorySC.ST_CRUSH && run && clock / 2 % 2 == 0 ? 1 : 0);
         if (n == 0) {
             rect(x, M_Y, M, M, 0xFF0E161E);
@@ -296,6 +261,12 @@ final class GuiFactoryChainSC {
                 : Lang.tr(K + "stage." + KEYS[s]) + (n > 1 ? " x" + n : "");
         gui.fitC(name, px + 2, py + 1, 56, n == 0 ? GuiHoloSC.IDLE : slow || dry ? GuiHoloSC.WARN : GuiHoloSC.VALUE);
         GuiHoloSC.bar(px + 5, py + 11, 50, 2, progress(s), 12, slow ? 0xFFFFB040 : GuiHoloSC.CYAN);
+        if (over) {
+            tip(s, n, slow);
+        }
+    }
+
+    private void tip(int s, int n, boolean slow) {
         List<String> tip = new ArrayList<String>();
         tip.add(Lang.tr(K + "stage." + KEYS[s] + ".full") + ": " + n);
         tip.add(n == 0 ? Lang.tr(K + "skip." + KEYS[s]) : Lang.tr(K + "busy", box.stageBusy[s], n));
@@ -306,11 +277,11 @@ final class GuiFactoryChainSC {
             tip.add(Lang.tr(K + "slow.help"));
         }
         tip.add("§8" + Lang.tr(K + "look"));
-        TextFitSC.hover(gui.left() + px, gui.top() + M_Y - 1, 60, M + 18, tip);
+        TextFitSC.hover(gui.left() + M_X + s * STEP - 14, gui.top() + M_Y - 1, 60, M + 18, tip);
     }
 
     /** One line: what stops or slows the plant, else its state. */
-    private void info(boolean water) {
+    private void info() {
         int st = te.status(), slow = box.slowStage, col = GuiHoloSC.WARN;
         String text;
         if (st == TileEntityFactorySC.S_UNFORMED) {
@@ -320,9 +291,9 @@ final class GuiFactoryChainSC {
             text = Lang.tr(K + "info.noenergy");
         } else if (st == TileEntityFactorySC.S_OUT_FULL) {
             text = Lang.tr(K + "info.outfull");
-        } else if (box.stageCount[TileEntityFactorySC.ST_WASH] > 0 && !water && st == TileEntityFactorySC.S_WORKING) {
+        } else if (dry(TileEntityFactorySC.ST_WASH) && st == TileEntityFactorySC.S_WORKING) {
             text = Lang.tr(K + "info.nowater");
-        } else if (slow >= 0 && slow < STAGES) {
+        } else if (slow >= 0) {
             text = Lang.tr(K + "slow", Lang.tr(K + "stage." + KEYS[slow]), box.stageWait[slow]);
         } else {
             text = gui.statusText();
@@ -336,7 +307,7 @@ final class GuiFactoryChainSC {
     private void closeUp() {
         for (int s = 0; s < STAGES; s++) {
             int x = TILE_X + s * TILE_STEP;
-            boolean on = s == open, has = box.stageCount[s] > 0;
+            boolean on = s == stage, has = box.stageCount[s] > 0;
             rect(x, TILE_Y, TILE_W, TILE_H, on ? GuiHoloSC.CYAN : has ? GuiHoloSC.CYAN_DIM : 0xFF2A3440);
             rect(x + 1, TILE_Y + 1, TILE_W - 2, TILE_H - 2, on ? 0xFF14506E : 0xFF0A121C);
             face(type(s), x + 3, TILE_Y + 3, 16);
@@ -349,8 +320,8 @@ final class GuiFactoryChainSC {
                 rect(x + TILE_W + 2 + k, TILE_Y + 7 + k, 1, 8 - 2 * k, belt / 5 % 4 == s ? GuiHoloSC.CYAN : GuiHoloSC.CYAN_DIM);
             }
         }
-        int s = open, n = box.stageCount[s], wx = 16, wy = SY + 31;
-        boolean run = running(s), slow = s == box.slowStage, dry = s == TileEntityFactorySC.ST_WASH && n > 0 && !te.washWater();
+        int s = stage, n = box.stageCount[s], wx = 16, wy = SY + 31;
+        boolean run = running(s), slow = s == box.slowStage, dry = dry(s);
         for (int i = 0; i < 10; i++) {
             part(BlockFactorySC.CASING, wx + i * 16, wy);
             part(BlockFactorySC.CASING, wx + i * 16, wy + 48);
@@ -381,8 +352,7 @@ final class GuiFactoryChainSC {
         rect(x, y + h, w, 16, 0xFF0A1218);
         rect(x + 24, y + h + 7, 98, 1, GuiHoloSC.CYAN_DIM);
         if (box.stageJob[s] != null) {
-            ItemStack out = result(s, box.stageJob[s]);
-            out = out == null ? box.stageJob[s] : out;
+            ItemStack out = made[s] == null ? box.stageJob[s] : made[s];
             rect(x + 24, y + h + 6, (int) (98 * p), 3, GuiHoloSC.CYAN);
             small(box.stageJob[s], x + 5, y + h + 2);
             small(out, x + 129, y + h + 2);
@@ -425,18 +395,22 @@ final class GuiFactoryChainSC {
         if (s == TileEntityFactorySC.ST_SMELT) {
             return Lang.tr(te.toIngots() ? K + "out.ingots" : K + "out.dust");
         }
-        return Lang.tr(K + "speed", String.format(java.util.Locale.ROOT, "%.1f", Math.pow(1 / 0.7, te.upgradeCount(UpgradeType.OVERCLOCKER))));
+        return Lang.tr(K + "speed", GuiFactorySC.speed(te.upgradeCount(UpgradeType.OVERCLOCKER)));
     }
 
     private String waterText() {
-        FluidStack f = te.inTank().getFluid();
-        return Lang.tr(K + "water", GuiFactorySC.num(f == null ? 0 : f.amount), GuiFactorySC.num(te.tankCapacity()));
+        return Lang.tr(K + "water", GuiFactorySC.num(te.inTank().getFluidAmount()), GuiFactorySC.num(te.tankCapacity()));
     }
 
     // ------------------------------------------------------------------ pieces
 
     private boolean running(int s) {
         return box.stageBusy[s] > 0 && te.status() == TileEntityFactorySC.S_WORKING;
+    }
+
+    /** A washer standing without water. */
+    private boolean dry(int s) {
+        return s == TileEntityFactorySC.ST_WASH && box.stageCount[s] > 0 && !te.washWater() && !running(s);
     }
 
     private float progress(int s) {
@@ -454,14 +428,8 @@ final class GuiFactoryChainSC {
         if (s == TileEntityFactorySC.ST_SPIN) {
             return MachineType.CENTRIFUGE;
         }
-        boolean induction = false;
-        for (int i = 0; i < TileEntityFactorySC.CELLS; i++) {
-            if (te.cell(i) == TileEntityFactorySC.C_FURNACE) {
-                return MachineType.ELECTRIC_FURNACE;
-            }
-            induction |= te.cell(i) == TileEntityFactorySC.C_INDUCTION;
-        }
-        return induction ? MachineType.INDUCTION_FURNACE : MachineType.ELECTRIC_FURNACE;
+        return te.count(TileEntityFactorySC.C_FURNACE) == 0 && te.count(TileEntityFactorySC.C_INDUCTION) > 0
+                ? MachineType.INDUCTION_FURNACE : MachineType.ELECTRIC_FURNACE;
     }
 
     private void part(int meta, int x, int y) {
@@ -500,12 +468,8 @@ final class GuiFactoryChainSC {
         TextFitSC.hover(gui.left() + x, gui.top() + y, w, h, s);
     }
 
-    /** Only (x, y, w, h) of the window is drawn until GL_SCISSOR_TEST goes off. */
     private void scissor(int x, int y, int w, int h) {
-        Minecraft mc = Minecraft.getMinecraft();
-        int k = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaleFactor();
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor((gui.left() + x) * k, mc.displayHeight - (gui.top() + y + h) * k, w * k, h * k);
+        GuiGaugeSC.scissor(gui.left() + x, gui.top() + y, w, h);
     }
 
     private static void rect(int x, int y, int w, int h, int c) {

@@ -11,13 +11,13 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import com.sc.inventory.GuiGaugeSC;
 import com.sc.machine.MachineRecipe;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.item.ItemStack;
@@ -857,7 +857,7 @@ public class GuiBook extends GuiScreen {
         }
         jumpEl = -1;
         pageScroll = Math.max(0, Math.min(pageMax, pageScroll));
-        scissor(px + 1, ptop + 1, pw - 2, ph - 2);
+        GuiGaugeSC.scissor(px + 1, ptop + 1, pw - 2, ph - 2);
         drawingPage = true;
         int y = ptop + PAD - pageScroll;
         long now = System.currentTimeMillis();
@@ -1571,13 +1571,6 @@ public class GuiBook extends GuiScreen {
         GL11.glScalef(0.6F, 0.6F, 1F);
         fontRendererObj.drawString(text, 0, 0, color);
         GL11.glPopMatrix();
-    }
-
-    private void scissor(int x, int y, int w, int h) {
-        ScaledResolution sr = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
-        int k = sr.getScaleFactor();
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(x * k, mc.displayHeight - (y + h) * k, w * k, h * k);
     }
 
     private static List<String> lines(String... s) {

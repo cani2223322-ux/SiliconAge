@@ -28,9 +28,9 @@ import net.minecraftforge.fluids.FluidStack;
 
 /**
  * The Ore Processing Plant controller's screen (2026-12-03): a wide steel window in the machines' style, five tabs - «Цепочка»
- * (GuiFactoryChainSC: the plant cut open, a click on a machine - that machine), «Склад» (what is in work, the counters, the by-products, «Выгрузить в сундуки», «Сортировать», the filter slots),
+ * (GuiFactoryChainSC: the plant cut open, a click on a machine - that machine), «Склад» (the inputs and outputs, the counters, «Выгрузить в сундуки», «Сортировать», the filter slots),
  * «Люки» (the two tanks, the hatches with their wall, mode and «Показать»), «Модули» (the module slots and what they give), «Постройка» (the box layer by layer, the wrong blocks red, the
- * checklist, «Подсветить в мире»). The energy gauge, the inputs and the outputs are on every tab.
+ * checklist, «Подсветить в мире»). The energy gauge is on every tab.
  */
 public class GuiFactorySC extends GuiContainer {
 
@@ -39,6 +39,7 @@ public class GuiFactorySC extends GuiContainer {
             SH = ContainerFactorySC.SCREEN_H, SR = SX + SW - 4;
     private static final int TAB_Y = 19, TAB_H = 17, TAB_W = 59;
     private static final int GAUGE_X = 318, GAUGE_Y = SY, GAUGE_W = 34, GAUGE_H = 100;
+    private static final int MID_X = 76, MID_W = ContainerFactorySC.OUT_X - 6 - MID_X;
     private static final int ROW_Y = 58, ROW_H = 12, ROWS = 6;
     private static final int GRID_X = 16, GRID_Y = 58, CELL = 18;
 
@@ -49,10 +50,9 @@ public class GuiFactorySC extends GuiContainer {
     private final ContainerFactorySC box;
     private final TileEntityFactorySC te;
     private final GuiFactoryChainSC chain;
-    private float partial;
     /** The layer picked on the «Постройка» tab; -1 - none yet: the first wrong block's, else the machines' one. */
     private int layer = -1;
-    private final List<GuiButton> chainButtons = new ArrayList<GuiButton>(), storeButtons = new ArrayList<GuiButton>(),
+    private final List<GuiButton> storeButtons = new ArrayList<GuiButton>(),
             hatchButtons = new ArrayList<GuiButton>(), buildButtons = new ArrayList<GuiButton>();
     private TextFitSC.Tab[] tabs;
     private GuiButton modeButton, backButton;
@@ -71,7 +71,6 @@ public class GuiFactorySC extends GuiContainer {
     public void initGui() {
         super.initGui();
         buttonList.clear();
-        chainButtons.clear();
         storeButtons.clear();
         hatchButtons.clear();
         buildButtons.clear();
@@ -86,10 +85,10 @@ public class GuiFactorySC extends GuiContainer {
             tabs[i] = new TextFitSC.Tab(B_TAB + i, x + 8 + i * (TAB_W + 2), y + TAB_Y, TAB_W, TAB_H, icons[i], n, n);
             buttonList.add(tabs[i]);
         }
-        modeButton = add(chainButtons, new TextFitSC.Button(B_MODE, x + 14, y + SY + SH - 19, 116, 14, ""));
-        backButton = add(chainButtons, new TextFitSC.Button(B_BACK, x + 14, y + SY + SH - 19, 116, 14, Lang.tr("sc.gui.factory.back")));
-        add(storeButtons, new TextFitSC.Button(B_UNLOAD, x + 178, y + SY + 8, SR - 178, 14, Lang.tr("sc.gui.factory.unload")));
-        add(storeButtons, new TextFitSC.Button(B_SORT, x + 178, y + SY + 26, SR - 178, 14, Lang.tr("sc.gui.factory.sort")));
+        buttonList.add(modeButton = new TextFitSC.Button(B_MODE, x + 14, y + SY + SH - 19, 116, 14, ""));
+        buttonList.add(backButton = new TextFitSC.Button(B_BACK, x + 14, y + SY + SH - 19, 116, 14, Lang.tr("sc.gui.factory.back")));
+        add(storeButtons, new TextFitSC.Button(B_UNLOAD, x + MID_X, y + 84, MID_W, 14, Lang.tr("sc.gui.factory.unload")));
+        add(storeButtons, new TextFitSC.Button(B_SORT, x + MID_X, y + 100, MID_W, 14, Lang.tr("sc.gui.factory.sort")));
         String[] modes = {Lang.tr("sc.gui.factory.mode.auto"), Lang.tr("sc.gui.factory.mode.in"), Lang.tr("sc.gui.factory.mode.out")};
         for (int r = 0; r < ROWS; r++) {
             int ry = y + ROW_Y + r * ROW_H;
@@ -177,7 +176,9 @@ public class GuiFactorySC extends GuiContainer {
     @Override
     public void updateScreen() {
         super.updateScreen();
-        chain.tick();
+        if (box.tab() == ContainerFactorySC.TAB_CHAIN) {
+            chain.tick();
+        }
         refreshButtons();
     }
 
@@ -239,7 +240,7 @@ public class GuiFactorySC extends GuiContainer {
     @Override
     protected void drawGuiContainerBackgroundLayer(float partial, int mx, int my) {
         int x = guiLeft, y = guiTop;
-        this.partial = partial;
+        chain.partial = partial;
         GuiBigSC.frame(x, y, W, H);
         // the active tab joins the screen
         int t = box.tab();
@@ -258,11 +259,8 @@ public class GuiFactorySC extends GuiContainer {
         for (int c = 0; c < 9; c++) {
             GuiBigSC.pocket(x + ContainerFactorySC.INV_X + c * 18, y + ContainerFactorySC.HOTBAR_Y);
         }
-        for (int i = 0; i < TileEntityFactorySC.FIRST_FILTER; i++) {
-            GuiBigSC.pocket(x + ContainerFactorySC.slotX(i), y + ContainerFactorySC.slotY(i));
-        }
         if (t == ContainerFactorySC.TAB_STORE) {
-            slots(x, y, TileEntityFactorySC.FIRST_FILTER, TileEntityFactorySC.FIRST_UPGRADE);
+            slots(x, y, 0, TileEntityFactorySC.FIRST_UPGRADE);
         } else if (t == ContainerFactorySC.TAB_MODULES) {
             slots(x, y, TileEntityFactorySC.FIRST_UPGRADE, TileEntityFactorySC.SLOTS);
         } else if (t == ContainerFactorySC.TAB_HATCHES) {
@@ -311,11 +309,9 @@ public class GuiFactorySC extends GuiContainer {
         TextFitSC.hover(guiLeft + GAUGE_X, guiTop + GAUGE_Y, GAUGE_W, GAUGE_H,
                 Lang.tr("sc.gui.factory.energy", num(te.getEnergyStored()), num(te.getMaxEnergyStored()), box.euPerTick));
         fit(Lang.tr("sc.gui.factory.inventory"), ContainerFactorySC.INV_X, ContainerFactorySC.INV_Y - 11, 160, 0x404040);
-        fit(Lang.tr("sc.gui.factory.in"), ContainerFactorySC.IN_X, ContainerFactorySC.IN_Y - 11, 54, 0x404040);
-        fit(Lang.tr("sc.gui.factory.out"), ContainerFactorySC.OUT_X, ContainerFactorySC.OUT_Y - 11, 72, 0x404040);
         switch (box.tab()) {
             case ContainerFactorySC.TAB_CHAIN:
-                chain.draw(mx, my, partial);
+                chain.draw(mx, my);
                 break;
             case ContainerFactorySC.TAB_STORE:
                 storeFront();
@@ -338,31 +334,25 @@ public class GuiFactorySC extends GuiContainer {
     }
 
     private void storeFront() {
-        fit(Lang.tr("sc.gui.factory.inwork", box.inWork), 16, SY + 8, 150, GuiHoloSC.VALUE);
-        fit(Lang.tr("sc.gui.factory.processed", num(box.processed)), 16, SY + 20, 150, GuiHoloSC.LABEL);
-        fit(Lang.tr("sc.gui.factory.byproducts", num(box.byproducts)), 16, SY + 32, 150, GuiHoloSC.LABEL);
-        fit(statusText(), 16, SY + 44, 150, statusColour());
-        int y = ContainerFactorySC.FILTER_Y, bx = 198;
-        caption("filter", 16, y - 12, 140);
-        caption("byproducts.short", bx, y - 12, 90);
-        for (int i = 0; i < box.byKinds.length; i++) {
-            ItemStack k = box.byKinds[i];
+        fit(Lang.tr("sc.gui.factory.in"), ContainerFactorySC.IN_X, SY + 6, 54, GuiHoloSC.LABEL);
+        fit(Lang.tr("sc.gui.factory.out"), ContainerFactorySC.OUT_X, SY + 6, 72, GuiHoloSC.LABEL);
+        int y = SY + 8;
+        fit(Lang.tr("sc.gui.factory.inwork", box.inWork), MID_X, y, MID_W, GuiHoloSC.VALUE);
+        fit(Lang.tr("sc.gui.factory.processed", num(box.processed)), MID_X, y + 10, MID_W, GuiHoloSC.LABEL);
+        fit(Lang.tr("sc.gui.factory.byproducts", num(box.byproducts)), MID_X, y + 20, MID_W, GuiHoloSC.LABEL);
+        List<String> tip = new ArrayList<String>();
+        tip.add(Lang.tr("sc.gui.factory.byproducts.help"));
+        for (ItemStack k : box.byKinds) {
             if (k != null) {
-                item(k, bx + i * 18, y);
-                String n = k.stackSize > 999 ? k.stackSize / 1000 + "k" : String.valueOf(k.stackSize);
-                GL11.glDisable(GL11.GL_DEPTH_TEST);
-                fontRendererObj.drawStringWithShadow(n, bx + i * 18 + 17 - fontRendererObj.getStringWidth(n), y + 9, 0xFFFFFF);
-                GL11.glEnable(GL11.GL_DEPTH_TEST);
-                TextFitSC.hover(guiLeft + bx + i * 18, guiTop + y, 16, 16, k.getDisplayName() + ": " + num(k.stackSize));
+                tip.add(k.getDisplayName() + ": " + num(k.stackSize));
             }
         }
-        fit(Lang.tr("sc.gui.factory.unload.help"), 16, SY + SH - 15, SR - 16, GuiHoloSC.IDLE);
-    }
-
-    /** A caption with its «?» beside. */
-    private void caption(String key, int x, int y, int w) {
-        int tw = TextFitSC.draw(fontRendererObj, Lang.tr("sc.gui.factory." + key), x, y, w, GuiHoloSC.LABEL, guiLeft, guiTop);
-        TextFitSC.help(fontRendererObj, x + tw + 4, y, Lang.tr("sc.gui.factory." + key + ".help"), guiLeft, guiTop);
+        TextFitSC.hover(guiLeft + MID_X, guiTop + y + 19, MID_W, 10, tip);
+        fit(statusText(), MID_X, y + 30, MID_W, statusColour());
+        fit(Lang.tr("sc.gui.factory.filter"), 16, ContainerFactorySC.FILTER_Y + 4, ContainerFactorySC.FILTER_X - 20, GuiHoloSC.LABEL);
+        TextFitSC.help(fontRendererObj, ContainerFactorySC.FILTER_X + TileEntityFactorySC.FILTER_SLOTS * 18 + 2, ContainerFactorySC.FILTER_Y + 4,
+                Lang.tr("sc.gui.factory.filter.help"), guiLeft, guiTop);
+        fit(Lang.tr("sc.gui.factory.unload.help"), 16, SY + SH - 12, SR - 16, GuiHoloSC.IDLE);
     }
 
     private void hatchesFront() {
@@ -420,13 +410,18 @@ public class GuiFactorySC extends GuiContainer {
         boolean any = te.acceptsAnyVoltage(), volt = any || te.upgradeCount(UpgradeType.TRANSFORMER) > 0;
         String yes = Lang.tr("sc.gui.factory.m.on"), no = Lang.tr("sc.gui.factory.m.off");
         moduleRow(0, UpgradeType.OVERCLOCKER, over > 0, Lang.tr("sc.gui.factory.m.over",
-                String.format(java.util.Locale.ROOT, "%.1f", Math.pow(1 / 0.7, over)), String.format(java.util.Locale.ROOT, "%.1f", Math.pow(1.6, over))));
+                speed(over), String.format(java.util.Locale.ROOT, "%.1f", Math.pow(1.6, over))));
         moduleRow(1, any ? UpgradeType.UNIVERSAL_TRANSFORMER : UpgradeType.TRANSFORMER, volt, any ? Lang.tr("sc.gui.factory.m.any")
                 : Lang.tr("sc.gui.factory.m.volt", te.inputTier().name(), num(te.inputTier().getVoltage())));
         moduleRow(2, UpgradeType.ENERGY_STORAGE, store > 0, Lang.tr("sc.gui.factory.m.buffer", num(te.getMaxEnergyStored())));
         moduleRow(3, UpgradeType.TANK_EXTENSION, tank > 0, Lang.tr("sc.gui.factory.m.tank", num(te.tankCapacity())));
         moduleRow(4, UpgradeType.EJECTOR, eject > 0, Lang.tr("sc.gui.factory.m.eject", eject > 0 ? yes : no));
         moduleRow(5, UpgradeType.PULLER, pull > 0, Lang.tr("sc.gui.factory.m.pull", pull > 0 ? yes : no));
+    }
+
+    /** How many times faster `over` overclockers make a machine. */
+    static String speed(int over) {
+        return String.format(java.util.Locale.ROOT, "%.1f", Math.pow(1 / 0.7, over));
     }
 
     private void moduleRow(int r, UpgradeType t, boolean on, String text) {
@@ -458,12 +453,7 @@ public class GuiFactorySC extends GuiContainer {
         fit(Lang.tr("sc.gui.factory.layer"), GRID_X + 62, SY + 8, 40, GuiHoloSC.LABEL);
         // the checklist
         int lx = 118, ly = SY + 6;
-        int items = 0, fluids = 0;
-        for (int i = 0; i < TileEntityFactorySC.CELLS; i++) {
-            int code = te.cell(i);
-            items += code == TileEntityFactorySC.C_ITEM_HATCH ? 1 : 0;
-            fluids += code == TileEntityFactorySC.C_FLUID_HATCH ? 1 : 0;
-        }
+        int items = te.count(TileEntityFactorySC.C_ITEM_HATCH), fluids = te.count(TileEntityFactorySC.C_FLUID_HATCH);
         int p = te.problems();
         ly = check(lx, ly, (p & TileEntityFactorySC.P_FRAME) == 0, true, Lang.tr("sc.gui.factory.ck.frame"));
         ly = check(lx, ly, (p & TileEntityFactorySC.P_INSIDE) == 0, true, Lang.tr("sc.gui.factory.ck.inside"));
