@@ -265,6 +265,9 @@ final class BookReferenceSC {
         if (com.sc.tileentity.TileEntityEnergyConverterSC.isModule(s)) {
             w.add(Lang.tr("sc.book.modules.w.converter"));
         }
+        if (com.sc.tileentity.TileEntityFactorySC.isModule(s)) {
+            w.add(Lang.tr("sc.book.modules.w.factory"));
+        }
         StringBuilder sb = new StringBuilder();
         for (String x : w) {
             sb.append(sb.length() > 0 ? ", " : "").append(x);

@@ -573,7 +573,7 @@ public final class BookContent {
         op.about(new ItemStack(ModBlocks.factory, 1, OreDictionary.WILDCARD_VALUE)).add(BookEl.head(Lang.tr("sc.manual.factory.head"), plant))
                 .add(BookEl.items(plantParts))
                 .addAll(paras("sc.manual.factory", new Object[]{}, new Object[]{},
-                        new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}));
+                        new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}, new Object[]{}));
         crafting(op, plant);
         crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CASING));
         crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.ITEM_HATCH));

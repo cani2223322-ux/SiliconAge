@@ -14,7 +14,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 
 /**
- * The Ore Processing Plant controller's screen, server side: its inputs (3 x 3), outputs (4 x 3), filter slots (3) and the player's
+ * The Ore Processing Plant controller's screen, server side: its inputs (3 x 3), outputs (4 x 3), filter (9) and module (4) slots and the player's
  * inventory; the tabs move the plant's slots off the window where a tab doesn't show them (client only - setTab). Everything else goes
  * by IntSyncSC (see the V_* indexes). Buttons (sendEnchantPacket - a byte): BTN_MODE, BTN_UNLOAD, BTN_SORT, BTN_HATCH + i x 3 + mode.
  */
@@ -23,9 +23,9 @@ public class ContainerFactorySC extends Container {
     public static final int W = 360, H = 262;
     public static final int SCREEN_X = 8, SCREEN_Y = 38, SCREEN_W = 304, SCREEN_H = 120;
     public static final int IN_X = 16, IN_Y = 56, OUT_X = SCREEN_X + SCREEN_W - 8 - 4 * 18, OUT_Y = 56;
-    public static final int FILTER_X = 132, FILTER_Y = 118;
+    public static final int FILTER_X = 132, FILTER_Y = 118, MODULE_X = 20, MODULE_Y = 58;
     public static final int INV_X = (W - 162) / 2 + 1, INV_Y = 178, HOTBAR_Y = 236;
-    public static final int TAB_CHAIN = 0, TAB_STORE = 1, TAB_HATCHES = 2, TAB_BUILD = 3, TABS = 4;
+    public static final int TAB_CHAIN = 0, TAB_STORE = 1, TAB_HATCHES = 2, TAB_MODULES = 3, TAB_BUILD = 4, TABS = 5;
 
     public static final int BTN_MODE = 0, BTN_UNLOAD = 1, BTN_SORT = 2, BTN_HATCH = 40;
 
@@ -33,7 +33,8 @@ public class ContainerFactorySC extends Container {
             V_IN_ID = 11, V_IN_MB = 12, V_OUT_ID = 13, V_OUT_MB = 14, V_PERF = 15, V_WORK = 16, V_DONE = 17, V_BY = 18, V_PARTS = 19,
             V_HATCHES = 20, V_STAGE = 21, STAGE_INTS = 5, V_HATCH0 = V_STAGE + TileEntityFactorySC.STAGES * STAGE_INTS, HATCH_INTS = 4,
             V_CELLS = V_HATCH0 + TileEntityFactorySC.HATCHES_SHOWN * HATCH_INTS, CELLS_PER_INT = 6,
-            CELL_INTS = (TileEntityFactorySC.CELLS + CELLS_PER_INT - 1) / CELLS_PER_INT, COUNT = V_CELLS + CELL_INTS;
+            CELL_INTS = (TileEntityFactorySC.CELLS + CELLS_PER_INT - 1) / CELLS_PER_INT, V_BUFFER = V_CELLS + CELL_INTS, V_SLOW = V_BUFFER + 1,
+            V_LEFT = V_BUFFER + 2, V_KINDS = V_BUFFER + 3, COUNT = V_KINDS + TileEntityFactorySC.BY_SHOWN * 2;
 
     private final TileEntityFactorySC te;
     private final IntSyncSC sync = new IntSyncSC(COUNT);
@@ -43,6 +44,10 @@ public class ContainerFactorySC extends Container {
 
     // ---- the client's copy
     public int euPerTick, perMinute, inWork, processed, byproducts, parts, hatchCount;
+    /** The slow stage (-1: none), seconds the ore lasts (-1: unknown). */
+    public int slowStage = -1, secondsLeft = -1;
+    /** The by-products most come out, `stackSize` - how many (null - none). */
+    public final ItemStack[] byKinds = new ItemStack[TileEntityFactorySC.BY_SHOWN];
     public final int[] stageCount = new int[TileEntityFactorySC.STAGES], stageBusy = new int[TileEntityFactorySC.STAGES],
             stageProgress = new int[TileEntityFactorySC.STAGES];
     public final ItemStack[] stageJob = new ItemStack[TileEntityFactorySC.STAGES];
@@ -61,6 +66,10 @@ public class ContainerFactorySC extends Container {
             int k = TileEntityFactorySC.FIRST_FILTER + i;
             addSlotToContainer(new SlotFilter(te, k, slotX(k), slotY(k)));
         }
+        for (int i = 0; i < TileEntityFactorySC.UPGRADE_SLOTS; i++) {
+            int k = TileEntityFactorySC.FIRST_UPGRADE + i;
+            addSlotToContainer(new SlotModule(te, k, slotX(k), slotY(k)));
+        }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlotToContainer(new Slot(playerInv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18));
@@ -72,13 +81,16 @@ public class ContainerFactorySC extends Container {
         setTab(TAB_CHAIN);
     }
 
-    /** Where the plant's slot i sits on the window (inputs 3 x 3, outputs 4 x 3, filters in a row). */
+    /** Where the plant's slot i sits on the window (inputs 3 x 3, outputs 4 x 3, filters in a row, modules 2 x 2). */
     public static int slotX(int i) {
         if (i < TileEntityFactorySC.IN_SLOTS) {
             return IN_X + (i % 3) * 18;
         }
         if (i < TileEntityFactorySC.FIRST_FILTER) {
             return OUT_X + ((i - TileEntityFactorySC.FIRST_OUT) % 4) * 18;
+        }
+        if (i >= TileEntityFactorySC.FIRST_UPGRADE) {
+            return MODULE_X + ((i - TileEntityFactorySC.FIRST_UPGRADE) % 2) * 18;
         }
         return FILTER_X + (i - TileEntityFactorySC.FIRST_FILTER) * 18;
     }
@@ -90,7 +102,7 @@ public class ContainerFactorySC extends Container {
         if (i < TileEntityFactorySC.FIRST_FILTER) {
             return OUT_Y + ((i - TileEntityFactorySC.FIRST_OUT) / 4) * 18;
         }
-        return FILTER_Y;
+        return i >= TileEntityFactorySC.FIRST_UPGRADE ? MODULE_Y + ((i - TileEntityFactorySC.FIRST_UPGRADE) / 2) * 18 : FILTER_Y;
     }
 
     public TileEntityFactorySC factory() {
@@ -106,7 +118,8 @@ public class ContainerFactorySC extends Container {
         tab = t;
         for (int i = 0; i < TileEntityFactorySC.SLOTS; i++) {
             Slot s = (Slot) inventorySlots.get(i);
-            boolean shown = i < TileEntityFactorySC.FIRST_FILTER ? t == TAB_CHAIN || t == TAB_STORE : t == TAB_STORE;
+            boolean shown = i < TileEntityFactorySC.FIRST_FILTER ? t == TAB_CHAIN || t == TAB_STORE
+                    : t == (i < TileEntityFactorySC.FIRST_UPGRADE ? TAB_STORE : TAB_MODULES);
             s.xDisplayPosition = shown ? slotX(i) : -5000;
             s.yDisplayPosition = shown ? slotY(i) : -5000;
         }
@@ -133,7 +146,7 @@ public class ContainerFactorySC extends Container {
         return true;
     }
 
-    /** Shift-click: from the player into the inputs; from the plant's slots into the player. */
+    /** Shift-click: from the player into the inputs (a module - into the module slots); from the plant's slots into the player. */
     @Override
     public ItemStack transferStackInSlot(EntityPlayer player, int index) {
         Slot slot = (Slot) inventorySlots.get(index);
@@ -146,7 +159,8 @@ public class ContainerFactorySC extends Container {
             if (!mergeItemStack(s, plant, end, true)) {
                 return null;
             }
-        } else if (!mergeItemStack(s, 0, TileEntityFactorySC.IN_SLOTS, false)) {
+        } else if (TileEntityFactorySC.isModule(s) ? !mergeItemStack(s, TileEntityFactorySC.FIRST_UPGRADE, plant, false)
+                : !mergeItemStack(s, 0, TileEntityFactorySC.IN_SLOTS, false)) {
             return null;
         }
         if (s.stackSize == 0) {
@@ -215,6 +229,14 @@ public class ContainerFactorySC extends Container {
             }
             v[V_CELLS + k] = packed;
         }
+        v[V_BUFFER] = te.workBuffer();
+        v[V_SLOW] = te.slowStage();
+        v[V_LEFT] = te.secondsLeft();
+        for (int i = 0; i < TileEntityFactorySC.BY_SHOWN; i++) {
+            ItemStack k = i < te.byKinds().size() ? te.byKinds().get(i) : null;
+            v[V_KINDS + i * 2] = k == null ? 0 : Item.getIdFromItem(k.getItem()) | k.getItemDamage() << 16;
+            v[V_KINDS + i * 2 + 1] = k == null ? 0 : k.stackSize;
+        }
         sync.send(this, crafters, v);
     }
 
@@ -262,6 +284,16 @@ public class ContainerFactorySC extends Container {
             hatches[i][2] = sync.value(b + 2);
             hatches[i][3] = sync.value(b + 3) & 1;
             hatches[i][4] = sync.value(b + 3) >> 1;
+        } else if (id == V_BUFFER) {
+            te.setWorkBufferClient(val);
+        } else if (id == V_SLOW) {
+            slowStage = val;
+        } else if (id == V_LEFT) {
+            secondsLeft = val;
+        } else if (id >= V_KINDS) {
+            int i = (id - V_KINDS) / 2, what = sync.value(V_KINDS + i * 2), n = sync.value(V_KINDS + i * 2 + 1);
+            Item item = Item.getItemById(what & 0xFFFF);
+            byKinds[i] = n <= 0 || item == null ? null : new ItemStack(item, n, what >>> 16);
         } else {
             int k = id - V_CELLS;
             for (int j = 0; j < CELLS_PER_INT; j++) {
@@ -284,6 +316,18 @@ public class ContainerFactorySC extends Container {
         @Override
         public boolean isItemValid(ItemStack s) {
             return false;
+        }
+    }
+
+    /** A module slot: only what the plant uses. */
+    private static class SlotModule extends Slot {
+        SlotModule(IInventory inv, int i, int x, int y) {
+            super(inv, i, x, y);
+        }
+
+        @Override
+        public boolean isItemValid(ItemStack s) {
+            return TileEntityFactorySC.isModule(s);
         }
     }
 

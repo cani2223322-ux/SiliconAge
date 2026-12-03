@@ -70,6 +70,12 @@ public final class GuiShotSC {
             c.setInventorySlotContents(1, new ItemStack(Blocks.gold_ore, 32));
             c.setInventorySlotContents(2, new ItemStack(Blocks.cobblestone, 5));
             c.setInventorySlotContents(TileEntityFactorySC.FIRST_FILTER, new ItemStack(Blocks.diamond_ore));
+            c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(com.sc.init.ModItems.upgrade, 2,
+                    com.sc.machine.UpgradeType.OVERCLOCKER.ordinal()));
+            c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE + 1, new ItemStack(com.sc.init.ModItems.upgrade, 1,
+                    com.sc.machine.UpgradeType.TRANSFORMER.ordinal()));
+            c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE + 2, new ItemStack(com.sc.init.ModItems.upgrade, 2,
+                    com.sc.machine.UpgradeType.ENERGY_STORAGE.ordinal()));
             c.fillInput(new FluidStack(FluidRegistry.WATER, 12000), true);
         } else if (server == 900) {
             open(p);
@@ -137,7 +143,7 @@ public final class GuiShotSC {
         }
         if (!(mc.currentScreen instanceof GuiFactorySC)) {
             if (server > 1200) {
-                shot = server == 1215 ? "6-highlight" : shot;
+                shot = server == 1215 ? "7-highlight" : shot;
             }
             if (server > 1260) {
                 mc.shutdown();
@@ -146,21 +152,21 @@ public final class GuiShotSC {
         }
         GuiFactorySC g = (GuiFactorySC) mc.currentScreen;
         int left = (g.width - ContainerFactorySC.W) / 2, top = (g.height - ContainerFactorySC.H) / 2;
-        String[] names = {"1-chain", "2-store", "3-hatches", "4-build"};
+        String[] names = {"1-chain", "2-store", "3-hatches", "4-modules", "5-build"};
         if (!broken) {
             int t = client / 20, k = client % 20;
-            if (t < 4 && k == 2) {
-                click(g, left + 18 + t * 76, top + 26);
-            } else if (t < 4 && k == 15) {
+            if (t < 5 && k == 2) {
+                click(g, left + 18 + t * 61, top + 26);
+            } else if (t < 5 && k == 15) {
                 shot = names[t];
-            } else if (client == 90) {
+            } else if (client == 110) {
                 mc.thePlayer.closeScreen();
                 client = 1000;
             }
         } else if (client == 1010) {
-            click(g, left + 18 + 3 * 76, top + 26);
+            click(g, left + 18 + 4 * 61, top + 26);
         } else if (client == 1030) {
-            shot = "5-broken";
+            shot = "6-broken";
         } else if (client == 1050) {
             click(g, left + 200, top + ContainerFactorySC.SCREEN_Y + ContainerFactorySC.SCREEN_H - 10);      // «Подсветить в мире»
         }

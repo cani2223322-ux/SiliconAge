@@ -12,6 +12,7 @@ import com.sc.energy.TileEntityEnergyBase;
 import com.sc.machine.MachineRecipe;
 import com.sc.machine.MachineType;
 import com.sc.machine.RecipeRegistry;
+import com.sc.machine.UpgradeType;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -31,6 +32,8 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.fluids.FluidTankInfo;
+import net.minecraftforge.fluids.IFluidHandler;
 import net.minecraftforge.oredict.OreDictionary;
 
 /**
@@ -45,15 +48,21 @@ import net.minecraftforge.oredict.OreDictionary;
  * crushing gives BONUS more. What can't be processed, and what a filter slot names, goes to the outputs as it is. Several machines of a
  * kind work in parallel (an Induction Furnace - two pieces). The energy: the controller's buffer, filled from every part (any block of
  * the box takes a cable). NBT "scFactory".
+ * <p>
+ * Modules (UPGRADE_SLOTS, isModule): Overclocker - every machine inside (with its own ones, MAX_EFFECTIVE in all), Transformer / Universal
+ * Transformer - the voltage every block of the box takes, Energy Storage, Tank Extension, Ejector / Puller - the inventories and tanks
+ * touching the hatches.
  */
 public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedInventory {
 
     public static final String NBT = "scFactory";
-    public static final int IN_SLOTS = 9, OUT_SLOTS = 12, FILTER_SLOTS = 3, FIRST_OUT = IN_SLOTS, FIRST_FILTER = IN_SLOTS + OUT_SLOTS,
-            SLOTS = FIRST_FILTER + FILTER_SLOTS;
+    public static final int IN_SLOTS = 9, OUT_SLOTS = 12, FILTER_SLOTS = 9, UPGRADE_SLOTS = 4, FIRST_OUT = IN_SLOTS,
+            FIRST_FILTER = IN_SLOTS + OUT_SLOTS, FIRST_UPGRADE = FIRST_FILTER + FILTER_SLOTS, SLOTS = FIRST_UPGRADE + UPGRADE_SLOTS;
     public static final int BUFFER = 40000, TANK = 16000;
     /** Items in the chain at most (between the stages and in the machines) - the inputs wait beyond that. */
     public static final int WORK_LIMIT = 64;
+    /** Items taken from the inputs a tick; both grow with the fastest machine's overclockers (chainBoost). */
+    private static final int INTAKE = 4;
     /** The crushing's extra yield. */
     public static final float BONUS = 0.10F;
     /** The box: lateral (a) x height (b) x depth (c); the controller at (lat, 1, 0). */
@@ -70,6 +79,13 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** The hatches the screen lists at most. */
     public static final int HATCHES_SHOWN = 12;
 
+    /** By-product kinds kept (the rest only in the total) and shown. */
+    private static final int BY_KINDS = 32;
+    public static final int BY_SHOWN = 6;
+    /** A stage with all its machines busy and this many pieces waiting is the slow one. */
+    private static final int SLOW_QUEUE = 8;
+
+    private static final int PULL_INTERVAL = 4, PULL_ITEMS = 16, FLUID_MOVE = 1000, EJECT_INTERVAL = 10;
     private static final int SCAN_SAFETY = 600, SCAN_MIN_GAP = 4, SCAN_WAIT = 20;
     private static final Random RAND = new Random();
     private static final int[] NO_SLOTS = new int[0];
@@ -112,6 +128,10 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     private int euThisSecond, euPerTickShown, oresThisSecond, inputCursor, routeKey = 1;
     private final int[] oresPerSecond = new int[60];
     private int oreHead;
+    /** Once a second: the fastest machine's overclockers, two working ticks of every machine, the slow stage (-1), seconds of ore left (-1). */
+    private int chainBoost, workBuffer, slowStage = -1, secondsLeft = -1, secondsRunning;
+    /** What by-products came out: one of each kind, `stackSize` - how many. */
+    private final List<ItemStack> byKinds = new ArrayList<ItemStack>();
 
     private transient boolean dirty = true, waiting, registered;
     private transient long lastScan = Long.MIN_VALUE / 2;
@@ -140,7 +160,145 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     @Override
     public int getMaxEnergyStored() {
-        return BUFFER;
+        return Math.max(BUFFER + upgradeCount(UpgradeType.ENERGY_STORAGE) * UpgradeType.STORAGE_PER_UPGRADE, workBuffer);
+    }
+
+    // ------------------------------------------------------------------ the modules
+
+    public static boolean isModule(ItemStack s) {
+        if (s == null || !(s.getItem() instanceof com.sc.item.ItemUpgradeSC)) {
+            return false;
+        }
+        switch (com.sc.item.ItemUpgradeSC.typeOf(s)) {
+            case OVERCLOCKER:
+            case TRANSFORMER:
+            case UNIVERSAL_TRANSFORMER:
+            case ENERGY_STORAGE:
+            case EJECTOR:
+            case PULLER:
+            case TANK_EXTENSION:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    public int upgradeCount(UpgradeType type) {
+        int n = 0;
+        for (int i = FIRST_UPGRADE; i < SLOTS; i++) {
+            if (slots[i] != null && isModule(slots[i]) && com.sc.item.ItemUpgradeSC.typeOf(slots[i]) == type) {
+                n += slots[i].stackSize;
+            }
+        }
+        return Math.min(n, UpgradeType.MAX_EFFECTIVE);
+    }
+
+    @Override
+    public boolean acceptsAnyVoltage() {
+        return upgradeCount(UpgradeType.UNIVERSAL_TRANSFORMER) > 0;
+    }
+
+    @Override
+    public Tier inputTier() {
+        return acceptsAnyVoltage() ? Tier.max()
+                : Tier.values()[Math.min(Tier.max().ordinal(), getTier().ordinal() + upgradeCount(UpgradeType.TRANSFORMER))];
+    }
+
+    public int tankCapacity() {
+        return TANK + Math.min(UpgradeType.MAX_TANK_UPGRADES, upgradeCount(UpgradeType.TANK_EXTENSION)) * UpgradeType.TANK_PER_UPGRADE;
+    }
+
+    /** The tanks follow the modules; what is over a smaller tank's size stays in it until used. */
+    private void fitTanks() {
+        int cap = tankCapacity();
+        inTank.setCapacity(Math.max(cap, inTank.getFluidAmount()));
+        outTank.setCapacity(Math.max(cap, outTank.getFluidAmount()));
+    }
+
+    /** The overclockers of the machines' speed, what a full load needs in the buffer, the slow stage, how long the ore lasts. */
+    private void measure() {
+        int extra = upgradeCount(UpgradeType.OVERCLOCKER), boost = 0;
+        long eu = 0;
+        int[] total = new int[STAGES], busy = new int[STAGES], wait = new int[STAGES];
+        for (Station s : stations) {
+            TileEntity te = worldObj.getTileEntity(s.x, s.y, s.z);
+            if (te instanceof TileEntityMachineSC) {
+                boost = Math.max(boost, ((TileEntityMachineSC) te).overclockers(extra));
+                eu += ((TileEntityMachineSC) te).effectiveEuPerTick(extra);
+            }
+            total[s.stage]++;
+            busy[s.stage] += s.job != null ? 1 : 0;
+        }
+        chainBoost = boost;
+        workBuffer = (int) Math.min(Integer.MAX_VALUE / 4, eu * 2);
+        int ores = 0;
+        for (Work w : work) {
+            int n = next(w);
+            if (n >= 0 && n < STAGES) {
+                wait[n] += w.stack.stackSize;
+            }
+            ores += n == ST_CRUSH ? w.stack.stackSize : 0;
+        }
+        slowStage = -1;
+        for (int s = 0; s < STAGES; s++) {
+            if (total[s] > 0 && busy[s] == total[s] && wait[s] >= SLOW_QUEUE && (slowStage < 0 || wait[s] > wait[slowStage])) {
+                slowStage = s;
+            }
+        }
+        for (int i = 0; i < IN_SLOTS; i++) {
+            if (slots[i] != null && !filtered(slots[i]) && route(slots[i], -1) == ST_CRUSH) {
+                ores += slots[i].stackSize;
+            }
+        }
+        int done = oresPerMinute();
+        secondsRunning = done == 0 ? 0 : Math.min(oresPerSecond.length, secondsRunning + 1);
+        secondsLeft = ores == 0 || done == 0 || status != S_WORKING ? -1
+                : (int) Math.min(Integer.MAX_VALUE / 4, (long) ores * secondsRunning / done);
+    }
+
+    /** The stage the others wait for (-1: none): another machine there speeds the plant up. */
+    public int slowStage() {
+        return slowStage;
+    }
+
+    /** How long the ore lasts at this pace (-1: unknown). */
+    public int secondsLeft() {
+        return secondsLeft;
+    }
+
+    public int workBuffer() {
+        return workBuffer;
+    }
+
+    public void setWorkBufferClient(int eu) {
+        workBuffer = eu;
+    }
+
+    /** By-products come out so far, the most first; `stackSize` - how many. */
+    public List<ItemStack> byKinds() {
+        return byKinds;
+    }
+
+    private void countByproduct(ItemStack b) {
+        byproducts += b.stackSize;
+        int at = -1;
+        for (int i = 0; i < byKinds.size() && at < 0; i++) {
+            at = byKinds.get(i).isItemEqual(b) ? i : -1;
+        }
+        if (at < 0) {
+            if (byKinds.size() >= BY_KINDS) {
+                return;
+            }
+            at = byKinds.size();
+            byKinds.add(b.copy());
+        } else {
+            ItemStack k = byKinds.get(at);
+            k.stackSize = (int) Math.min(Integer.MAX_VALUE / 2, (long) k.stackSize + b.stackSize);
+        }
+        while (at > 0 && byKinds.get(at).stackSize > byKinds.get(at - 1).stackSize) {
+            Collections.swap(byKinds, at, at - 1);
+            at--;
+        }
     }
 
     // ------------------------------------------------------------------ getters (the screen, the hatches, the tests)
@@ -307,12 +465,18 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return (b * SZ + c) * SX + a;
     }
 
-    /** (x, y, z) is a block of this controller's box (its walls). */
-    public boolean inBox(int x, int y, int z) {
+    /** The world's block as the box's (a, b, c) - the reverse of world(). */
+    public int[] local(int x, int y, int z) {
         ForgeDirection in = ForgeDirection.getOrientation(facing).getOpposite();
         ForgeDirection r = in.getRotation(ForgeDirection.UP);
         int dx = x - xCoord, dz = z - zCoord;
-        int a = lat + dx * r.offsetX + dz * r.offsetZ, b = y - yCoord + 1, c = dx * in.offsetX + dz * in.offsetZ;
+        return new int[]{lat + dx * r.offsetX + dz * r.offsetZ, y - yCoord + 1, dx * in.offsetX + dz * in.offsetZ};
+    }
+
+    /** (x, y, z) is a block of this controller's box (its walls). */
+    public boolean inBox(int x, int y, int z) {
+        int[] l = local(x, y, z);
+        int a = l[0], b = l[1], c = l[2];
         return a >= 0 && a < SX && b >= 0 && b < SY && c >= 0 && c < SZ && shell(a, b, c);
     }
 
@@ -352,6 +516,13 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         }
         boolean noEnergy = false, outFull = false, worked = false;
         if (formed) {
+            if (t % EJECT_INTERVAL == 0 && upgradeCount(UpgradeType.EJECTOR) > 0) {
+                unloadToHatches();
+                pushFluids();
+            }
+            if (t % PULL_INTERVAL == 0 && upgradeCount(UpgradeType.PULLER) > 0) {
+                pullFromHatches();
+            }
             pullEnergy();
             pullInput();
             outFull = flushFinal();
@@ -380,6 +551,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             oreHead = (oreHead + 1) % oresPerSecond.length;
             oresPerSecond[oreHead] = oresThisSecond;
             oresThisSecond = 0;
+            fitTanks();
+            measure();
         }
         int newLook = !formed ? LOOK_OFF : status == S_NO_ENERGY || status == S_OUT_FULL ? LOOK_WARN : LOOK_ON;
         if (newLook != look && t % 10 == 0) {
@@ -401,16 +574,16 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         }
     }
 
-    /** Up to 4 items a tick from the inputs into the chain (filtered ones - straight to the outputs). */
+    /** Items from the inputs into the chain (filtered ones - straight to the outputs). */
     private void pullInput() {
-        int taken = 0, room = WORK_LIMIT - inWork();
-        for (int k = 0; k < IN_SLOTS && taken < 4 && taken < room; k++) {
+        int taken = 0, room = WORK_LIMIT + 8 * chainBoost - inWork(), most = INTAKE + 2 * chainBoost;
+        for (int k = 0; k < IN_SLOTS && taken < most && taken < room; k++) {
             int i = (inputCursor + k) % IN_SLOTS;
             ItemStack s = slots[i];
             if (s == null) {
                 continue;
             }
-            int n = Math.min(4 - taken, s.stackSize);
+            int n = Math.min(most - taken, s.stackSize);
             ItemStack part = s.splitStack(n);
             if (s.stackSize <= 0) {
                 slots[i] = null;
@@ -425,7 +598,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     }
 
     private boolean filtered(ItemStack s) {
-        for (int i = FIRST_FILTER; i < SLOTS; i++) {
+        for (int i = FIRST_FILTER; i < FIRST_UPGRADE; i++) {
             ItemStack f = slots[i];
             if (f != null && f.getItem() == s.getItem() && (f.getItemDamage() == s.getItemDamage()
                     || f.getItemDamage() == OreDictionary.WILDCARD_VALUE)) {
@@ -517,10 +690,10 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         TileEntity te = worldObj.getTileEntity(st.x, st.y, st.z);
         TileEntityMachineSC m = te instanceof TileEntityMachineSC ? (TileEntityMachineSC) te : null;
         int need;
-        int ticks;
+        int ticks, extra = upgradeCount(UpgradeType.OVERCLOCKER);
         if (st.stage == ST_SMELT) {
             need = 1;
-            ticks = m != null ? m.smeltTicks() : TileEntityMachineSC.configTicks(TileEntityMachineSC.SMELT_TICKS);
+            ticks = m != null ? m.smeltTicks(extra) : TileEntityMachineSC.configTicks(TileEntityMachineSC.SMELT_TICKS);
         } else {
             MachineRecipe r = recipe(st.stage, w.stack);
             if (r == null) {
@@ -537,12 +710,12 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                 }
                 inTank.drain(r.fluidInputA.amount, true);
             }
-            ticks = m != null ? m.effectiveTicks(r) : TileEntityMachineSC.configTicks(r.ticks);
+            ticks = m != null ? m.effectiveTicks(r, extra) : TileEntityMachineSC.configTicks(r.ticks);
         }
         st.job = w.stack.splitStack(need);
         st.progress = 0;
         st.total = Math.max(1, ticks);
-        st.eu = Math.max(1, m != null ? m.effectiveEuPerTick() : TileEntityMachineSC.configEuPerTick(st.type));
+        st.eu = Math.max(1, m != null ? m.effectiveEuPerTick(extra) : TileEntityMachineSC.configEuPerTick(st.type));
         markDirty();
         return true;
     }
@@ -580,7 +753,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         for (int i = 0; i < r.byproducts.length; i++) {
             if (RAND.nextFloat() < r.byproductChances[i]) {
                 ItemStack b = r.byproducts[i].copy();
-                byproducts += b.stackSize;
+                countByproduct(b);
                 addWork(b, st.stage);
             }
         }
@@ -884,7 +1057,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     // ------------------------------------------------------------------ the screen's buttons
 
-    /** «Выгрузить всё в люки»: the outputs pushed into the inventories next to the item hatches (not in «Только вход»). @return items moved */
+    /** «Выгрузить в сундуки» and the Ejector module: the outputs pushed into the inventories next to the item hatches (not in «Только вход»). @return items moved */
     public int unloadToHatches() {
         int moved = 0;
         for (int[] h : hatches) {
@@ -896,9 +1069,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                 continue;
             }
             for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
-                TileEntity te = worldObj.getTileEntity(h[0] + d.offsetX, h[1] + d.offsetY, h[2] + d.offsetZ);
-                if (!(te instanceof IInventory) || te instanceof TileEntityFactoryPartSC || te instanceof TileEntityFactorySC
-                        || te instanceof TileEntityMachineSC) {
+                TileEntity te = outside(h, d);
+                if (!(te instanceof IInventory) || te instanceof TileEntityMachineSC) {
                     continue;
                 }
                 for (int i = FIRST_OUT; i < FIRST_FILTER; i++) {
@@ -918,6 +1090,106 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             markDirty();
         }
         return moved;
+    }
+
+    /** A neighbour of hatch `h` (no part of a plant), null - none / not loaded. */
+    private TileEntity outside(int[] h, ForgeDirection d) {
+        int x = h[0] + d.offsetX, y = h[1] + d.offsetY, z = h[2] + d.offsetZ;
+        TileEntity te = worldObj.blockExists(x, y, z) ? worldObj.getTileEntity(x, y, z) : null;
+        return te instanceof TileEntityFactoryPartSC || te instanceof TileEntityFactorySC || inside(x, y, z) ? null : te;
+    }
+
+    /** One of the 3 x 1 x 3 machine places. */
+    private boolean inside(int x, int y, int z) {
+        for (Station s : stations) {
+            if (s.x == x && s.y == y && s.z == z) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The Puller module: what the plant processes out of the inventories touching the item hatches, water into the fluid hatches. */
+    private void pullFromHatches() {
+        int budget = PULL_ITEMS + PULL_ITEMS * chainBoost / 2;
+        for (int[] h : hatches) {
+            TileEntity hte = worldObj.getTileEntity(h[0], h[1], h[2]);
+            if (!(hte instanceof TileEntityFactoryHatchSC) || ((TileEntityFactoryHatchSC) hte).mode() == TileEntityFactoryHatchSC.MODE_OUT) {
+                continue;
+            }
+            for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+                TileEntity te = outside(h, d);
+                if (h[3] != 0) {
+                    if (te instanceof IFluidHandler) {
+                        pullFluid((IFluidHandler) te, d);
+                    }
+                    continue;
+                }
+                if (!(te instanceof IInventory) || te instanceof TileEntityMachineSC) {
+                    continue;
+                }
+                IInventory from = (IInventory) te;
+                for (int slot : com.sc.util.InvUtilSC.slots(from, d)) {
+                    if (budget <= 0) {
+                        return;
+                    }
+                    ItemStack s = from.getStackInSlot(slot);
+                    if (s != null && s.stackSize > 0 && com.sc.util.InvUtilSC.canTake(from, slot, s, d) && !filtered(s)
+                            && route(s, -1) != STAGES) {
+                        budget -= com.sc.util.InvUtilSC.move(from, slot, d, (IInventory) hte, d, Math.min(budget, s.stackSize), worldObj,
+                                h[0] + 0.5 + d.offsetX, h[1] + 1.2 + d.offsetY, h[2] + 0.5 + d.offsetZ);
+                    }
+                }
+            }
+        }
+    }
+
+    private void pullFluid(IFluidHandler from, ForgeDirection d) {
+        FluidTankInfo[] infos = from.getTankInfo(d.getOpposite());
+        for (int i = 0; infos != null && i < infos.length; i++) {
+            FluidStack there = infos[i] == null ? null : infos[i].fluid;
+            if (there == null || there.amount <= 0 || !acceptsFluid(there.getFluid())) {
+                continue;
+            }
+            FluidStack can = from.drain(d.getOpposite(), new FluidStack(there.getFluid(), FLUID_MOVE), false);
+            int room = can == null ? 0 : fillInput(can, false);
+            FluidStack got = room <= 0 ? null : from.drain(d.getOpposite(), new FluidStack(there.getFluid(), room), true);
+            if (got != null && got.amount > 0) {
+                int put = fillInput(got, true);
+                if (put < got.amount) {                        // a foreign tank gave more than asked
+                    from.fill(d.getOpposite(), new FluidStack(got.getFluid(), got.amount - put), true);
+                }
+            }
+        }
+    }
+
+    /** The Ejector module: the output tank into the tanks and pipes touching the fluid hatches. */
+    private void pushFluids() {
+        for (int[] h : hatches) {
+            FluidStack held = outTank.getFluid();
+            if (held == null || held.amount <= 0) {
+                return;
+            }
+            TileEntity hte = worldObj.getTileEntity(h[0], h[1], h[2]);
+            if (h[3] == 0 || !(hte instanceof TileEntityFactoryHatchSC)
+                    || ((TileEntityFactoryHatchSC) hte).mode() == TileEntityFactoryHatchSC.MODE_IN) {
+                continue;
+            }
+            for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+                TileEntity te = outside(h, d);
+                held = outTank.getFluid();
+                if (held == null || !(te instanceof IFluidHandler) || !((IFluidHandler) te).canFill(d.getOpposite(), held.getFluid())) {
+                    continue;
+                }
+                FluidStack offer = held.copy();
+                offer.amount = Math.min(FLUID_MOVE, held.amount);
+                int most = offer.amount, took = Math.min(most, ((IFluidHandler) te).fill(d.getOpposite(), offer, true));
+                if (took > 0) {
+                    outTank.drain(took, true);
+                    markDirty();
+                }
+            }
+        }
     }
 
     /** «Сортировать»: the outputs merged and in order (by item, then damage). */
@@ -1055,9 +1327,12 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     public void closeInventory() {
     }
 
-    /** Inputs: anything (what can't be processed passes through); outputs: nothing put in; filters: anything. */
+    /** Inputs: anything (what can't be processed passes through); outputs: nothing put in; filters: anything; the modules' own slots. */
     @Override
     public boolean isItemValidForSlot(int i, ItemStack s) {
+        if (i >= FIRST_UPGRADE) {
+            return isModule(s);
+        }
         return i < IN_SLOTS || i >= FIRST_FILTER;
     }
 
@@ -1101,6 +1376,16 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         lat = t.hasKey("lat") ? Math.max(1, Math.min(3, t.getInteger("lat"))) : 2;
         processed = t.getLong("done");
         byproducts = t.getLong("by");
+        byKinds.clear();
+        NBTTagList bl = t.getTagList("byKinds", 10);
+        for (int k = 0; k < bl.tagCount(); k++) {
+            ItemStack s = ItemStack.loadItemStackFromNBT(bl.getCompoundTagAt(k));
+            if (s != null) {
+                s.stackSize = bl.getCompoundTagAt(k).getInteger("n");
+                byKinds.add(s);
+            }
+        }
+        fitTanks();
         work.clear();
         NBTTagList wl = t.getTagList("work", 10);
         for (int k = 0; k < wl.tagCount(); k++) {
@@ -1157,6 +1442,14 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         t.setInteger("lat", lat);
         t.setLong("done", processed);
         t.setLong("by", byproducts);
+        NBTTagList bl = new NBTTagList();
+        for (ItemStack s : byKinds) {
+            NBTTagCompound c = new NBTTagCompound();
+            s.writeToNBT(c);
+            c.setInteger("n", s.stackSize);
+            bl.appendTag(c);
+        }
+        t.setTag("byKinds", bl);
         NBTTagList wl = new NBTTagList();
         for (Work w : work) {
             NBTTagCompound c = new NBTTagCompound();

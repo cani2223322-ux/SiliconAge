@@ -3,8 +3,11 @@ package com.sc.debug;
 import com.sc.block.BlockFactorySC;
 import com.sc.block.BlockMachineSC;
 import com.sc.init.ModBlocks;
+import com.sc.init.ModItems;
 import com.sc.machine.MachineType;
+import com.sc.machine.UpgradeType;
 import com.sc.tileentity.TileEntityFactoryHatchSC;
+import com.sc.tileentity.TileEntityFactoryPartSC;
 import com.sc.tileentity.TileEntityFactorySC;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -25,11 +28,13 @@ import net.minecraftforge.fluids.FluidStack;
  * crusher, a washer, a centrifuge and an electric furnace inside, an item hatch with a chest beside it, a fluid hatch. The box forms
  * (a casing taken away - not formed, the wrong block found; put back - formed); iron ore through the hatch and water through the
  * fluid hatch come out as iron ingots (more than two an ore - the washing / centrifuge bonuses and the plant's), the water is spent;
- * a cobblestone passes through; «Выгрузить всё в люки» fills the chest.
+ * a cobblestone passes through; «Выгрузить в сундуки» fills the chest. Then the modules: HV into a casing with a Transformer (accepted,
+ * nothing blows up; without one it isn't offered), the Puller takes iron ore (not the cobblestone) out of the chest, the Ejector gives the
+ * ingots back, overclockers shorten the jobs, the Tank Extension and the Energy Storage add room.
  */
 public class WorldTestFactorySC {
 
-    private static final int X = 6800, Y = 150, Z = 0, ORES = 2;
+    private static final int X = 6800, Y = 150, Z = 0, ORES = 2, MORE = 8;
     private int ticks;
     private TileEntityFactorySC c;
 
@@ -52,11 +57,14 @@ public class WorldTestFactorySC {
         if (ticks == 60) {
             feed(w);
         }
-        if (c != null && ticks > 60 && ticks < 3000) {
+        if (c != null && ticks > 60 && ticks < 5300) {
             c.setEnergyStoredClient(c.getMaxEnergyStored());
         }
         if (ticks == 2900) {
             check(w);
+        }
+        if (c != null && ticks == 5200) {
+            checkModules(w);
         }
     }
 
@@ -159,6 +167,54 @@ public class WorldTestFactorySC {
         }
         boolean ok2 = moved > 0 && inChest == moved;
         System.out.println("[SC-WORLDTEST] " + (ok2 ? "PASS" : "FAIL") + " factory unload: moved " + moved + ", in the chest " + inChest);
+        for (int i = 0; i < chest.getSizeInventory(); i++) {
+            chest.setInventorySlotContents(i, null);
+        }
+        modules(w, chest);
+    }
+
+    private static ItemStack module(UpgradeType t, int n) {
+        return new ItemStack(ModItems.upgrade, n, t.ordinal());
+    }
+
+    private void modules(World w, IInventory chest) {
+        TileEntityFactoryPartSC part = (TileEntityFactoryPartSC) w.getTileEntity(X, Y, Z);
+        int before = part.receiveEnergy(ForgeDirection.DOWN, 512, 512, true), buffer = c.getMaxEnergyStored();
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, module(UpgradeType.TRANSFORMER, 1));
+        int after = part.receiveEnergy(ForgeDirection.DOWN, 512, 512, false);
+        boolean stands = w.getTileEntity(X, Y, Z) == part;
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, module(UpgradeType.ENERGY_STORAGE, 2));
+        int more = c.getMaxEnergyStored() - buffer;
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, module(UpgradeType.TANK_EXTENSION, 1));
+        int tank = c.tankCapacity();
+        boolean refuses = !c.isItemValidForSlot(TileEntityFactorySC.FIRST_UPGRADE, module(UpgradeType.OVERDRIVE, 1))
+                && !c.isItemValidForSlot(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(Blocks.iron_ore));
+        boolean ok = before == 0 && after == 512 && stands && more == 20000 && tank == 24000 && refuses;
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " factory modules: HV taken without / with a Transformer " + before
+                + " / " + after + ", the block stands " + stands + ", +" + more + " EU, tank " + tank + ", others refused " + refuses);
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, module(UpgradeType.OVERCLOCKER, 4));
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE + 1, module(UpgradeType.PULLER, 1));
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE + 2, module(UpgradeType.EJECTOR, 1));
+        chest.setInventorySlotContents(0, new ItemStack(Blocks.iron_ore, MORE));
+        chest.setInventorySlotContents(1, new ItemStack(Blocks.cobblestone, 5));
+    }
+
+    /** With four overclockers (time x0.24) the chest's ore is through by now - at the machines' own pace it isn't. */
+    private void checkModules(World w) {
+        IInventory chest = (IInventory) w.getTileEntity(X - 1, Y + 1, Z + 2);
+        int ingots = 0, ore = 0, cobble = 0;
+        for (int i = 0; i < chest.getSizeInventory(); i++) {
+            ItemStack s = chest.getStackInSlot(i);
+            if (s != null) {
+                ingots += s.getItem() == Items.iron_ingot ? s.stackSize : 0;
+                ore += s.getItem() == net.minecraft.item.Item.getItemFromBlock(Blocks.iron_ore) ? s.stackSize : 0;
+                cobble += s.getItem() == net.minecraft.item.Item.getItemFromBlock(Blocks.cobblestone) ? s.stackSize : 0;
+            }
+        }
+        boolean ok = ingots >= MORE * 2 && ore == 0 && cobble == 5 && c.processed() == ORES + MORE && c.inWork() == 0;
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " factory puller and ejector: " + MORE + " ores in the chest -> "
+                + ingots + " ingots, ore left " + ore + ", cobble left alone " + cobble + ", processed " + c.processed() + ", kinds of by-products "
+                + c.byKinds().size() + " of " + c.byproducts() + (ok ? "" : " - " + c.debugState()));
         for (int x = X - 3; x <= X + 7; x++) {
             for (int z = Z - 3; z <= Z + 7; z++) {
                 for (int y = Y - 1; y <= Y + 4; y++) {

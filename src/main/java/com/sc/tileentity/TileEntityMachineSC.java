@@ -152,18 +152,35 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
 
     /** Recipe time with overclockers: x0.7 each, at least one tick. */
     public int effectiveTicks(MachineRecipe recipe) {
-        return Math.max(1, (int) Math.round(recipe.ticks * Math.pow(0.7, upgradeCount(UpgradeType.OVERCLOCKER))
+        return effectiveTicks(recipe, 0);
+    }
+
+    /** Its own overclockers and `extra` ones of the plant it works for (TileEntityFactorySC), MAX_EFFECTIVE in all. */
+    public int overclockers(int extra) {
+        return Math.min(UpgradeType.MAX_EFFECTIVE, upgradeCount(UpgradeType.OVERCLOCKER) + extra);
+    }
+
+    public int effectiveTicks(MachineRecipe recipe, int extra) {
+        return Math.max(1, (int) Math.round(recipe.ticks * Math.pow(0.7, overclockers(extra))
                 / com.sc.util.ConfigSC.machineSpeed));
     }
 
     /** Energy per working tick: x1.6 per overclocker, x1.25 per quality control (rounded up - what the buffer must hold). */
     public int effectiveEuPerTick() {
-        return (int) Math.ceil(exactEuPerTick());
+        return effectiveEuPerTick(0);
+    }
+
+    public int effectiveEuPerTick(int extra) {
+        return (int) Math.ceil(exactEuPerTick(extra));
     }
 
     /** effectiveEuPerTick() before rounding: what a working tick drains on average (drawEu). */
     private double exactEuPerTick() {
-        double eu = machineType.euPerTick * Math.pow(1.6, upgradeCount(UpgradeType.OVERCLOCKER))
+        return exactEuPerTick(0);
+    }
+
+    private double exactEuPerTick(int extra) {
+        double eu = machineType.euPerTick * Math.pow(1.6, overclockers(extra))
                 * Math.pow(1.25, upgradeCount(UpgradeType.QUALITY)) * com.sc.util.ConfigSC.machineEnergy
                 * com.sc.util.ConfigSC.machineSpeed;                     // faster, not cheaper: EU an operation stays
         return Math.min(Integer.MAX_VALUE / 4, eu);
@@ -660,7 +677,11 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
 
     /** Ticks a piece takes now: overclockers, the config's machine speed, the induction heat. */
     public int smeltTicks() {
-        return Math.max(1, (int) Math.round(SMELT_TICKS * Math.pow(0.7, upgradeCount(UpgradeType.OVERCLOCKER))
+        return smeltTicks(0);
+    }
+
+    public int smeltTicks(int extra) {
+        return Math.max(1, (int) Math.round(SMELT_TICKS * Math.pow(0.7, overclockers(extra))
                 / com.sc.util.ConfigSC.machineSpeed / smeltSpeed()));
     }
 

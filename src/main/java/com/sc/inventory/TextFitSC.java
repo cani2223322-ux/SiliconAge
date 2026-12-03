@@ -136,6 +136,25 @@ public final class TextFitSC {
         }
     }
 
+    /** One of several to choose from: the chosen one (disabled - nothing to click) is lit, not greyed out. */
+    public static class Choice extends Button {
+
+        public Choice(int id, int x, int y, int w, int h, String text) {
+            super(id, x, y, w, h, text);
+        }
+
+        @Override
+        public void drawButton(Minecraft mc, int mx, int my) {
+            if (!visible || enabled) {
+                super.drawButton(mc, mx, my);
+                return;
+            }
+            drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0xFF6EE6FF);
+            drawRect(xPosition + 1, yPosition + 1, xPosition + width - 1, yPosition + height - 1, 0xFF14506E);
+            drawCentered(mc.fontRenderer, displayString, xPosition + 3, yPosition + (height - 8) / 2, width - 6, 0xFFFFFF, true, 0, 0);
+        }
+    }
+
     /**
      * A tab: an item icon and, when there's room, its short name (smaller if need be); the full
      * name is its tooltip whenever it isn't all written out.

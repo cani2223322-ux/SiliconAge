@@ -30,9 +30,23 @@ public class TileEntityFactoryPartSC extends TileEntityEnergyBase {
         return false;
     }
 
+    /** Four packets of what the plant's input takes (a Transformer module lifts it). */
     @Override
     public int getMaxEnergyStored() {
-        return BUFFER;
+        return Math.max(BUFFER, 4 * inputTier().getVoltage());
+    }
+
+    /** The plant's modules count for every block of it - also before its first scan (a line may be live right after loading). */
+    @Override
+    public Tier inputTier() {
+        TileEntityFactorySC c = boundController();
+        return c == null ? super.inputTier() : c.inputTier();
+    }
+
+    @Override
+    public boolean acceptsAnyVoltage() {
+        TileEntityFactorySC c = boundController();
+        return c != null && c.acceptsAnyVoltage();
     }
 
     /** The controller's scan: the part belongs to the plant at (x, y, z). */

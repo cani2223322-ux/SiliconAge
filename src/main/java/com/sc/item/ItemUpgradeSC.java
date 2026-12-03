@@ -66,6 +66,9 @@ public class ItemUpgradeSC extends Item {
         if (!t.generatorOnly() && !t.fieldOnly() && !t.storageOnly()) {
             sb.append(Lang.tr("sc.book.modules.w.machines"));
         }
+        if (com.sc.tileentity.TileEntityFactorySC.isModule(stack)) {
+            sb.append(sb.length() > 0 ? ", " : "").append(Lang.tr("sc.book.modules.w.factory"));
+        }
         if (t.forGenerators()) {
             sb.append(sb.length() > 0 ? ", " : "").append(Lang.tr("sc.book.modules.w.generators"));
         }
