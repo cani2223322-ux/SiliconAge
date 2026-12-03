@@ -9,13 +9,14 @@ import org.lwjgl.opengl.GL12;
 import com.sc.block.BlockFactorySC;
 import com.sc.block.BlockMachineSC;
 import com.sc.client.FactoryHighlightSC;
-import com.sc.energy.Tier;
 import com.sc.init.ModBlocks;
 import com.sc.init.ModItems;
 import com.sc.machine.MachineType;
 import com.sc.machine.UpgradeType;
 import com.sc.manual.Lang;
+import com.sc.tileentity.TileEntityFactoryAdvSC;
 import com.sc.tileentity.TileEntityFactorySC;
+import com.sc.util.Material;
 
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiButton;
@@ -42,7 +43,7 @@ public class GuiFactorySC extends GuiContainer {
     private static final int MID_X = 76, MID_W = ContainerFactorySC.OUT_X - 6 - MID_X;
     private static final int POWER_X = ContainerFactorySC.INV_X + 170, POWER_W = W - 8 - POWER_X;
     private static final int ROW_Y = 58, ROW_H = 12, ROWS = 6;
-    private static final int GRID_X = 16, GRID_Y = 58, CELL = 18;
+    private static final int GRID_X = 16, GRID_Y = 57;
 
     private static final int B_TAB = 0, B_MODE = 10, B_UNLOAD = 11, B_SORT = 12, B_LIGHT = 13, B_LAYER = 14, B_BACK = 17, B_POWER = 18, B_TAKE = 19, B_ROW = 20;
     static final String[] STAGE_KEYS = {"crush", "wash", "spin", "smelt"};
@@ -50,9 +51,11 @@ public class GuiFactorySC extends GuiContainer {
 
     private final ContainerFactorySC box;
     private final TileEntityFactorySC te;
-    private final GuiFactoryChainSC chain;
+    private final GuiFactoryViewSC chain;
     /** The layer picked on the «Постройка» tab; -1 - none yet: the first wrong block's, else the machines' one. */
     private int layer = -1;
+    /** The box's side; a cell's size on the «Постройка» tab. */
+    private final int n, cell;
     private final List<GuiButton> storeButtons = new ArrayList<GuiButton>(),
             hatchButtons = new ArrayList<GuiButton>(), buildButtons = new ArrayList<GuiButton>();
     private TextFitSC.Tab[] tabs;
@@ -62,7 +65,9 @@ public class GuiFactorySC extends GuiContainer {
         super(new ContainerFactorySC(inv, te));
         this.box = (ContainerFactorySC) inventorySlots;
         this.te = te;
-        this.chain = new GuiFactoryChainSC(this, box, te);
+        this.chain = te instanceof TileEntityFactoryAdvSC ? new GuiFactoryLinesSC(this, box, (TileEntityFactoryAdvSC) te) : new GuiFactoryChainSC(this, box, te);
+        n = te.side();
+        cell = te.advanced() ? 13 : 18;
         xSize = W;
         ySize = H;
     }
@@ -76,10 +81,10 @@ public class GuiFactorySC extends GuiContainer {
         hatchButtons.clear();
         buildButtons.clear();
         int x = guiLeft, y = guiTop;
-        ItemStack[] icons = {BlockMachineSC.stackOf(MachineType.CRUSHER, 1), new ItemStack(net.minecraft.init.Blocks.chest),
-                new ItemStack(ModBlocks.factory, 1, BlockFactorySC.ITEM_HATCH), module(UpgradeType.OVERCLOCKER),
-                new ItemStack(ModBlocks.factory, 1, BlockFactorySC.CASING)};
-        String[] names = {"chain", "store", "hatches", "modules", "build"};
+        ItemStack[] icons = {te.advanced() ? ModItems.ingot.stackOf(Material.TITANIUM) : BlockMachineSC.stackOf(MachineType.CRUSHER, 1), new ItemStack(net.minecraft.init.Blocks.chest),
+                new ItemStack(te.wall(), 1, BlockFactorySC.ITEM_HATCH), module(UpgradeType.OVERCLOCKER),
+                new ItemStack(te.wall(), 1, BlockFactorySC.CASING)};
+        String[] names = {te.advanced() ? "lines" : "chain", "store", "hatches", "modules", "build"};
         tabs = new TextFitSC.Tab[ContainerFactorySC.TABS];
         for (int i = 0; i < tabs.length; i++) {
             String n = Lang.tr("sc.gui.factory.tab." + names[i]);
@@ -104,6 +109,9 @@ public class GuiFactorySC extends GuiContainer {
             add(buildButtons, new TextFitSC.Choice(B_LAYER + l, x + GRID_X + l * 20, y + SY + 6, 18, 12, String.valueOf(l + 1)));
         }
         add(buildButtons, new TextFitSC.Button(B_LIGHT, x + 118, y + SY + SH - 18, SR - 118, 14, Lang.tr("sc.gui.factory.light")));
+        List<GuiButton> own = new ArrayList<GuiButton>();
+        chain.buttons(x, y, own);
+        buttonList.addAll(own);
         refreshButtons();
     }
 
@@ -119,8 +127,11 @@ public class GuiFactorySC extends GuiContainer {
         for (int i = 0; i < tabs.length; i++) {
             tabs[i].enabled = i != tab;
         }
-        modeButton.visible = tab == ContainerFactorySC.TAB_CHAIN && chain.whole();
-        backButton.visible = takeButton.visible = tab == ContainerFactorySC.TAB_CHAIN && chain.close();
+        String back = tab == ContainerFactorySC.TAB_CHAIN ? chain.backText() : null;
+        modeButton.visible = tab == ContainerFactorySC.TAB_CHAIN && chain.whole() && !te.advanced();
+        backButton.visible = takeButton.visible = back != null;
+        backButton.displayString = back == null ? "" : back;
+        chain.refresh(tab == ContainerFactorySC.TAB_CHAIN);
         takeButton.enabled = chain.held() > 0;
         takeButton.displayString = Lang.tr("sc.gui.factory.take", chain.held());
         powerButton.displayString = Lang.tr(te.off() ? "sc.gui.factory.turnOn" : "sc.gui.factory.turnOff");
@@ -154,12 +165,16 @@ public class GuiFactorySC extends GuiContainer {
     protected void actionPerformed(GuiButton b) {
         if (b.id >= B_TAB && b.id < B_TAB + ContainerFactorySC.TABS) {
             box.setTab(b.id - B_TAB);
+        } else if (chain.action(b)) {
+            refreshButtons();
         } else if (b.id == B_BACK) {
             chain.back();
         } else if (b.id == B_MODE) {
             send(ContainerFactorySC.BTN_MODE);
         } else if (b.id == B_TAKE) {
-            send(ContainerFactorySC.BTN_TAKE + chain.stage());
+            for (int s : chain.taken()) {
+                send(ContainerFactorySC.BTN_TAKE + s);
+            }
         } else if (b.id == B_POWER) {
             send(ContainerFactorySC.BTN_POWER);
         } else if (b.id == B_UNLOAD) {
@@ -210,7 +225,7 @@ public class GuiFactorySC extends GuiContainer {
         return guiTop;
     }
 
-    private void send(int id) {
+    void send(int id) {
         mc.playerController.sendEnchantPacket(inventorySlots.windowId, id);
     }
 
@@ -219,9 +234,9 @@ public class GuiFactorySC extends GuiContainer {
         List<int[]> at = new ArrayList<int[]>();
         boolean bad = false;
         for (int b = 0; b < TileEntityFactorySC.SY; b++) {
-            for (int c = 0; c < TileEntityFactorySC.SZ; c++) {
-                for (int a = 0; a < TileEntityFactorySC.SX; a++) {
-                    if ((te.cell(TileEntityFactorySC.cellIndex(a, b, c)) & TileEntityFactorySC.BAD) != 0) {
+            for (int c = 0; c < n; c++) {
+                for (int a = 0; a < n; a++) {
+                    if ((te.cell(te.cellIndex(a, b, c)) & TileEntityFactorySC.BAD) != 0) {
                         at.add(te.world(a, b, c));
                         bad = true;
                     }
@@ -230,9 +245,9 @@ public class GuiFactorySC extends GuiContainer {
         }
         if (!bad) {
             for (int b = 0; b < TileEntityFactorySC.SY; b++) {
-                for (int c = 0; c < TileEntityFactorySC.SZ; c++) {
-                    for (int a = 0; a < TileEntityFactorySC.SX; a++) {
-                        int code = te.cell(TileEntityFactorySC.cellIndex(a, b, c));
+                for (int c = 0; c < n; c++) {
+                    for (int a = 0; a < n; a++) {
+                        int code = te.cell(te.cellIndex(a, b, c));
                         if (code == TileEntityFactorySC.C_CONTROLLER || code == TileEntityFactorySC.C_ITEM_HATCH
                                 || code == TileEntityFactorySC.C_FLUID_HATCH || code == TileEntityFactorySC.C_SOCKET) {
                             at.add(te.world(a, b, c));
@@ -271,6 +286,9 @@ public class GuiFactorySC extends GuiContainer {
         }
         if (t == ContainerFactorySC.TAB_STORE) {
             slots(x, y, 0, TileEntityFactorySC.FIRST_UPGRADE);
+            slots(x, y, TileEntityFactorySC.SLOTS, te.getSizeInventory());
+        } else if (t == ContainerFactorySC.TAB_CHAIN) {
+            chain.background(x, y);
         } else if (t == ContainerFactorySC.TAB_MODULES) {
             slots(x, y, TileEntityFactorySC.FIRST_UPGRADE, TileEntityFactorySC.SLOTS);
         } else if (t == ContainerFactorySC.TAB_HATCHES) {
@@ -296,13 +314,13 @@ public class GuiFactorySC extends GuiContainer {
 
     /** The build: the chosen layer's 5 x 5 cells, the controller's wall at the bottom. */
     private void buildBack(int x, int y) {
-        for (int c = 0; c < TileEntityFactorySC.SZ; c++) {
-            for (int a = 0; a < TileEntityFactorySC.SX; a++) {
-                int px = x + GRID_X + a * CELL, py = y + GRID_Y + (TileEntityFactorySC.SZ - 1 - c) * CELL;
-                int code = te.cell(TileEntityFactorySC.cellIndex(a, layer(), c));
+        for (int c = 0; c < n; c++) {
+            for (int a = 0; a < n; a++) {
+                int px = x + GRID_X + a * cell, py = y + GRID_Y + (n - 1 - c) * cell;
+                int code = te.cell(te.cellIndex(a, layer(), c));
                 boolean bad = (code & TileEntityFactorySC.BAD) != 0;
-                rect(px - 1, py - 1, CELL, CELL, bad ? 0xFFE03C3C : GuiHoloSC.CYAN_DIM);
-                rect(px, py, CELL - 2, CELL - 2, bad ? 0xFF3A0E0E : 0xFF0E1A26);
+                rect(px - 1, py - 1, cell, cell, bad ? 0xFFE03C3C : GuiHoloSC.CYAN_DIM);
+                rect(px, py, cell - 2, cell - 2, bad ? 0xFF3A0E0E : 0xFF0E1A26);
             }
         }
     }
@@ -311,8 +329,8 @@ public class GuiFactorySC extends GuiContainer {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mx, int my) {
-        fit(Lang.tr("sc.gui.factory.title"), 8, 5, W - 50, GuiGaugeSC.TITLE_COLOR);
-        GuiGaugeSC.drawTierBadge(fontRendererObj, Tier.MV, W - 6, 5);
+        fit(Lang.tr(te.advanced() ? "sc.gui.factory.title.adv" : "sc.gui.factory.title"), 8, 5, W - 50, GuiGaugeSC.TITLE_COLOR);
+        GuiGaugeSC.drawTierBadge(fontRendererObj, te.getTier(), W - 6, 5);
         // the gauge's caption under it and its tooltip
         fitC(shortEu(te.getEnergyStored()), GAUGE_X - 2, GAUGE_Y + GAUGE_H + 3, GAUGE_W + 4, 0x404040);
         fitC(box.euPerTick + " EU/t", GAUGE_X - 2, GAUGE_Y + GAUGE_H + 12, GAUGE_W + 4, 0x404040);
@@ -360,10 +378,18 @@ public class GuiFactorySC extends GuiContainer {
         }
         TextFitSC.hover(guiLeft + MID_X, guiTop + y + 19, MID_W, 10, tip);
         fit(statusText(), MID_X, y + 30, MID_W, statusColour());
-        fit(Lang.tr("sc.gui.factory.filter"), 16, ContainerFactorySC.FILTER_Y + 4, ContainerFactorySC.FILTER_X - 20, GuiHoloSC.LABEL);
+        int reagents = te.getSizeInventory() - TileEntityFactorySC.SLOTS;
+        if (reagents == 0) {
+            fit(Lang.tr("sc.gui.factory.filter"), 16, ContainerFactorySC.FILTER_Y + 4, ContainerFactorySC.FILTER_X - 20, GuiHoloSC.LABEL);
+        } else {
+            fit(Lang.tr("sc.gui.factory.reagents"), ContainerFactorySC.REAGENT_X, ContainerFactorySC.FILTER_Y + 19, 100, GuiHoloSC.LABEL);
+            TextFitSC.help(fontRendererObj, ContainerFactorySC.REAGENT_X + reagents * 18 + 2, ContainerFactorySC.FILTER_Y + 4,
+                    Lang.tr("sc.gui.factory.reagents.help"), guiLeft, guiTop);
+            fit(Lang.tr("sc.gui.factory.filter"), ContainerFactorySC.FILTER_X, ContainerFactorySC.FILTER_Y + 19, 100, GuiHoloSC.LABEL);
+        }
         TextFitSC.help(fontRendererObj, ContainerFactorySC.FILTER_X + TileEntityFactorySC.FILTER_SLOTS * 18 + 2, ContainerFactorySC.FILTER_Y + 4,
                 Lang.tr("sc.gui.factory.filter.help"), guiLeft, guiTop);
-        fit(Lang.tr("sc.gui.factory.unload.help"), 16, SY + SH - 12, SR - 16, GuiHoloSC.IDLE);
+        fit(Lang.tr("sc.gui.factory.unload.help"), 16, SY + SH - 11, SR - 16, GuiHoloSC.IDLE);
     }
 
     private void hatchesFront() {
@@ -388,7 +414,7 @@ public class GuiFactorySC extends GuiContainer {
             fit(wall(l), 130, ry, 62, GuiHoloSC.VALUE);
             List<String> tip = new ArrayList<String>();
             tip.add(wall(l));
-            if (l[1] == 1 || l[2] == 0 || l[2] == TileEntityFactorySC.SZ - 1 || l[0] == 0 || l[0] == TileEntityFactorySC.SX - 1) {
+            if (l[1] == 1 || l[2] == 0 || l[2] == n - 1 || l[0] == 0 || l[0] == n - 1) {
                 tip.add(Lang.tr("sc.gui.factory.row." + Math.max(0, Math.min(2, l[1]))));
             }
             tip.add(Lang.tr("sc.gui.factory.pos", h[0], h[1], h[2]));
@@ -403,9 +429,9 @@ public class GuiFactorySC extends GuiContainer {
     }
 
     /** Which wall of the box (a, b, c) is in, looking at the controller. */
-    private static String wall(int[] l) {
-        return Lang.tr("sc.gui.factory.wall." + (l[2] <= 0 ? "front" : l[2] >= TileEntityFactorySC.SZ - 1 ? "back" : l[0] <= 0 ? "left"
-                : l[0] >= TileEntityFactorySC.SX - 1 ? "right" : l[1] > 1 ? "top" : "bottom"));
+    private String wall(int[] l) {
+        return Lang.tr("sc.gui.factory.wall." + (l[2] <= 0 ? "front" : l[2] >= n - 1 ? "back" : l[0] <= 0 ? "left"
+                : l[0] >= n - 1 ? "right" : l[1] > 1 ? "top" : "bottom"));
     }
 
     private static ItemStack module(UpgradeType t) {
@@ -448,33 +474,41 @@ public class GuiFactorySC extends GuiContainer {
     }
 
     private void buildFront() {
-        for (int c = 0; c < TileEntityFactorySC.SZ; c++) {
-            for (int a = 0; a < TileEntityFactorySC.SX; a++) {
-                int px = GRID_X + a * CELL, py = GRID_Y + (TileEntityFactorySC.SZ - 1 - c) * CELL;
-                int code = te.cell(TileEntityFactorySC.cellIndex(a, layer(), c));
+        for (int c = 0; c < n; c++) {
+            for (int a = 0; a < n; a++) {
+                int px = GRID_X + a * cell, py = GRID_Y + (n - 1 - c) * cell;
+                int code = te.cell(te.cellIndex(a, layer(), c));
                 ItemStack icon = iconOf(code & ~TileEntityFactorySC.BAD);
                 if (icon != null) {
-                    item(icon, px, py);
+                    GL11.glPushMatrix();
+                    GL11.glTranslatef(px, py, 0F);
+                    GL11.glScalef((cell - 2) / 16F, (cell - 2) / 16F, 1F);
+                    item(icon, 0, 0);
+                    GL11.glPopMatrix();
                 }
                 if ((code & TileEntityFactorySC.BAD) != 0) {
-                    fontRendererObj.drawStringWithShadow("!", px + 6, py + 4, 0xFF5050);
+                    fontRendererObj.drawStringWithShadow("!", px + cell / 2 - 3, py + cell / 2 - 5, 0xFF5050);
                 }
-                TextFitSC.hover(guiLeft + px, guiTop + py, 16, 16, cellName(code));
+                TextFitSC.hover(guiLeft + px, guiTop + py, cell - 2, cell - 2, cellName(code));
             }
         }
-        fitC(Lang.tr("sc.gui.factory.front"), GRID_X - 2, GRID_Y + 5 * CELL + 1, 5 * CELL, GuiHoloSC.IDLE);
+        fitC(Lang.tr("sc.gui.factory.front"), GRID_X - 2, GRID_Y + n * cell, n * cell, GuiHoloSC.IDLE);
         fit(Lang.tr("sc.gui.factory.layer"), GRID_X + 62, SY + 8, 40, GuiHoloSC.LABEL);
         // the checklist
         int lx = 118, ly = SY + 6;
         int items = te.count(TileEntityFactorySC.C_ITEM_HATCH), fluids = te.count(TileEntityFactorySC.C_FLUID_HATCH),
                 sockets = te.count(TileEntityFactorySC.C_SOCKET);
         int p = te.problems();
-        ly = check(lx, ly, (p & TileEntityFactorySC.P_FRAME) == 0, true, Lang.tr("sc.gui.factory.ck.frame"));
+        ly = check(lx, ly, (p & TileEntityFactorySC.P_FRAME) == 0, true, Lang.tr(te.advanced() ? "sc.gui.factory.ck.frame.adv" : "sc.gui.factory.ck.frame"));
         ly = check(lx, ly, (p & TileEntityFactorySC.P_INSIDE) == 0, true, Lang.tr("sc.gui.factory.ck.inside"));
-        for (int s = 0; s < TileEntityFactorySC.STAGES; s++) {
-            int n = box.stageCount[s];
-            ly = check(lx, ly, n > 0, s == 0, Lang.tr("sc.gui.factory.stage." + STAGE_KEYS[s] + ".full") + ": " + n
-                    + (n == 0 && s > 0 ? " - " + Lang.tr("sc.gui.factory.skip") : ""));
+        if (te.advanced()) {
+            ly = kinds(lx, ly);
+        } else {
+            for (int s = 0; s < TileEntityFactorySC.STAGES; s++) {
+                int there = box.stageCount[s];
+                ly = check(lx, ly, there > 0, s == 0, Lang.tr("sc.gui.factory.stage." + STAGE_KEYS[s] + ".full") + ": " + there
+                        + (there == 0 && s > 0 ? " - " + Lang.tr("sc.gui.factory.skip") : ""));
+            }
         }
         ly = check(lx, ly, items > 0, false, Lang.tr("sc.gui.factory.ck.items", items));
         ly = check(lx, ly, fluids > 0, false, Lang.tr("sc.gui.factory.ck.fluids", fluids));
@@ -489,45 +523,58 @@ public class GuiFactorySC extends GuiContainer {
         }
     }
 
+    /** The improved plant's machines in two columns. */
+    private int kinds(int x, int y) {
+        int w = (SR - x) / 2;
+        for (int k = 0; k < TileEntityFactoryAdvSC.KINDS; k++) {
+            int there = te.count(TileEntityFactoryAdvSC.codeOf(k)) + (k == TileEntityFactoryAdvSC.K_FURNACE ? te.count(TileEntityFactorySC.C_INDUCTION) : 0);
+            check(x + k % 2 * w, y + k / 2 * 9, w, there > 0, k == 0, Lang.tr("sc.gui.factory.line.kind." + k) + ": " + there);
+        }
+        return y + (TileEntityFactoryAdvSC.KINDS + 1) / 2 * 9;
+    }
+
     /** A checklist line with its lamp: green - ok, red - required and missing, grey - optional and missing. */
     private int check(int x, int y, boolean ok, boolean required, String text) {
+        return check(x, y, SR - x, ok, required, text);
+    }
+
+    private int check(int x, int y, int w, boolean ok, boolean required, String text) {
         int lamp = ok ? 0xFF5AE66E : required ? 0xFFFF5A50 : 0xFF5A6A7A;
         rect(x, y + 1, 6, 6, 0xFF04080C);
         rect(x + 1, y + 2, 4, 4, lamp);
-        fit(text, x + 10, y, SR - x - 10, ok ? GuiHoloSC.VALUE : required ? GuiHoloSC.BAD : GuiHoloSC.IDLE);
+        fit(text, x + 10, y, w - 12, ok ? GuiHoloSC.VALUE : required ? GuiHoloSC.BAD : GuiHoloSC.IDLE);
         return y + 9;
     }
 
-    private static ItemStack iconOf(int code) {
+    private ItemStack iconOf(int code) {
         switch (code) {
             case TileEntityFactorySC.C_CASING:
-                return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.CASING);
+                return new ItemStack(te.wall(), 1, BlockFactorySC.CASING);
             case TileEntityFactorySC.C_VENT:
-                return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.VENT);
+                return new ItemStack(te.wall(), 1, BlockFactorySC.VENT);
             case TileEntityFactorySC.C_CONTROLLER:
-                return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.CONTROLLER);
+                return new ItemStack(te.wall(), 1, BlockFactorySC.CONTROLLER);
             case TileEntityFactorySC.C_ITEM_HATCH:
-                return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.ITEM_HATCH);
+                return new ItemStack(te.wall(), 1, BlockFactorySC.ITEM_HATCH);
             case TileEntityFactorySC.C_FLUID_HATCH:
-                return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.FLUID_HATCH);
+                return new ItemStack(te.wall(), 1, BlockFactorySC.FLUID_HATCH);
             case TileEntityFactorySC.C_SOCKET:
-                return new ItemStack(ModBlocks.factory, 1, BlockFactorySC.SOCKET);
-            case TileEntityFactorySC.C_CRUSHER:
-                return BlockMachineSC.stackOf(MachineType.CRUSHER, 1);
-            case TileEntityFactorySC.C_WASHER:
-                return BlockMachineSC.stackOf(MachineType.ORE_WASHER, 1);
-            case TileEntityFactorySC.C_CENTRIFUGE:
-                return BlockMachineSC.stackOf(MachineType.CENTRIFUGE, 1);
-            case TileEntityFactorySC.C_FURNACE:
-                return BlockMachineSC.stackOf(MachineType.ELECTRIC_FURNACE, 1);
+                return new ItemStack(te.wall(), 1, BlockFactorySC.SOCKET);
             case TileEntityFactorySC.C_INDUCTION:
                 return BlockMachineSC.stackOf(MachineType.INDUCTION_FURNACE, 1);
+            case TileEntityFactorySC.C_DISPOSAL:
+                return new ItemStack(ModBlocks.disposalTank);
             default:
+                for (int k = 0; k < TileEntityFactoryAdvSC.KINDS; k++) {
+                    if (code == TileEntityFactoryAdvSC.codeOf(k)) {
+                        return BlockMachineSC.stackOf(TileEntityFactoryAdvSC.typeOf(k), 1);
+                    }
+                }
                 return null;
         }
     }
 
-    private static String cellName(int code) {
+    private String cellName(int code) {
         boolean bad = (code & TileEntityFactorySC.BAD) != 0;
         int c = code & ~TileEntityFactorySC.BAD;
         String what = c == TileEntityFactorySC.C_AIR ? Lang.tr("sc.gui.factory.cell.air")

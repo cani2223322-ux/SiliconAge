@@ -56,6 +56,8 @@ public final class ModBlocks {
     public static com.sc.block.BlockHeveaLogSC heveaLog;
     /** 2026-12-03: the Ore Processing Plant - casing, vent casing, controller, item and fluid hatches, socket (BlockFactorySC metas). */
     public static com.sc.block.BlockFactorySC factory;
+    /** 2026-12-03: the same parts of the Improved Ore Processing Plant. */
+    public static com.sc.block.BlockFactorySC factoryAdv;
     public static com.sc.block.BlockHeveaTapSC heveaTap;
     public static com.sc.block.BlockHeveaLeavesSC heveaLeaves;
     public static com.sc.block.BlockHeveaSaplingSC heveaSapling;
@@ -182,9 +184,12 @@ public final class ModBlocks {
         net.minecraft.init.Blocks.fire.setFireInfo(heveaLog, 5, 5);
         net.minecraft.init.Blocks.fire.setFireInfo(heveaTap, 5, 5);
         net.minecraft.init.Blocks.fire.setFireInfo(heveaLeaves, 30, 60);
-        factory = new com.sc.block.BlockFactorySC();
+        factory = new com.sc.block.BlockFactorySC(false);
         GameRegistry.registerBlock(factory, com.sc.block.ItemBlockFactorySC.class, "factory");
+        factoryAdv = new com.sc.block.BlockFactorySC(true);
+        GameRegistry.registerBlock(factoryAdv, com.sc.block.ItemBlockFactorySC.class, "factoryAdv");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactorySC.class, "SiliconAge.factory");
+        GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryAdvSC.class, "SiliconAge.factoryAdv");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryPartSC.class, "SiliconAge.factoryPart");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryHatchSC.class, "SiliconAge.factoryHatch");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactorySocketSC.class, "SiliconAge.factorySocket");

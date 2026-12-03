@@ -563,23 +563,10 @@ public final class BookContent {
         crafting(hv, new ItemStack(ModItems.heveaTap));
         crafting(hv, new ItemStack(ModBlocks.latexCup));
         list.add(hv);
-        // the Ore Processing Plant (2026-12-03): the casing box, the controller, the hatches
-        ItemStack plant = new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CONTROLLER);
-        BookEntry op = new BookEntry("factory", c, plant, Lang.tr("sc.manual.factory.head"));
-        List<ItemStack> plantParts = new ArrayList<ItemStack>();
-        for (int m = 0; m < com.sc.block.BlockFactorySC.METAS; m++) {
-            plantParts.add(new ItemStack(ModBlocks.factory, 1, m));
-        }
-        op.about(new ItemStack(ModBlocks.factory, 1, OreDictionary.WILDCARD_VALUE)).add(BookEl.head(Lang.tr("sc.manual.factory.head"), plant))
-                .add(BookEl.items(plantParts))
-                .addAll(paras("sc.manual.factory", new Object[]{}, new Object[]{},
-                        new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}, new Object[]{}));
-        crafting(op, plant);
-        crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CASING));
-        crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.ITEM_HATCH));
-        crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.FLUID_HATCH));
-        crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.SOCKET));
-        list.add(op);
+        list.add(plant("factory", c, ModBlocks.factory, new Object[]{}, new Object[]{},
+                new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}, new Object[]{}));
+        list.add(plant("factoryAdv", c, ModBlocks.factoryAdv, new Object[]{},
+                new Object[]{Math.round(com.sc.tileentity.TileEntityFactoryAdvSC.BONUS_ADV * 100)}, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{}));
         int clear = com.sc.machine.UpgradeType.CLEAR_MB_PER_EU;
         list.add(simple("sides", c, new ItemStack(ModBlocks.pipeSC), "sc.manual.machines.sideshead", "sc.manual.machines.sides")
                 .addAll(paras("sc.manual.machines.vent", new Object[]{clear})));
@@ -658,6 +645,25 @@ public final class BookContent {
                 }
             }
         }
+    }
+
+    /** A processing plant (2026-12-03): its blocks, the text, the recipes. */
+    private static BookEntry plant(String key, BookChapter c, com.sc.block.BlockFactorySC block, Object[]... args) {
+        ItemStack icon = new ItemStack(block, 1, com.sc.block.BlockFactorySC.CONTROLLER);
+        String head = Lang.tr("sc.manual." + key + ".head");
+        BookEntry e = new BookEntry(key, c, icon, head);
+        List<ItemStack> parts = new ArrayList<ItemStack>();
+        for (int m = 0; m < com.sc.block.BlockFactorySC.METAS; m++) {
+            parts.add(new ItemStack(block, 1, m));
+        }
+        e.about(new ItemStack(block, 1, OreDictionary.WILDCARD_VALUE)).add(BookEl.head(head, icon)).add(BookEl.items(parts))
+                .addAll(paras("sc.manual." + key, args));
+        crafting(e, icon);
+        crafting(e, new ItemStack(block, 1, com.sc.block.BlockFactorySC.CASING));
+        crafting(e, new ItemStack(block, 1, com.sc.block.BlockFactorySC.ITEM_HATCH));
+        crafting(e, new ItemStack(block, 1, com.sc.block.BlockFactorySC.FLUID_HATCH));
+        crafting(e, new ItemStack(block, 1, com.sc.block.BlockFactorySC.SOCKET));
+        return e;
     }
 
     /** The crafting-table recipes that make this stack. */

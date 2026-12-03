@@ -198,6 +198,25 @@ public final class ModRecipesComponents {
         OreRecipes.shapeless(new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.FLUID_HATCH), casing,
                 new ItemStack(ModBlocks.tankSC, 1, 0), new ItemStack(Items.bucket));
         OreRecipes.shapeless(new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.SOCKET), casing, "dustRedstone");
+        registerFactoryAdv(casing);
+    }
+
+    /** The Improved Ore Processing Plant: the ordinary plant's casings and steel; the controller - with Controllers and transistors. */
+    private static void registerFactoryAdv(ItemStack plain) {
+        ItemStack casing = new ItemStack(ModBlocks.factoryAdv, 1, com.sc.block.BlockFactorySC.CASING);
+        OreRecipes.shaped(new ItemStack(ModBlocks.factoryAdv, 8, com.sc.block.BlockFactorySC.CASING), "CCC", "CSC", "CCC",
+                'C', plain, 'S', ingot(Material.STEEL));
+        OreRecipes.shapeless(new ItemStack(ModBlocks.factoryAdv, 1, com.sc.block.BlockFactorySC.VENT), casing,
+                new ItemStack(net.minecraft.init.Blocks.iron_bars));
+        OreRecipes.shapeless(casing, new ItemStack(ModBlocks.factoryAdv, 1, com.sc.block.BlockFactorySC.VENT));
+        OreRecipes.shaped(new ItemStack(ModBlocks.factoryAdv, 1, com.sc.block.BlockFactorySC.CONTROLLER), "TST", "KFK", "TET",
+                'T', silicon(SiliconMaterial.TRANSISTOR), 'S', ingot(Material.STEEL), 'K', silicon(SiliconMaterial.CONTROLLER),
+                'F', new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CONTROLLER), 'E', comp("energyCellHV"));
+        OreRecipes.shapeless(new ItemStack(ModBlocks.factoryAdv, 1, com.sc.block.BlockFactorySC.ITEM_HATCH), casing,
+                new ItemStack(net.minecraft.init.Blocks.chest), new ItemStack(net.minecraft.init.Blocks.hopper));
+        OreRecipes.shapeless(new ItemStack(ModBlocks.factoryAdv, 1, com.sc.block.BlockFactorySC.FLUID_HATCH), casing,
+                new ItemStack(ModBlocks.tankSC, 1, 0), new ItemStack(Items.bucket));
+        OreRecipes.shapeless(new ItemStack(ModBlocks.factoryAdv, 1, com.sc.block.BlockFactorySC.SOCKET), casing, "dustRedstone");
     }
 
     /** §11.6: both variants are the base Rubber plus a dopant, one cold, one fired. */

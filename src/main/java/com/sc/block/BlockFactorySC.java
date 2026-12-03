@@ -35,6 +35,7 @@ import net.minecraft.world.World;
  * ITEM_HATCH «Люк предметов», FLUID_HATCH «Люк жидкостей» (TileEntityFactoryHatchSC - windows into the controller's slots / tanks).
  * SOCKET «Розетка завода» (TileEntityFactorySocketSC) - the energy comes in there only. Every part opens the controller's screen on a click. A 5 x 3 x 5 box of parts, the
  * controller in the middle row of a wall; inside, 3 x 1 x 3 places for the ore machines (TileEntityFactorySC.scan).
+ * "factoryAdv" - the same parts of the Improved Ore Processing Plant, 7 x 3 x 7 (TileEntityFactoryAdvSC).
  */
 public class BlockFactorySC extends Block {
 
@@ -46,10 +47,16 @@ public class BlockFactorySC extends Block {
     @SideOnly(Side.CLIENT)
     private IIcon[] itemHatch, fluidHatch;
 
-    public BlockFactorySC() {
+    public final boolean advanced;
+    /** The registry name; the textures', names' and tooltips' key. */
+    public final String key;
+
+    public BlockFactorySC(boolean advanced) {
         super(Material.iron);
-        setBlockName(Reference.ASSETS + ".factory");
-        setBlockTextureName(Reference.ASSETS + ":factory");
+        this.advanced = advanced;
+        key = advanced ? "factoryAdv" : "factory";
+        setBlockName(Reference.ASSETS + "." + key);
+        setBlockTextureName(Reference.ASSETS + ":" + key);
         setCreativeTab(ModCreativeTab.TAB);
         setHardness(4.0F);
         setResistance(12.0F);
@@ -73,7 +80,7 @@ public class BlockFactorySC extends Block {
     @Override
     public TileEntity createTileEntity(World world, int meta) {
         if (meta == CONTROLLER) {
-            return new TileEntityFactorySC();
+            return advanced ? new com.sc.tileentity.TileEntityFactoryAdvSC() : new TileEntityFactorySC();
         }
         if (meta == SOCKET) {
             return new TileEntityFactorySocketSC();
@@ -100,7 +107,7 @@ public class BlockFactorySC extends Block {
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister r) {
-        String p = Reference.ASSETS + ":factory_";
+        String p = Reference.ASSETS + ":" + key + "_";
         casing = r.registerIcon(p + "casing");
         vent = r.registerIcon(p + "vent");
         socket = r.registerIcon(p + "socket");

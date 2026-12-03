@@ -38,6 +38,9 @@ public final class GuiShotSC {
 
     public static final GuiShotSC INSTANCE = new GuiShotSC();
     private static final int X = 0, Y = 4, Z = 0;
+    /** -Dsc.guishot=adv: the improved plant; its box and the controller's place. */
+    private static final boolean ADV = "adv".equals(System.getProperty("sc.guishot"));
+    private static final int S = ADV ? 6 : 4, MID = S / 2;
 
     private boolean opened;
     private int menuTicks, server, client;
@@ -47,7 +50,7 @@ public final class GuiShotSC {
     }
 
     public static boolean wanted() {
-        return Boolean.getBoolean("sc.guishot");
+        return System.getProperty("sc.guishot") != null;
     }
 
     @SubscribeEvent
@@ -59,12 +62,14 @@ public final class GuiShotSC {
         EntityPlayerMP p = (EntityPlayerMP) srv.getConfigurationManager().playerEntityList.get(0);
         World w = p.worldObj;
         server++;
-        TileEntityFactorySC c = server > 20 && w.getTileEntity(X + 2, Y + 1, Z) instanceof TileEntityFactorySC
-                ? (TileEntityFactorySC) w.getTileEntity(X + 2, Y + 1, Z) : null;
+        TileEntityFactorySC c = server > 20 && w.getTileEntity(X + MID, Y + 1, Z) instanceof TileEntityFactorySC
+                ? (TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z) : null;
         if (server == 20) {
             w.setWorldTime(6000);
             p.playerNetServerHandler.setPlayerLocation(X + 2.5, Y, Z - 4.5, 0F, 5F);
             build(w);
+        } else if (server == 40 && ADV) {
+            feedAdv(c);
         } else if (server == 40) {
             c.setInventorySlotContents(0, new ItemStack(Blocks.iron_ore, 64));
             c.setInventorySlotContents(1, new ItemStack(Blocks.gold_ore, 32));
@@ -79,41 +84,110 @@ public final class GuiShotSC {
             c.fillInput(new FluidStack(FluidRegistry.WATER, 12000), true);
         } else if (server == 900) {
             open(p);
-        } else if (server == 1100) {
+        } else if (server == 1100 && !ADV) {
             w.setBlockToAir(X + 4, Y + 2, Z);
-        } else if (server == 1140) {
+        } else if (server == 1140 && !ADV) {
             open(p);
         }
         if (c != null && server > 40) {
-            c.setEnergyStoredClient(26000);
+            c.setEnergyStoredClient(ADV ? 260000 : 26000);
             c.fillInput(new FluidStack(FluidRegistry.WATER, 1000), true);
         }
     }
 
     private static void open(EntityPlayerMP p) {
-        p.openGui(SCMod.instance, GuiHandlerSC.FACTORY_GUI_ID, p.worldObj, X + 2, Y + 1, Z);
+        p.openGui(SCMod.instance, GuiHandlerSC.FACTORY_GUI_ID, p.worldObj, X + MID, Y + 1, Z);
     }
 
     private static void build(World w) {
-        for (int x = X; x <= X + 4; x++) {
+        for (int x = X; x <= X + S; x++) {
             for (int y = Y; y <= Y + 2; y++) {
-                for (int z = Z; z <= Z + 4; z++) {
-                    boolean shell = x == X || x == X + 4 || y == Y || y == Y + 2 || z == Z || z == Z + 4;
-                    w.setBlock(x, y, z, shell ? ModBlocks.factory : Blocks.air, 0, 3);
+                for (int z = Z; z <= Z + S; z++) {
+                    boolean shell = x == X || x == X + S || y == Y || y == Y + 2 || z == Z || z == Z + S;
+                    w.setBlock(x, y, z, shell ? ADV ? ModBlocks.factoryAdv : ModBlocks.factory : Blocks.air, 0, 3);
                 }
             }
         }
-        w.setBlock(X + 2, Y + 1, Z, ModBlocks.factory, BlockFactorySC.CONTROLLER, 3);
-        w.setBlock(X + 1, Y + 1, Z, ModBlocks.factory, BlockFactorySC.ITEM_HATCH, 3);
-        w.setBlock(X + 3, Y + 1, Z, ModBlocks.factory, BlockFactorySC.FLUID_HATCH, 3);
-        w.setBlock(X + 2, Y + 2, Z, ModBlocks.factory, BlockFactorySC.VENT, 3);
-        w.setBlock(X + 4, Y + 1, Z + 2, ModBlocks.factory, BlockFactorySC.SOCKET, 3);
+        BlockFactorySC wall = ADV ? ModBlocks.factoryAdv : ModBlocks.factory;
+        w.setBlock(X + MID, Y + 1, Z, wall, BlockFactorySC.CONTROLLER, 3);
+        w.setBlock(X + MID - 1, Y + 1, Z, wall, BlockFactorySC.ITEM_HATCH, 3);
+        w.setBlock(X + MID + 1, Y + 1, Z, wall, BlockFactorySC.FLUID_HATCH, 3);
+        w.setBlock(X + 2, Y + 2, Z, wall, BlockFactorySC.VENT, 3);
+        w.setBlock(X + S, Y + 1, Z + 2, wall, BlockFactorySC.SOCKET, 3);
+        if (ADV) {
+            String plan = "DPEERDPEBC....UDPEBCDPEER";
+            for (int k = 0; k < plan.length(); k++) {
+                int t = "DPERBC".indexOf(plan.charAt(k));
+                MachineType[] types = {MachineType.CRUSHER, MachineType.KILN, MachineType.CHLOR_ALKALI_ELECTROLYZER, MachineType.CHEM_REACTOR,
+                        MachineType.BLAST_FURNACE, MachineType.CENTRIFUGE};
+                if (t >= 0) {
+                    machine(w, types[t], 1 + k % 5, 1 + k / 5);
+                }
+            }
+            machine(w, MachineType.ELECTRIC_FURNACE, 1, 3);
+            w.setBlock(X + 5, Y + 1, Z + 3, ModBlocks.disposalTank, 0, 3);
+            ((TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z)).setFacing(2);
+            return;
+        }
         machine(w, MachineType.CRUSHER, 1, 1);
         machine(w, MachineType.CRUSHER, 2, 1);
         machine(w, MachineType.ORE_WASHER, 3, 1);
         machine(w, MachineType.CENTRIFUGE, 1, 2);
         machine(w, MachineType.ELECTRIC_FURNACE, 2, 3);
-        ((TileEntityFactorySC) w.getTileEntity(X + 2, Y + 1, Z)).setFacing(2);
+        ((TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z)).setFacing(2);
+    }
+
+    private static void feedAdv(TileEntityFactorySC c) {
+        com.sc.util.OreEntry[] ores = {com.sc.util.OreEntry.ILMENITE, com.sc.util.OreEntry.MAGNESITE, com.sc.util.OreEntry.BAUXITE, com.sc.util.OreEntry.CHALCOPYRITE};
+        for (int i = 0; i < ores.length; i++) {
+            c.setInventorySlotContents(i, new ItemStack(ModBlocks.oreSC, 64, ores[i].meta()));
+        }
+        c.setInventorySlotContents(5, new ItemStack(ModBlocks.oreSC, 64, com.sc.util.OreEntry.MAGNESITE.meta()));
+        c.setInventorySlotContents(TileEntityFactorySC.SLOTS, new ItemStack(net.minecraft.init.Items.coal, 64));
+        c.setInventorySlotContents(TileEntityFactorySC.SLOTS + 2, new ItemStack(ModBlocks.oreSC, 40, com.sc.util.OreEntry.HALITE.meta()));
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(com.sc.init.ModItems.upgrade, 4,
+                com.sc.machine.UpgradeType.OVERCLOCKER.ordinal()));
+        c.fillInput(new FluidStack(FluidRegistry.WATER, 12000), true);
+        com.sc.tileentity.TileEntityFactoryAdvSC a = (com.sc.tileentity.TileEntityFactoryAdvSC) c;
+        a.changeOrder(com.sc.tileentity.TileEntityFactoryAdvSC.TITANIUM, 64);
+        a.toggleLine(com.sc.tileentity.TileEntityFactoryAdvSC.STEEL);
+    }
+
+    /** The improved plant: the list, the schemes, machines close up, the store, the build. */
+    private void shootAdv(GuiFactorySC g, int left, int top) {
+        int line = client / 40, k = client % 40;
+        if (client == 2) {
+            shot = "a1-lines";
+        } else if (client >= 40 && client < 240) {
+            int l = line - 1;
+            if (k == 2) {
+                click(g, left + 290, top + 50 + l * 20);                         // «Схема»
+            } else if (k == 12) {
+                shot = "a2-scheme" + l;
+            } else if (k == 14) {
+                click(g, left + 30, top + 146);                                  // «Все линии»
+            }
+        } else if (client == 242) {
+            click(g, left + 290, top + 50 + 80);
+        } else if (client == 246) {
+            click(g, left + 190, top + 55);                                      // titanium's reactor
+        } else if (client >= 260 && client < 420) {
+            int i = (client - 260) / 20;
+            if ((client - 260) % 20 == 1) {
+                click(g, left + 20 + i * 37, top + 50);
+            } else if ((client - 260) % 20 == 10) {
+                shot = "a3-machine" + i;
+            }
+        } else if (client >= 420 && client < 500) {
+            int i = (client - 420) / 20 + 1;
+            if ((client - 420) % 20 == 1) {
+                click(g, left + 18 + i * 61, top + 26);
+            } else if ((client - 420) % 20 == 12) {
+                shot = "a4-tab" + i;
+            }
+        } else if (client == 510) {
+            Minecraft.getMinecraft().shutdown();
+        }
     }
 
     private static void machine(World w, MachineType t, int dx, int dz) {
@@ -139,7 +213,7 @@ public final class GuiShotSC {
         }
         mc.gameSettings.pauseOnLostFocus = false;
         client = mc.currentScreen instanceof GuiFactorySC ? client + 1 : client;
-        boolean broken = server > 1110;
+        boolean broken = server > 1110 && !ADV;
         if (server == 860) {
             shot = "0-world";
         }
@@ -154,6 +228,10 @@ public final class GuiShotSC {
         }
         GuiFactorySC g = (GuiFactorySC) mc.currentScreen;
         int left = (g.width - ContainerFactorySC.W) / 2, top = (g.height - ContainerFactorySC.H) / 2;
+        if (ADV) {
+            shootAdv(g, left, top);
+            return;
+        }
         String[] names = {"1-chain", "2-store", "3-hatches", "4-modules", "5-build"};
         if (!broken) {
             int t = client / 20, k = client % 20;

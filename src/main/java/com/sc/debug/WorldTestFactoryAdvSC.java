@@ -1,0 +1,148 @@
+package com.sc.debug;
+
+import static com.sc.tileentity.TileEntityFactoryAdvSC.*;
+
+import com.sc.block.BlockFactorySC;
+import com.sc.block.BlockMachineSC;
+import com.sc.energy.Tier;
+import com.sc.init.ModBlocks;
+import com.sc.init.ModItems;
+import com.sc.machine.MachineType;
+import com.sc.machine.UpgradeType;
+import com.sc.tileentity.TileEntityFactoryAdvSC;
+import com.sc.tileentity.TileEntityFactoryHatchSC;
+import com.sc.tileentity.TileEntityFactorySC;
+import com.sc.tileentity.TileEntityFactorySocketSC;
+import com.sc.util.Material;
+import com.sc.util.OreEntry;
+
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+
+/**
+ * The Improved Ore Processing Plant (2026-12-03, -Dsc.worldtest=true; X 6800, Y 150, Z 60): a 7 x 3 x 7 box with every machine inside and a
+ * Disposal Tank. It forms; the socket takes HV; ilmenite, magnesite, halite, coal and water make titanium until the order is done; iron
+ * and coal - steel; bauxite with its line off - aluminium dust, no ingots. Prints before the ordinary plant's last test.
+ */
+public class WorldTestFactoryAdvSC {
+
+    private static final int X = 6800, Y = 150, Z = 60, S = SIDE_ADV - 1;
+    private final WorldTestChunksSC chunks = new WorldTestChunksSC();
+    private int ticks, done;
+    private TileEntityFactoryAdvSC c;
+
+    @SubscribeEvent
+    public void onTick(TickEvent.ServerTickEvent e) {
+        World w = DimensionManager.getWorld(0);
+        if (e.phase != TickEvent.Phase.END || w == null) {
+            return;
+        }
+        ticks++;
+        if (ticks == 40) {
+            build(w);
+        }
+        if (ticks == 50) {
+            structure(w);
+            feed(w);
+        }
+        if (c != null && ticks > 50 && ticks < 5200) {
+            c.setEnergyStoredClient(c.getMaxEnergyStored());
+            if (done == 0 && (c.info(TITANIUM, INFO_STATE) & 255) == L_DONE) {
+                done = ticks;
+            }
+        }
+        if (c != null && ticks == 5100) {
+            check();
+        }
+    }
+
+    private void build(World w) {
+        chunks.hold(w, X - 1, Z - 1, X + S + 1, Z + S + 1);
+        for (int x = X - 1; x <= X + S + 1; x++) {
+            for (int z = Z - 1; z <= Z + S + 1; z++) {
+                for (int y = Y - 1; y <= Y + 3; y++) {
+                    boolean out = x < X || x > X + S || z < Z || z > Z + S || y < Y || y > Y + 2;
+                    boolean shell = x == X || x == X + S || z == Z || z == Z + S || y == Y || y == Y + 2;
+                    if (out || !shell) {
+                        w.setBlockToAir(x, y, z);
+                    } else {
+                        w.setBlock(x, y, z, ModBlocks.factoryAdv, BlockFactorySC.CASING, 3);
+                    }
+                }
+            }
+        }
+        w.setBlock(X + 3, Y + 1, Z, ModBlocks.factoryAdv, BlockFactorySC.CONTROLLER, 3);
+        w.setBlock(X, Y + 1, Z + 3, ModBlocks.factoryAdv, BlockFactorySC.ITEM_HATCH, 3);
+        w.setBlock(X + S, Y + 1, Z + 3, ModBlocks.factoryAdv, BlockFactorySC.FLUID_HATCH, 3);
+        w.setBlock(X, Y, Z, ModBlocks.factoryAdv, BlockFactorySC.SOCKET, 3);
+        for (int k = 0; k < KINDS * 2; k++) {
+            MachineType t = typeOf(k % KINDS);
+            w.setBlock(X + 1 + k % 5, Y + 1, Z + 1 + k / 5, BlockMachineSC.blockFor(t), BlockMachineSC.metaFor(t), 3);
+        }
+        w.setBlock(X + 5, Y + 1, Z + 5, ModBlocks.disposalTank, 0, 3);
+        c = (TileEntityFactoryAdvSC) w.getTileEntity(X + 3, Y + 1, Z);
+        c.setFacing(2);
+    }
+
+    private void structure(World w) {
+        c.scanForTest();
+        TileEntityFactorySocketSC socket = (TileEntityFactorySocketSC) w.getTileEntity(X, Y, Z);
+        c.setEnergyStoredClient(0);
+        int took = socket.receiveEnergy(ForgeDirection.DOWN, 512, 512, false);
+        boolean ok = c.formed() && c.stageCount(TI_BLAST) == 2 && c.hatchCount() == 2 && took == 512 && c.getTier() == Tier.HV;
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " improved factory structure: formed " + c.formed() + " (bad " + c.badCount()
+                + "), blast furnaces " + c.stageCount(TI_BLAST) + ", hatches " + c.hatchCount() + ", HV taken " + took);
+    }
+
+    private static ItemStack ore(OreEntry e, int n) {
+        return new ItemStack(ModBlocks.oreSC, n, e.meta());
+    }
+
+    private void feed(World w) {
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(ModItems.upgrade, 8, UpgradeType.OVERCLOCKER.ordinal()));
+        c.toggleLine(STEEL);
+        c.toggleLine(ALUMINIUM);
+        c.changeOrder(TITANIUM, 16);
+        ((TileEntityFactoryHatchSC) w.getTileEntity(X + S, Y + 1, Z + 3)).fill(ForgeDirection.EAST, new FluidStack(FluidRegistry.WATER, 16000), true);
+        IInventory hatch = (IInventory) w.getTileEntity(X, Y + 1, Z + 3);
+        ItemStack[] in = {ore(OreEntry.ILMENITE, 12), ore(OreEntry.MAGNESITE, 32), ore(OreEntry.HALITE, 24), new ItemStack(Items.coal, 48),
+                ore(OreEntry.BAUXITE, 4), new ItemStack(Items.iron_ingot, 8)};
+        int left = 0;
+        for (ItemStack s : in) {
+            left += com.sc.util.InvUtilSC.insert(hatch, ForgeDirection.EAST, s);
+        }
+        System.out.println("[SC-WORLDTEST] " + (left == 0 ? "PASS" : "FAIL") + " improved factory hatch: left " + left);
+    }
+
+    private int out(ItemStack what) {
+        int n = 0;
+        for (int i = TileEntityFactorySC.FIRST_OUT; i < TileEntityFactorySC.FIRST_FILTER; i++) {
+            ItemStack s = c.getStackInSlot(i);
+            n += s != null && s.isItemEqual(what) ? s.stackSize : 0;
+        }
+        return n;
+    }
+
+    private void check() {
+        int ti = out(ModItems.ingot.stackOf(Material.TITANIUM)), steel = out(ModItems.ingot.stackOf(Material.STEEL)),
+                dust = out(ModItems.dust.stackOf(Material.ALUMINIUM)), al = out(ModItems.ingot.stackOf(Material.ALUMINIUM));
+        boolean ok = ti >= 16 && done > 0 && steel == 8 && dust >= 4 && al == 0;
+        StringBuilder all = new StringBuilder();
+        for (int i = TileEntityFactorySC.FIRST_OUT; i < TileEntityFactorySC.FIRST_FILTER; i++) {
+            ItemStack s = c.getStackInSlot(i);
+            all.append(s == null ? "" : s.stackSize + " " + s.getUnlocalizedName() + "; ");
+        }
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " improved factory lines: titanium " + ti + " (the order done at tick " + done
+                + "), steel " + steel + " of 8 iron, bauxite with its line off - dust " + dust + ", ingots " + al + ", in work " + c.inWork()
+                + ", states " + (c.info(TITANIUM, INFO_STATE)) + " " + c.info(STEEL, INFO_STATE) + " " + c.info(MAGNESIUM, INFO_STATE)
+                + ", lye " + c.outTank().getFluidAmount() + (ok ? "" : " | " + all + " - " + c.debugState()));
+    }
+}

@@ -25,15 +25,8 @@ import net.minecraftforge.fluids.IFluidHandler;
 public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements ISidedInventory, IFluidHandler {
 
     public static final int MODE_AUTO = 0, MODE_IN = 1, MODE_OUT = 2;
-    private static final int[] ALL = new int[TileEntityFactorySC.IN_SLOTS + TileEntityFactorySC.OUT_SLOTS];
     private static final int[] NONE = new int[0];
     private static final FluidTankInfo[] NO_TANKS = new FluidTankInfo[0];
-
-    static {
-        for (int i = 0; i < ALL.length; i++) {
-            ALL[i] = i;
-        }
-    }
 
     private int mode;
 
@@ -70,21 +63,29 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
         return isItemHatch() ? link().controller() : null;
     }
 
+    /** The hatch's slot as the controller's (-1: none). */
+    private static int at(TileEntityFactorySC c, int slot) {
+        return c == null || slot < 0 || slot >= c.hatchSlots().length ? -1 : c.hatchSlots()[slot];
+    }
+
     @Override
     public int getSizeInventory() {
-        return isItemHatch() ? ALL.length : 0;
+        TileEntityFactorySC c = itemController();
+        return c == null ? isItemHatch() ? TileEntityFactorySC.IN_SLOTS + TileEntityFactorySC.OUT_SLOTS : 0 : c.hatchSlots().length;
     }
 
     @Override
     public ItemStack getStackInSlot(int slot) {
         TileEntityFactorySC c = itemController();
-        return c == null || slot < 0 || slot >= ALL.length ? null : c.getStackInSlot(slot);
+        int i = at(c, slot);
+        return i < 0 ? null : c.getStackInSlot(i);
     }
 
     @Override
     public ItemStack decrStackSize(int slot, int n) {
         TileEntityFactorySC c = itemController();
-        return c == null || slot < 0 || slot >= ALL.length ? null : c.decrStackSize(slot, n);
+        int i = at(c, slot);
+        return i < 0 ? null : c.decrStackSize(i, n);
     }
 
     @Override
@@ -95,8 +96,9 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     @Override
     public void setInventorySlotContents(int slot, ItemStack stack) {
         TileEntityFactorySC c = itemController();
-        if (c != null && slot >= 0 && slot < ALL.length) {
-            c.setInventorySlotContents(slot, stack);
+        int i = at(c, slot);
+        if (i >= 0) {
+            c.setInventorySlotContents(i, stack);
         }
     }
 
@@ -131,12 +133,21 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
         TileEntityFactorySC c = itemController();
-        return c != null && canIn() && slot < TileEntityFactorySC.IN_SLOTS && c.isItemValidForSlot(slot, stack);
+        int i = at(c, slot);
+        return i >= 0 && canIn() && (i < TileEntityFactorySC.IN_SLOTS || i >= TileEntityFactorySC.SLOTS) && c.isItemValidForSlot(i, stack);
     }
 
     @Override
     public int[] getAccessibleSlotsFromSide(int side) {
-        return itemController() == null ? NONE : ALL;
+        TileEntityFactorySC c = itemController();
+        if (c == null) {
+            return NONE;
+        }
+        int[] all = new int[c.hatchSlots().length];
+        for (int i = 0; i < all.length; i++) {
+            all[i] = i;
+        }
+        return all;
     }
 
     @Override
@@ -146,7 +157,8 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
 
     @Override
     public boolean canExtractItem(int slot, ItemStack stack, int side) {
-        return itemController() != null && canOut() && slot >= TileEntityFactorySC.IN_SLOTS;
+        int i = at(itemController(), slot);
+        return canOut() && i >= TileEntityFactorySC.FIRST_OUT && i < TileEntityFactorySC.FIRST_FILTER;
     }
 
     // ------------------------------------------------------------------ fluids: the controller's two tanks
