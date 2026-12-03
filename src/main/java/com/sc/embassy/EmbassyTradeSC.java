@@ -13,7 +13,7 @@ import com.sc.settle.trade.TradeTableSC;
  * <ul>
  * <li>every sale TO the Tuners (goods for Credit Chips: the Technologist's wafers and transistors, the Metallurgist's Ge and Nb, the
  * Gas Technician's PTFE, the Cartographer's lenses, the Salvager's loot) - as in the Substrate;</li>
- * <li>the Quartermaster's supply deals (bread, logs, coal, iron - TradeTableSC's QM_* keys);</li>
+ * <li>everything of the Quartermaster's: what he buys, the transistors and controllers he sells (TradeTableSC's qm* keys);</li>
  * <li>the Cartographer's Return Capsule and Settlement Map (the shop: nothing else is sold - no tantalum, hafnium, deuterium, helium,
  * no ПЭ-1 module, no chip, no Crumb, no Coordinator: those are the Substrate's reward);</li>
  * <li>the Power Engineer's charging (a service, nothing sold); the Ambassador's penance (ПД-4: under the ceiling).</li>

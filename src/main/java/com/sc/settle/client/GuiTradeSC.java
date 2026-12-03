@@ -965,7 +965,8 @@ public class GuiTradeSC extends GuiContainer {
             if (contractsTab) {
                 cscroll = Math.max(0, Math.min(Math.max(0, crows.size() - ROWS), cscroll + (wheel > 0 ? -1 : 1)));
             } else {
-                scroll = Math.max(0, Math.min(Math.max(0, rows.size() - ROWS), scroll + (wheel > 0 ? -1 : 1)));
+                int step = rows.size() > 4 * ROWS ? 3 : 1;        // the Quartermaster's long list
+                scroll = Math.max(0, Math.min(Math.max(0, rows.size() - ROWS), scroll + (wheel > 0 ? -step : step)));
             }
         }
     }

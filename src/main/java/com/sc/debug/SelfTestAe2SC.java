@@ -47,6 +47,11 @@ public final class SelfTestAe2SC {
         boolean ok = r != null && !name.contains("InvalidType") && net.minecraftforge.oredict.OreDictionary.getOreIDs(r.outputs[0]).length > 0;
         System.out.println("[SC-TEST] " + (ok ? "PASS" : "FAIL") + " silicon at load complete: the Crusher's sand gives " + name
                 + " (" + (r == null ? "" : r.outputs[0].getDisplayName()) + "), in the ore dictionary");
+        com.sc.settle.trade.TradeOfferSC certus = com.sc.settle.trade.TradeTableSC.byKey("qmCrystalCertusQuartz");
+        boolean trade = certus != null && certus == com.sc.settle.trade.TradeTableSC.byKey("qmCrystalCertusQuartz")
+                && com.sc.settle.trade.TradeTableSC.byKey("qmCrystalFluix") != null && com.sc.settle.trade.TradeTableSC.byKey("qmIngotThaumium") == null;
+        System.out.println("[SC-TEST] " + (trade ? "PASS" : "FAIL") + " the Quartermaster buys AE2's crystals at load complete (and no thaumium), the table kept");
+        ok &= trade;
         System.out.println("[SC-TEST] AE2 LOADCOMPLETE " + (ok ? "ok" : "fail"));
     }
 

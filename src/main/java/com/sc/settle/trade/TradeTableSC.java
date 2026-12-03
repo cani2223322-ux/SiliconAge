@@ -23,11 +23,16 @@ import com.sc.util.ChipType;
 import com.sc.util.Material;
 import com.sc.util.SiliconMaterial;
 
+import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.LoaderState;
+
 import net.minecraft.block.Block;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.OreDictionary;
 
 /**
  * PACKAGE T (docs/plan-substrate-tech-f2.md §9.4, rules ПО-3, ПО-7): every deal of every Ф2 profession (proposal §7
@@ -73,8 +78,8 @@ import net.minecraft.item.ItemStack;
  * Ф6 (package T, docs/plan-substrate-tech-f6.md §8.2, rule ПО-25; the keys appended, the deals after every profession's - buildF6;
  * TODO(balance)): the embassy's Quartermaster buys the expedition's supplies - 16 bread, 32 logs (logWood), 16 coal, 8 iron ingots
  * (ingotIron) for 1, 1, 1, 2 chips, 4 / 4 / 4 / 3 a day at the embassy (at most 18 chips a day, within the 64), «Чужак» (minLevel
- * VIOLATOR, as every «Чужак» sale), +1 «Доверие» a deal under the embassy's ceiling (TradeServerSC). They are the only vanilla
- * things the Tuners take, and nobody sells them (ПО-7: boughtAndSold stays empty); only an embassy's Quartermaster makes them
+ * VIOLATOR, as every «Чужак» sale), +1 «Доверие» a deal under the embassy's ceiling (TradeServerSC). Nobody sells them (ПО-7). 2026-12-03:
+ * he buys many more vanilla things, common metals and the installed mods' materials too (MATERIALS), and sells transistors and controllers; only an embassy's Quartermaster makes them
  * (embassy.EmbassyTradeSC.allowed - which also says what else of the table an embassy opens).
  */
 public final class TradeTableSC {
@@ -109,7 +114,56 @@ public final class TradeTableSC {
             ARM_RESTORE_TOKENS_NANO = "armRestoreTokensNano", ARM_RESTORE_TOKENS_QUANTUM = "armRestoreTokensQuantum",
             ARM_RESTORE_TOKENS_EXO = "armRestoreTokensExo", ARM_RESTORE_TOKENS_ARMS_NANO = "armRestoreTokensArmsNano",
             ARM_RESTORE_TOKENS_ARMS_QUANTUM = "armRestoreTokensArmsQuantum", ARM_RESTORE_TOKENS_ARMS_EXO = "armRestoreTokensArmsExo",
-            ARM_RESTORE_TOKENS_PE1 = "armRestoreTokensPe1", ELDER_RELAY = "elderRelay";
+            ARM_RESTORE_TOKENS_PE1 = "armRestoreTokensPe1", ELDER_RELAY = "elderRelay",
+            // ---- 2026-12-03: the Quartermaster sells transistors and controllers (and buys much more: SUPPLIES, MATERIALS)
+            QM_TRANSISTORS = "qmTransistors", QM_CONTROLLERS = "qmControllers";
+    /**
+     * 2026-12-03: what else the Quartermaster buys by its ore name - {key, ore name, how many, chips}, MATERIALS_LIMIT a day each: the
+     * mod's common metals and other mods' materials. A name nobody registers (its mod isn't installed) makes no deal - build() looks
+     * once every mod has loaded. Append, never rename a key (qm + the ore name). TODO(balance)
+     */
+    private static final Object[][] MATERIALS = {
+            {"qmIngotCopper", "ingotCopper", 16, 1},
+            {"qmIngotTin", "ingotTin", 16, 1},
+            {"qmIngotLead", "ingotLead", 16, 1},
+            {"qmIngotSilver", "ingotSilver", 6, 2},
+            {"qmIngotBronze", "ingotBronze", 12, 1},
+            {"qmIngotNickel", "ingotNickel", 8, 2},
+            {"qmIngotInvar", "ingotInvar", 6, 2},
+            {"qmIngotElectrum", "ingotElectrum", 4, 2},
+            {"qmIngotSignalum", "ingotSignalum", 2, 2},
+            {"qmIngotLumium", "ingotLumium", 2, 2},
+            {"qmIngotEnderium", "ingotEnderium", 1, 2},
+            {"qmIngotElectricalSteel", "ingotElectricalSteel", 4, 2},
+            {"qmIngotEnergeticAlloy", "ingotEnergeticAlloy", 2, 2},
+            {"qmIngotPhasedGold", "ingotPhasedGold", 1, 2},
+            {"qmIngotMeteoricIron", "ingotMeteoricIron", 4, 2},
+            {"qmIngotDesh", "ingotDesh", 2, 2},
+            {"qmIngotCobalt", "ingotCobalt", 4, 2},
+            {"qmIngotYellorium", "ingotYellorium", 4, 2},
+            {"qmIngotCyanite", "ingotCyanite", 4, 2},
+            {"qmIngotThaumium", "ingotThaumium", 4, 2},
+            {"qmIngotVoid", "ingotVoid", 1, 2},
+            {"qmIngotDraconium", "ingotDraconium", 2, 3},
+            {"qmIngotIronwood", "ingotIronwood", 4, 2},
+            {"qmIngotSteeleaf", "ingotSteeleaf", 4, 2},
+            {"qmIngotKnightmetal", "ingotKnightmetal", 2, 2},
+            {"qmIngotFiery", "ingotFiery", 1, 2},
+            {"qmIngotOsmium", "ingotOsmium", 8, 2},
+            {"qmIngotArdite", "ingotArdite", 4, 2},
+            {"qmIngotManyullyn", "ingotManyullyn", 2, 3},
+            {"qmIngotManasteel", "ingotManasteel", 4, 2},
+            {"qmIngotTerrasteel", "ingotTerrasteel", 1, 3},
+            {"qmCrystalCertusQuartz", "crystalCertusQuartz", 8, 1},
+            {"qmCrystalFluix", "crystalFluix", 4, 1},
+            {"qmCircuitBasic", "circuitBasic", 4, 2},
+            {"qmCircuitAdvanced", "circuitAdvanced", 2, 3},
+            {"qmGemApatite", "gemApatite", 16, 1},
+            {"qmGemAmber", "gemAmber", 4, 1},
+            {"qmGemRuby", "gemRuby", 2, 1},
+            {"qmGemSapphire", "gemSapphire", 2, 1},
+    };
+    private static final int MATERIALS_LIMIT = 3;
     /** ПД-4: the Cartographer's hint - its price (chips) and the day's limit. TODO(balance) */
     public static final int WANTED_HINT_CHIPS = com.sc.mob.WantedRulesSC.HINT_CHIPS, WANTED_HINT_LIMIT = 2;
     /** The Power Engineer's three charges share one limit (4 a day for all of them, ПО-10): their counter. */
@@ -204,15 +258,18 @@ public final class TradeTableSC {
                 ReputationSC.HONOURED, TradeRulesSC.CRUMBS_PER_WEEK, true, SettlementSC.WEEK_DAYS));
         buildF3(l, anyone, acq, partner, own);
         buildF5(l, acq, own);
-        buildF6(l, anyone);
+        buildF6(l, anyone, stranger);
         buildIdeas(l, acq, own);
         for (TradeOfferSC o : l) {
             if (!complete(o)) {
                 return Collections.emptyList();                 // an item missing (not registered yet): ask again later
             }
         }
-        all = Collections.unmodifiableList(l);
-        return all;
+        l = Collections.unmodifiableList(l);
+        if (Loader.instance().hasReachedState(LoaderState.AVAILABLE)) {
+            all = l;                                            // kept only once every mod's materials are in the ore dictionary (MATERIALS)
+        }
+        return l;
     }
 
     /**
@@ -293,12 +350,49 @@ public final class TradeTableSC {
      * Plain sales («Чужак»: open to a «Нарушитель» too, ПД-1); coal is meta 0 only (charcoal would turn 16 logs into a chip). The
      * day's limits are the embassy's (LocalRec.counts, as every ordinary deal).
      */
-    private static void buildF6(List<TradeOfferSC> l, int anyone) {
+    private static void buildF6(List<TradeOfferSC> l, int anyone, int stranger) {
         NpcKindSC k = NpcKindSC.QUARTERMASTER;
+        // 2026-12-03: dearer than the Technologist pays for transistors (BUY_OVER_SELL) and than his own controllers in the Substrate
+        l.add(purchase(QM_TRANSISTORS, k, chipsIn(4), item(silicon(SiliconMaterial.TRANSISTOR), 8), stranger, 4));
+        l.add(purchase(QM_CONTROLLERS, k, chipsIn(8), item(silicon(SiliconMaterial.CONTROLLER), 1), stranger, 4));
         l.add(sale(QM_BREAD, k, item(new ItemStack(Items.bread), 16), 1, anyone, 4));
         l.add(sale(QM_LOGS, k, TradeOfferSC.Ingredient.ore("logWood", 32), 1, anyone, 4));
         l.add(sale(QM_COAL, k, item(new ItemStack(Items.coal, 1, 0), 16), 1, anyone, 4));
         l.add(sale(QM_IRON, k, TradeOfferSC.Ingredient.ore("ingotIron", 8), 2, anyone, 3));
+        Object[][] supplies = {                                 // {key, an item, a block or an ore name, how many, chips, a day}
+                {"qmBeef", Items.cooked_beef, 8, 1, 4},
+                {"qmPotato", Items.baked_potato, 16, 1, 4},
+                {"qmLeather", Items.leather, 8, 1, 4},
+                {"qmString", Items.string, 16, 1, 4},
+                {"qmBook", Items.book, 8, 1, 4},
+                {"qmBrick", Items.brick, 32, 1, 4},
+                {"qmGlass", Blocks.glass, 32, 1, 4},
+                {"qmObsidian", Blocks.obsidian, 8, 1, 4},
+                {"qmGunpowder", Items.gunpowder, 8, 1, 4},
+                {"qmSlime", Items.slime_ball, 8, 1, 4},
+                {"qmRedstone", "dustRedstone", 24, 1, 4},
+                {"qmGlowstone", "dustGlowstone", 16, 1, 4},
+                {"qmLapis", "gemLapis", 16, 1, 4},
+                {"qmQuartz", "gemQuartz", 16, 1, 4},
+                {"qmGold", "ingotGold", 4, 2, 3},
+                {"qmBlaze", Items.blaze_rod, 4, 2, 3},
+                {"qmPearl", Items.ender_pearl, 4, 2, 3},
+                {"qmEmerald", "gemEmerald", 2, 3, 3},
+                {"qmDiamond", "gemDiamond", 1, 2, 3},
+        };
+        for (Object[] s : supplies) {
+            int n = ((Integer) s[2]).intValue();
+            TradeOfferSC.Ingredient goods = s[1] instanceof String ? TradeOfferSC.Ingredient.ore((String) s[1], n)
+                    : item(s[1] instanceof Block ? new ItemStack((Block) s[1]) : new ItemStack((Item) s[1]), n);
+            l.add(sale((String) s[0], k, goods, ((Integer) s[3]).intValue(), anyone, ((Integer) s[4]).intValue()));
+        }
+        for (Object[] m : MATERIALS) {
+            String ore = (String) m[1];
+            if (OreDictionary.doesOreNameExist(ore) && !OreDictionary.getOres(ore).isEmpty()) {
+                l.add(sale((String) m[0], k, TradeOfferSC.Ingredient.ore(ore, ((Integer) m[2]).intValue()), ((Integer) m[3]).intValue(), anyone,
+                        MATERIALS_LIMIT));
+            }
+        }
     }
 
     /**
@@ -449,37 +543,36 @@ public final class TradeTableSC {
      * or «Доверие» (the goods of a deal the player pays no chips for - a sale, a Stolen Cargo back); «sold»: what a deal
      * gives out (a purchase's item). A part of a purchase's price (the GaAs deal's wafer, the Armourer's Controllers) is
      * neither: nothing comes back for it, so no loop chips -> thing -> chips can run through it. The services (ПО-13) stand
-     * aside: they give the player's own thing back, their parts are a price.
+     * aside: they give the player's own thing back, their parts are a price. 2026-12-03: a thing sold for chips alone at no less than
+     * TradeRulesSC.BUY_OVER_SELL times what they pay for it (the transistors) is fine: no profit at any level or spread.
      */
     public static List<String> boughtAndSold() {
-        List<TradeOfferSC.Ingredient> bought = new ArrayList<TradeOfferSC.Ingredient>(), sold = new ArrayList<TradeOfferSC.Ingredient>();
-        for (TradeOfferSC o : all()) {
-            if (o.service()) {
+        List<String> both = new ArrayList<String>();
+        for (TradeOfferSC b : all()) {
+            if (b.service() || b.buy()) {
                 continue;
             }
-            if (!o.buy()) {
-                for (TradeOfferSC.Ingredient i : o.in) {
-                    if (i != null && !i.isChips()) {
-                        bought.add(i);
-                    }
+            for (TradeOfferSC o : all()) {
+                if (o.service() || o.outKind != TradeOfferSC.OUT_ITEM || o.out == null || o.out.isChips() || dearer(o, b)) {
+                    continue;
                 }
-            }
-            if (o.outKind == TradeOfferSC.OUT_ITEM && o.out != null && !o.out.isChips()) {
-                sold.add(o.out);
-            }
-        }
-        List<String> both = new ArrayList<String>();
-        for (TradeOfferSC.Ingredient b : bought) {
-            for (TradeOfferSC.Ingredient o : sold) {
-                ItemStack os = o.display();
-                for (ItemStack bs : b.choices()) {
-                    if (bs != null && os != null && (b.matches(os) || o.matches(bs))) {
-                        both.add(bs.getDisplayName());
+                ItemStack os = o.out.display();
+                for (TradeOfferSC.Ingredient i : b.in) {
+                    for (ItemStack bs : i == null || i.isChips() ? Collections.<ItemStack>emptyList() : i.choices()) {
+                        if (bs != null && os != null && (i.matches(os) || o.out.matches(bs))) {
+                            both.add(bs.getDisplayName());
+                        }
                     }
                 }
             }
         }
         return both;
+    }
+
+    /** A piece bought from `o` (chips alone) costs at least BUY_OVER_SELL times what the sale `b` (one thing for chips) pays for it. */
+    private static boolean dearer(TradeOfferSC o, TradeOfferSC b) {
+        return o.in.length == 1 && o.in[0].isChips() && b.sell() && b.in.length == 1
+                && o.in[0].count * b.in[0].count >= TradeRulesSC.BUY_OVER_SELL * b.out.count * o.out.count;
     }
 
     /**

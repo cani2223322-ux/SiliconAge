@@ -1075,7 +1075,8 @@ final class SelfTestEmbassySC {
             boolean there = EmbassyTradeSC.allowed(o, emb);
             open += there ? 1 : 0;
             if (there && o.buy() && (o.outKind == TradeOfferSC.OUT_ITEM || o.outKind == TradeOfferSC.OUT_MAP)
-                    && !TradeTableSC.CART_CAPSULE.equals(o.key) && !TradeTableSC.CART_MAP.equals(o.key)) {
+                    && !TradeTableSC.CART_CAPSULE.equals(o.key) && !TradeTableSC.CART_MAP.equals(o.key)
+                    && !TradeTableSC.QM_TRANSISTORS.equals(o.key) && !TradeTableSC.QM_CONTROLLERS.equals(o.key)) {
                 bought.append(' ').append(o.key);
             }
             if (o.sell() && o.kind != NpcKindSC.QUARTERMASTER && o.minLevel < ReputationSC.OWN) {
@@ -1118,6 +1119,21 @@ final class SelfTestEmbassySC {
                 }
             }
         }
+        // 2026-12-03: transistors and controllers sold by the Quartermaster; a deal for an ore name only where something has that name
+        for (String k : new String[]{TradeTableSC.QM_TRANSISTORS, TradeTableSC.QM_CONTROLLERS}) {
+            TradeOfferSC o = TradeTableSC.byKey(k);
+            if (o == null || !o.buy() || o.minLevel != ReputationSC.STRANGER || !EmbassyTradeSC.allowed(o, emb)) {
+                qm.append(' ').append(k);
+            }
+        }
+        StringBuilder qmAll = new StringBuilder();
+        for (TradeOfferSC o : TradeTableSC.offers(NpcKindSC.QUARTERMASTER)) {
+            qmAll.append(' ').append(o.key);
+            if (o.sell() && o.in[0].display() == null) {
+                qm.append(' ').append(o.key).append(":nothing");
+            }
+        }
+        info("the Quartermaster's deals:" + qmAll);
         List<String> both = TradeTableSC.boughtAndSold();
         // the Ambassador's contracts: the supply three (6 chips, +15), the dispatch (10, +30), the tantalum capacitors kept
         StringBuilder contracts = new StringBuilder();

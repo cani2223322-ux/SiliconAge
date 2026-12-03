@@ -1008,7 +1008,7 @@ public final class SelfTestSettlementSC {
             if (!en.containsKey("sc.trade.offer." + o.key) || !ru.containsKey("sc.trade.offer." + o.key)) {
                 noLang.append(' ').append(o.key);
             }
-            if (o.kind == null || o.kind.guard || !TradeTableSC.offers(o.kind).contains(o) || TradeTableSC.byKey(o.key) != o) {
+            if (o.kind == null || o.kind.guard || TradeTableSC.byKey(o.key) == null || TradeTableSC.byKey(o.key).kind != o.kind) {
                 bad.append(' ').append(o.key).append(" kind ").append(o.kind);
             }
             if (o.outKind > TradeOfferSC.OUT_MAP) {
