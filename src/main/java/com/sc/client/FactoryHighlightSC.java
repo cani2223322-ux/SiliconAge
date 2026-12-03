@@ -14,8 +14,8 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.common.MinecraftForge;
 
 /**
- * The Ore Processing Plant's «Показать» / «Подсветить в мире»: blocks outlined in the world for a few seconds, seen through walls
- * (a hatch blue, the wrong blocks of the box red) - BridgeHighlightSC's way, for several blocks at once.
+ * Blocks outlined in the world for a few seconds, seen through walls: the Ore Processing Plant's «Показать» / «Подсветить в мире»
+ * (a hatch blue, the wrong blocks of the box red) and the bridge's «Проверить» (BridgeHighlightSC).
  */
 public final class FactoryHighlightSC {
 

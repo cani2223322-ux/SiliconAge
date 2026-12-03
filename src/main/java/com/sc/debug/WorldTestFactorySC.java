@@ -53,40 +53,17 @@ public class WorldTestFactorySC {
             feed(w);
         }
         if (c != null && ticks > 60 && ticks < 3000) {
-            c.fillEnergyForTest();
+            c.setEnergyStoredClient(c.getMaxEnergyStored());
         }
         if (ticks == 2900) {
             check(w);
         }
     }
 
-    private final java.util.List<net.minecraftforge.common.ForgeChunkManager.Ticket> tickets =
-            new java.util.ArrayList<net.minecraftforge.common.ForgeChunkManager.Ticket>();
-
-    /** Keeps the chunks of blocks x0..x1, z0..z1 loaded (a world test has no player near: they would unload and stop ticking). */
-    private void hold(World w, int x0, int z0, int x1, int z1) {
-        net.minecraftforge.common.ForgeChunkManager.Ticket t = net.minecraftforge.common.ForgeChunkManager.requestTicket(
-                com.sc.SCMod.instance, w, net.minecraftforge.common.ForgeChunkManager.Type.NORMAL);
-        if (t == null) {
-            return;
-        }
-        tickets.add(t);
-        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
-            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
-                net.minecraftforge.common.ForgeChunkManager.forceChunk(t, new net.minecraft.world.ChunkCoordIntPair(cx, cz));
-            }
-        }
-    }
-
-    private void release() {
-        for (net.minecraftforge.common.ForgeChunkManager.Ticket t : tickets) {
-            net.minecraftforge.common.ForgeChunkManager.releaseTicket(t);
-        }
-        tickets.clear();
-    }
+    private final WorldTestChunksSC chunks = new WorldTestChunksSC();
 
     private void build(World w) {
-        hold(w, X - 3, Z - 3, X + 7, Z + 7);
+        chunks.hold(w, X - 3, Z - 3, X + 7, Z + 7);
         for (int x = X - 3; x <= X + 7; x++) {
             for (int z = Z - 3; z <= Z + 7; z++) {
                 for (int y = Y - 1; y <= Y + 4; y++) {
@@ -143,9 +120,9 @@ public class WorldTestFactorySC {
     private void feed(World w) {
         TileEntity ih = w.getTileEntity(X, Y + 1, Z + 2), fh = w.getTileEntity(X + 4, Y + 1, Z + 2);
         ItemStack ore = new ItemStack(Blocks.iron_ore, ORES);
-        TileEntityFactorySC.putInto((IInventory) ih, ForgeDirection.WEST.ordinal(), ore);
+        ore.stackSize = com.sc.util.InvUtilSC.insert((IInventory) ih, ForgeDirection.EAST, ore);
         ItemStack cobble = new ItemStack(Blocks.cobblestone, 1);
-        TileEntityFactorySC.putInto((IInventory) ih, ForgeDirection.WEST.ordinal(), cobble);
+        cobble.stackSize = com.sc.util.InvUtilSC.insert((IInventory) ih, ForgeDirection.EAST, cobble);
         int water = ((TileEntityFactoryHatchSC) fh).fill(ForgeDirection.EAST, new FluidStack(FluidRegistry.WATER, 16000), true);
         int lava = ((TileEntityFactoryHatchSC) fh).fill(ForgeDirection.EAST, new FluidStack(FluidRegistry.LAVA, 1000), true);
         boolean ok = ore.stackSize == 0 && cobble.stackSize == 0 && water == 16000 && lava == 0;
@@ -190,6 +167,6 @@ public class WorldTestFactorySC {
             }
         }
         c = null;
-        release();
+        chunks.releaseAll();
     }
 }

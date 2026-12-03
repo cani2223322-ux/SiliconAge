@@ -46,25 +46,25 @@ public class TileEntityFactoryPartSC extends TileEntityEnergyBase {
         }
     }
 
-    /** The controller whose formed plant holds this part (null: none). */
-    public TileEntityFactorySC controller() {
+    /** The controller the last scan bound this part to, if it still stands there. */
+    private TileEntityFactorySC boundController() {
         if (!bound || worldObj == null || !worldObj.blockExists(cx, cy, cz)) {
             return null;
         }
         TileEntity te = worldObj.getTileEntity(cx, cy, cz);
-        if (te instanceof TileEntityFactorySC && ((TileEntityFactorySC) te).owns(xCoord, yCoord, zCoord)) {
-            return (TileEntityFactorySC) te;
-        }
-        return null;
+        return te instanceof TileEntityFactorySC ? (TileEntityFactorySC) te : null;
+    }
+
+    /** The controller whose formed plant holds this part (null: none). */
+    public TileEntityFactorySC controller() {
+        TileEntityFactorySC c = boundController();
+        return c != null && c.owns(xCoord, yCoord, zCoord) ? c : null;
     }
 
     /** Where its controller stands, if it still holds this part in a box (formed or not) - the click opens its screen. */
     public int[] controllerAt() {
-        if (!bound || worldObj == null || !worldObj.blockExists(cx, cy, cz)) {
-            return null;
-        }
-        TileEntity te = worldObj.getTileEntity(cx, cy, cz);
-        return te instanceof TileEntityFactorySC && ((TileEntityFactorySC) te).inBox(xCoord, yCoord, zCoord) ? new int[]{cx, cy, cz} : null;
+        TileEntityFactorySC c = boundController();
+        return c != null && c.inBox(xCoord, yCoord, zCoord) ? new int[]{cx, cy, cz} : null;
     }
 
     /** The controller: up to `max` EU out of the buffer. */

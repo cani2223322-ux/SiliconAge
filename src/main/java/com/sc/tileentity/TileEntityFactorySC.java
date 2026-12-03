@@ -72,6 +72,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     private static final int SCAN_SAFETY = 600, SCAN_MIN_GAP = 4, SCAN_WAIT = 20;
     private static final Random RAND = new Random();
+    private static final int[] NO_SLOTS = new int[0];
 
     private static final java.util.Set<TileEntityFactorySC> LOADED =
             Collections.newSetFromMap(new java.util.WeakHashMap<TileEntityFactorySC, Boolean>());
@@ -82,8 +83,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             return;
         }
         for (TileEntityFactorySC c : LOADED) {
-            if (c.worldObj == world && !c.isInvalid() && Math.abs(c.xCoord - x) <= 5 && Math.abs(c.yCoord - y) <= 2
-                    && Math.abs(c.zCoord - z) <= 5) {
+            if (c.worldObj == world && !c.isInvalid() && Math.abs(c.xCoord - x) <= SZ && Math.abs(c.yCoord - y) <= SY - 1
+                    && Math.abs(c.zCoord - z) <= SZ) {
                 c.dirty = true;
             }
         }
@@ -219,23 +220,24 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return n;
     }
 
-    /** The first busy machine of a stage: its piece (null - idle) and progress 0..100. */
-    public ItemStack stageJob(int stage) {
+    private Station firstBusy(int stage) {
         for (Station s : stations) {
             if (s.stage == stage && s.job != null) {
-                return s.job;
+                return s;
             }
         }
         return null;
     }
 
+    /** The first busy machine of a stage: its piece (null - idle) and progress 0..100. */
+    public ItemStack stageJob(int stage) {
+        Station s = firstBusy(stage);
+        return s == null ? null : s.job;
+    }
+
     public int stageProgress(int stage) {
-        for (Station s : stations) {
-            if (s.stage == stage && s.job != null) {
-                return s.total <= 0 ? 0 : Math.min(100, s.progress * 100 / s.total);
-            }
-        }
-        return 0;
+        Station s = firstBusy(stage);
+        return s == null || s.total <= 0 ? 0 : Math.min(100, s.progress * 100 / s.total);
     }
 
     /** Ores crushed in the last minute. */
@@ -307,19 +309,11 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     /** (x, y, z) is a block of this controller's box (its walls). */
     public boolean inBox(int x, int y, int z) {
-        for (int a = 0; a < SX; a++) {
-            for (int b = 0; b < SY; b++) {
-                for (int c = 0; c < SZ; c++) {
-                    if (shell(a, b, c)) {
-                        int[] w = world(a, b, c);
-                        if (w[0] == x && w[1] == y && w[2] == z) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-        return false;
+        ForgeDirection in = ForgeDirection.getOrientation(facing).getOpposite();
+        ForgeDirection r = in.getRotation(ForgeDirection.UP);
+        int dx = x - xCoord, dz = z - zCoord;
+        int a = lat + dx * r.offsetX + dz * r.offsetZ, b = y - yCoord + 1, c = dx * in.offsetX + dz * in.offsetZ;
+        return a >= 0 && a < SX && b >= 0 && b < SY && c >= 0 && c < SZ && shell(a, b, c);
     }
 
     public boolean owns(int x, int y, int z) {
@@ -339,11 +333,6 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     }
 
     // ------------------------------------------------------------------ the tick
-
-    @Override
-    public boolean canUpdate() {
-        return true;
-    }
 
     @Override
     public void updateEntity() {
@@ -406,7 +395,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             if (room <= 0) {
                 return;
             }
-            if (!p.isInvalid()) {
+            if (!p.isInvalid() && p.getEnergyStored() > 0) {
                 addEnergy(p.drainForFactory(room));
             }
         }
@@ -414,8 +403,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     /** Up to 4 items a tick from the inputs into the chain (filtered ones - straight to the outputs). */
     private void pullInput() {
-        int taken = 0;
-        for (int k = 0; k < IN_SLOTS && taken < 4 && inWork() < WORK_LIMIT; k++) {
+        int taken = 0, room = WORK_LIMIT - inWork();
+        for (int k = 0; k < IN_SLOTS && taken < 4 && taken < room; k++) {
             int i = (inputCursor + k) % IN_SLOTS;
             ItemStack s = slots[i];
             if (s == null) {
@@ -480,6 +469,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     /** Merges `s` into the outputs; what didn't fit stays in `s`. */
     private void insertOutput(ItemStack s) {
+        int before = s.stackSize;
         for (int pass = 0; pass < 2 && s.stackSize > 0; pass++) {
             for (int i = FIRST_OUT; i < FIRST_FILTER && s.stackSize > 0; i++) {
                 ItemStack o = slots[i];
@@ -497,7 +487,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                 }
             }
         }
-        markDirty();
+        if (s.stackSize != before) {
+            markDirty();
+        }
     }
 
     /** Idle machines take the next piece of their stage. */
@@ -544,7 +536,6 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                     return false;
                 }
                 inTank.drain(r.fluidInputA.amount, true);
-                routeKey++;
             }
             ticks = m != null ? m.effectiveTicks(r) : TileEntityMachineSC.configTicks(r.ticks);
         }
@@ -622,7 +613,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return w.next;
     }
 
-    private boolean washWater() {
+    /** Water enough for one washing. */
+    public boolean washWater() {
         FluidStack f = inTank.getFluid();
         return f != null && f.amount >= 1000;
     }
@@ -653,9 +645,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return recipe(st, s) != null;
     }
 
+    /** Crushed / purified crushed ore (any mod's: "crushed*" in the ore dictionary). */
     private static boolean chainItem(ItemStack s) {
-        Item i = s.getItem();
-        return i == com.sc.init.ModItems.crushedOre || i == com.sc.init.ModItems.purifiedCrushedOre;
+        return hasOrePrefix(s, "crushed");
     }
 
     private MachineRecipe recipe(int st, ItemStack s) {
@@ -914,7 +906,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                         continue;
                     }
                     int before = slots[i].stackSize;
-                    putInto((IInventory) te, d.getOpposite().ordinal(), slots[i]);
+                    slots[i].stackSize = com.sc.util.InvUtilSC.insert((IInventory) te, d, slots[i]);
                     moved += before - slots[i].stackSize;
                     if (slots[i].stackSize <= 0) {
                         slots[i] = null;
@@ -926,43 +918,6 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             markDirty();
         }
         return moved;
-    }
-
-    /** Puts what it can of `s` into `inv` through face `side`; the rest stays in `s`. */
-    public static void putInto(IInventory inv, int side, ItemStack s) {
-        int[] idx;
-        if (inv instanceof ISidedInventory) {
-            idx = ((ISidedInventory) inv).getAccessibleSlotsFromSide(side);
-        } else {
-            idx = new int[inv.getSizeInventory()];
-            for (int i = 0; i < idx.length; i++) {
-                idx[i] = i;
-            }
-        }
-        for (int pass = 0; pass < 2 && s.stackSize > 0; pass++) {
-            for (int i : idx) {
-                if (s.stackSize <= 0) {
-                    break;
-                }
-                if (!inv.isItemValidForSlot(i, s) || inv instanceof ISidedInventory && !((ISidedInventory) inv).canInsertItem(i, s, side)) {
-                    continue;
-                }
-                ItemStack o = inv.getStackInSlot(i);
-                int limit = Math.min(s.getMaxStackSize(), inv.getInventoryStackLimit());
-                if (pass == 0 && o != null && o.isItemEqual(s) && ItemStack.areItemStackTagsEqual(o, s) && o.stackSize < limit) {
-                    int n = Math.min(s.stackSize, limit - o.stackSize);
-                    o.stackSize += n;
-                    s.stackSize -= n;
-                    inv.setInventorySlotContents(i, o);
-                } else if (pass == 1 && o == null) {
-                    ItemStack put = s.copy();
-                    put.stackSize = Math.min(s.stackSize, limit);
-                    s.stackSize -= put.stackSize;
-                    inv.setInventorySlotContents(i, put);
-                }
-            }
-        }
-        inv.markDirty();
     }
 
     /** «Сортировать»: the outputs merged and in order (by item, then damage). */
@@ -1109,7 +1064,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** Only through the hatches: the controller's own faces take and give nothing. */
     @Override
     public int[] getAccessibleSlotsFromSide(int side) {
-        return new int[0];
+        return NO_SLOTS;
     }
 
     @Override
@@ -1293,10 +1248,5 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     public void scanForTest() {
         dirty = false;
         waiting = !scan();
-    }
-
-    /** For the world test: the buffer full. */
-    public void fillEnergyForTest() {
-        setEnergyStoredClient(BUFFER);
     }
 }

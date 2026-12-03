@@ -37,6 +37,8 @@ public class ContainerFactorySC extends Container {
 
     private final TileEntityFactorySC te;
     private final IntSyncSC sync = new IntSyncSC(COUNT);
+    /** detectAndSendChanges' values, reused every tick. */
+    private final int[] values = new int[COUNT];
     private int tab;
 
     // ---- the client's copy
@@ -49,13 +51,15 @@ public class ContainerFactorySC extends Container {
     public ContainerFactorySC(InventoryPlayer playerInv, TileEntityFactorySC te) {
         this.te = te;
         for (int i = 0; i < TileEntityFactorySC.IN_SLOTS; i++) {
-            addSlotToContainer(new Slot(te, i, IN_X + (i % 3) * 18, IN_Y + (i / 3) * 18));
+            addSlotToContainer(new Slot(te, i, slotX(i), slotY(i)));
         }
         for (int i = 0; i < TileEntityFactorySC.OUT_SLOTS; i++) {
-            addSlotToContainer(new SlotOut(te, TileEntityFactorySC.FIRST_OUT + i, OUT_X + (i % 4) * 18, OUT_Y + (i / 4) * 18));
+            int k = TileEntityFactorySC.FIRST_OUT + i;
+            addSlotToContainer(new SlotOut(te, k, slotX(k), slotY(k)));
         }
         for (int i = 0; i < TileEntityFactorySC.FILTER_SLOTS; i++) {
-            addSlotToContainer(new SlotFilter(te, TileEntityFactorySC.FIRST_FILTER + i, FILTER_X + i * 18, FILTER_Y));
+            int k = TileEntityFactorySC.FIRST_FILTER + i;
+            addSlotToContainer(new SlotFilter(te, k, slotX(k), slotY(k)));
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -66,6 +70,27 @@ public class ContainerFactorySC extends Container {
             addSlotToContainer(new Slot(playerInv, col, INV_X + col * 18, HOTBAR_Y));
         }
         setTab(TAB_CHAIN);
+    }
+
+    /** Where the plant's slot i sits on the window (inputs 3 x 3, outputs 4 x 3, filters in a row). */
+    public static int slotX(int i) {
+        if (i < TileEntityFactorySC.IN_SLOTS) {
+            return IN_X + (i % 3) * 18;
+        }
+        if (i < TileEntityFactorySC.FIRST_FILTER) {
+            return OUT_X + ((i - TileEntityFactorySC.FIRST_OUT) % 4) * 18;
+        }
+        return FILTER_X + (i - TileEntityFactorySC.FIRST_FILTER) * 18;
+    }
+
+    public static int slotY(int i) {
+        if (i < TileEntityFactorySC.IN_SLOTS) {
+            return IN_Y + (i / 3) * 18;
+        }
+        if (i < TileEntityFactorySC.FIRST_FILTER) {
+            return OUT_Y + ((i - TileEntityFactorySC.FIRST_OUT) / 4) * 18;
+        }
+        return FILTER_Y;
     }
 
     public TileEntityFactorySC factory() {
@@ -82,20 +107,8 @@ public class ContainerFactorySC extends Container {
         for (int i = 0; i < TileEntityFactorySC.SLOTS; i++) {
             Slot s = (Slot) inventorySlots.get(i);
             boolean shown = i < TileEntityFactorySC.FIRST_FILTER ? t == TAB_CHAIN || t == TAB_STORE : t == TAB_STORE;
-            int x, y;
-            if (i < TileEntityFactorySC.IN_SLOTS) {
-                x = IN_X + (i % 3) * 18;
-                y = IN_Y + (i / 3) * 18;
-            } else if (i < TileEntityFactorySC.FIRST_FILTER) {
-                int k = i - TileEntityFactorySC.FIRST_OUT;
-                x = OUT_X + (k % 4) * 18;
-                y = OUT_Y + (k / 4) * 18;
-            } else {
-                x = FILTER_X + (i - TileEntityFactorySC.FIRST_FILTER) * 18;
-                y = FILTER_Y;
-            }
-            s.xDisplayPosition = shown ? x : -5000;
-            s.yDisplayPosition = shown ? y : -5000;
+            s.xDisplayPosition = shown ? slotX(i) : -5000;
+            s.yDisplayPosition = shown ? slotY(i) : -5000;
         }
     }
 
@@ -151,7 +164,7 @@ public class ContainerFactorySC extends Container {
     @Override
     public void detectAndSendChanges() {
         super.detectAndSendChanges();
-        int[] v = new int[COUNT];
+        int[] v = values;
         v[V_ENERGY] = te.getEnergyStored();
         v[V_EUT] = te.euPerTickShown();
         v[V_STATUS] = te.status();

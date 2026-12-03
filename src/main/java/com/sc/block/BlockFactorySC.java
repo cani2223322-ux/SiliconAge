@@ -183,10 +183,7 @@ public class BlockFactorySC extends Block {
         if (te instanceof TileEntityFactorySC && placer != null) {
             int q = MathHelper.floor_double(placer.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;
             int[] toward = {2, 5, 3, 4};                       // the face looking back at the placer
-            ((TileEntityFactorySC) te).setFacing(toward[q]);
-        }
-        if (!world.isRemote) {
-            TileEntityFactorySC.markNear(world, x, y, z);
+            ((TileEntityFactorySC) te).setFacing(toward[q]);         // onBlockAdded already told the plants near
         }
     }
 
@@ -229,10 +226,5 @@ public class BlockFactorySC extends Block {
         e.motionY = 0.2;
         e.motionZ = world.rand.nextGaussian() * 0.05;
         world.spawnEntityInWorld(e);
-    }
-
-    @Override
-    public boolean hasComparatorInputOverride() {
-        return false;
     }
 }

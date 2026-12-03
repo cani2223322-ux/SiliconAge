@@ -36,16 +36,7 @@ public final class GuiBigSC {
 
     /** The panel, its title bar, the divider above the inventory and the inventory's pockets. */
     public static void window(int x, int y, boolean upgrades, int upgradeSlots) {
-        rect(x, y, W, H, 0xFF1E2024);
-        rect(x + 1, y + 1, W - 2, H - 2, PANEL);
-        rect(x + 1, y + 1, W - 3, 1, 0xFFECF0F6);
-        rect(x + 1, y + 1, 1, H - 3, 0xFFE2E8F0);
-        rect(x + 2, y + H - 2, W - 3, 1, 0xFF6E747E);
-        rect(x + W - 2, y + 2, 1, H - 3, 0xFF767C86);
-        rect(x + 3, y + 3, W - 6, 1, 0xFF6E747E);                 // the title bar, inset
-        rect(x + 3, y + 3, 1, 13, 0xFF6E747E);
-        rect(x + 4, y + 4, W - 8, 11, TITLE_BAR);
-        rect(x + 4, y + 15, W - 8, 1, 0xFFF0F2F6);
+        frame(x, y, W, H);
         rect(x + 7, y + SEPARATOR_Y, GAUGE_X - 10, 1, 0xFF5A606A);
         rect(x + 7, y + SEPARATOR_Y + 1, GAUGE_X - 10, 1, 0xFFF0F2F6);
         for (int r = 0; r < 3; r++) {
@@ -62,6 +53,20 @@ public final class GuiBigSC {
             }
         }
         GL11.glColor4f(1F, 1F, 1F, 1F);
+    }
+
+    /** The steel panel w x h with its bevels and the dark title bar (any size - the wide screens use it too). */
+    public static void frame(int x, int y, int w, int h) {
+        rect(x, y, w, h, 0xFF1E2024);
+        rect(x + 1, y + 1, w - 2, h - 2, PANEL);
+        rect(x + 1, y + 1, w - 3, 1, 0xFFECF0F6);
+        rect(x + 1, y + 1, 1, h - 3, 0xFFE2E8F0);
+        rect(x + 2, y + h - 2, w - 3, 1, 0xFF6E747E);
+        rect(x + w - 2, y + 2, 1, h - 3, 0xFF767C86);
+        rect(x + 3, y + 3, w - 6, 1, 0xFF6E747E);                 // the title bar, inset
+        rect(x + 3, y + 3, 1, 13, 0xFF6E747E);
+        rect(x + 4, y + 4, w - 8, 11, TITLE_BAR);
+        rect(x + 4, y + 15, w - 8, 1, 0xFFF0F2F6);
     }
 
     /** A steel slot pocket round the 16x16 item area at (x, y). */

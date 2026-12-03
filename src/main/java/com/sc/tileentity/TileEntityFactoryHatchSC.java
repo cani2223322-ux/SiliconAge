@@ -27,6 +27,7 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     public static final int MODE_AUTO = 0, MODE_IN = 1, MODE_OUT = 2;
     private static final int[] ALL = new int[TileEntityFactorySC.IN_SLOTS + TileEntityFactorySC.OUT_SLOTS];
     private static final int[] NONE = new int[0];
+    private static final FluidTankInfo[] NO_TANKS = new FluidTankInfo[0];
 
     static {
         for (int i = 0; i < ALL.length; i++) {
@@ -184,14 +185,13 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
 
     @Override
     public boolean canDrain(ForgeDirection from, Fluid fluid) {
-        TileEntityFactorySC c = fluidController();
-        return c != null && canOut();
+        return fluidController() != null && canOut();
     }
 
     @Override
     public FluidTankInfo[] getTankInfo(ForgeDirection from) {
         TileEntityFactorySC c = fluidController();
-        return c == null ? new FluidTankInfo[0] : new FluidTankInfo[]{c.inTank().getInfo(), c.outTank().getInfo()};
+        return c == null ? NO_TANKS : new FluidTankInfo[]{c.inTank().getInfo(), c.outTank().getInfo()};
     }
 
     // ------------------------------------------------------------------ the mode: saved, and sent to the client for the face
