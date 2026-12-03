@@ -49,7 +49,8 @@ public class GuiFactorySC extends GuiContainer {
 
     private final ContainerFactorySC box;
     private final TileEntityFactorySC te;
-    private int layer = 1;
+    /** The layer picked on the «Постройка» tab; -1 - none yet: the first wrong block's, else the machines' one. */
+    private int layer = -1;
     private final List<GuiButton> chainButtons = new ArrayList<GuiButton>(), storeButtons = new ArrayList<GuiButton>(),
             hatchButtons = new ArrayList<GuiButton>(), buildButtons = new ArrayList<GuiButton>();
     private TextFitSC.Tab[] tabs;
@@ -124,9 +125,13 @@ public class GuiFactorySC extends GuiContainer {
         modeButton.displayString = Lang.tr(te.toIngots() ? "sc.gui.factory.toIngots" : "sc.gui.factory.toDust");
         for (GuiButton b : buildButtons) {
             if (b.id >= B_LAYER && b.id < B_LAYER + 3) {
-                b.enabled = b.id - B_LAYER != layer;
+                b.enabled = b.id - B_LAYER != layer();
             }
         }
+    }
+
+    private int layer() {
+        return layer >= 0 ? layer : te.badCount() > 0 ? Math.max(0, Math.min(TileEntityFactorySC.SY - 1, te.badAt()[1] - te.yCoord + 1)) : 1;
     }
 
     private static void show(List<GuiButton> group, boolean on) {
@@ -280,7 +285,7 @@ public class GuiFactorySC extends GuiContainer {
         for (int c = 0; c < TileEntityFactorySC.SZ; c++) {
             for (int a = 0; a < TileEntityFactorySC.SX; a++) {
                 int px = x + GRID_X + a * CELL, py = y + GRID_Y + (TileEntityFactorySC.SZ - 1 - c) * CELL;
-                int code = te.cell(TileEntityFactorySC.cellIndex(TileEntityFactorySC.SX - 1 - a, layer, c));
+                int code = te.cell(TileEntityFactorySC.cellIndex(a, layer(), c));
                 boolean bad = (code & TileEntityFactorySC.BAD) != 0;
                 rect(px - 1, py - 1, CELL, CELL, bad ? 0xFFE03C3C : GuiHoloSC.CYAN_DIM);
                 rect(px, py, CELL - 2, CELL - 2, bad ? 0xFF3A0E0E : 0xFF0E1A26);
@@ -368,7 +373,7 @@ public class GuiFactorySC extends GuiContainer {
     private void storeFront() {
         slotsCaptions();
         int y = SY + 8;
-        fit(Lang.tr("sc.gui.factory.inwork", box.inWork, TileEntityFactorySC.WORK_LIMIT), MID_X, y, MID_W, GuiHoloSC.VALUE);
+        fit(Lang.tr("sc.gui.factory.inwork", box.inWork), MID_X, y, MID_W, GuiHoloSC.VALUE);
         fit(Lang.tr("sc.gui.factory.processed", num(box.processed)), MID_X, y + 10, MID_W, GuiHoloSC.LABEL);
         fit(Lang.tr("sc.gui.factory.byproducts", num(box.byproducts)), MID_X, y + 20, MID_W, GuiHoloSC.LABEL);
         fit(statusText(), MID_X, y + 30, MID_W, statusColour());
@@ -408,7 +413,7 @@ public class GuiFactorySC extends GuiContainer {
         for (int c = 0; c < TileEntityFactorySC.SZ; c++) {
             for (int a = 0; a < TileEntityFactorySC.SX; a++) {
                 int px = GRID_X + a * CELL, py = GRID_Y + (TileEntityFactorySC.SZ - 1 - c) * CELL;
-                int code = te.cell(TileEntityFactorySC.cellIndex(TileEntityFactorySC.SX - 1 - a, layer, c));
+                int code = te.cell(TileEntityFactorySC.cellIndex(a, layer(), c));
                 ItemStack icon = iconOf(code & ~TileEntityFactorySC.BAD);
                 if (icon != null) {
                     item(icon, px, py);

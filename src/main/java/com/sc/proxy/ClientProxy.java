@@ -57,6 +57,9 @@ public class ClientProxy extends CommonProxy {
         cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(com.sc.client.ToolWheelSC.INSTANCE);   // ClientTickEvent
         cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(com.sc.client.UpdateClientSC.INSTANCE);   // «Есть обновление»
         cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(com.sc.client.SiteMessageSC.INSTANCE);    // «У мода есть свой сайт»
+        if (com.sc.debug.GuiShotSC.wanted()) {          // developer check of the plant's screen only (-Dsc.guishot)
+            cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(com.sc.debug.GuiShotSC.INSTANCE);
+        }
         if (com.sc.debug.PackCheckSC.wanted()) {        // developer check of a whole pack only (-Dsc.packcheck)
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(com.sc.debug.PackCheckSC.INSTANCE);
         }
