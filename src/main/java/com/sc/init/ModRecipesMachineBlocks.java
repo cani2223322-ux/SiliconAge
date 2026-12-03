@@ -66,6 +66,9 @@ public final class ModRecipesMachineBlocks {
         // the water intake: no energy, vanilla parts only - the first boiler's water before there is any power
         OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.waterIntake), new Object[]{
                 "ISI", "IBI", "III", 'I', i, 'S', new ItemStack(Blocks.glass), 'B', new ItemStack(Items.bucket)});
+        // the disposal tank: cheap on purpose - waste needs a place from the first machine on
+        OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.disposalTank), new Object[]{
+                "CCC", "CBC", "CCC", 'C', "cobblestone", 'B', new ItemStack(Items.bucket)});
         machine(MachineType.BOILER_LV, i, c, new ItemStack(Items.bucket), new ItemStack(Blocks.furnace));
         machine(MachineType.ELECTRIC_FURNACE, i, c, new ItemStack(ModItems.component("copperCoil")), new ItemStack(Blocks.furnace));
 

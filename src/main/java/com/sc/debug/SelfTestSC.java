@@ -7279,6 +7279,15 @@ public final class SelfTestSC {
                         && pumpTe.isItemValidForSlot(TileEntityMachineSC.FIRST_UPGRADE_SLOT, ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TANK_EXTENSION))
                         && pumpTe.pumpRate() == TileEntityMachineSC.PUMP_RATE && com.sc.tileentity.TileEntityWaterIntakeSC.RATE == 50,
                 "water: the pump (machineSC3:1) and the intake craft; the pump takes tank extensions, 100 mB/t; the intake 50 mB/t");
+        ItemStack[] disposalOut = new ItemStack[1];
+        craft3(disposalOut, new String[]{"ccc", "cbc", "ccc"}, 'c', new ItemStack(net.minecraft.init.Blocks.cobblestone), 'b', bucket);
+        com.sc.tileentity.TileEntityDisposalSC disposal = new com.sc.tileentity.TileEntityDisposalSC();
+        net.minecraftforge.fluids.FluidStack waste = new net.minecraftforge.fluids.FluidStack(net.minecraftforge.fluids.FluidRegistry.LAVA, 123456);
+        net.minecraftforge.common.util.ForgeDirection up = net.minecraftforge.common.util.ForgeDirection.UP;
+        check(disposalOut[0] != null && disposalOut[0].getItem() == net.minecraft.item.Item.getItemFromBlock(com.sc.init.ModBlocks.disposalTank)
+                        && disposal.fill(up, waste, false) == 123456 && disposal.gone() == 0 && disposal.fill(up, waste, true) == 123456
+                        && disposal.gone() == 123456 && disposal.drain(up, 1000, true) == null,
+                "disposal tank: crafts of cobblestone and a bucket, takes any amount, gives nothing back");
         // 2026-12-01: ingots back to dust in the Crusher (not aluminium: its dust is alumina)
         MachineRecipe agIngot = RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{ModItems.ingot.stackOf(Material.SILVER)}, null, null);
         MachineRecipe feIngot = RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{new ItemStack(net.minecraft.init.Items.iron_ingot)}, null, null);

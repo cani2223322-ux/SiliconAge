@@ -51,6 +51,7 @@ public final class ModBlocks {
     public static com.sc.block.BlockShowerSC shower;
     /** The water intake (2026-12-01): water from two sources beside it into a neighbouring boiler, no energy. */
     public static com.sc.block.BlockWaterIntakeSC waterIntake;
+    public static com.sc.block.BlockDisposalSC disposalTank;
     /** 2026-12-02: the hevea (rubber tree) - its log, the log with a tapping cut, leaves, sapling; the latex cup. */
     public static com.sc.block.BlockHeveaLogSC heveaLog;
     /** 2026-12-03: the Ore Processing Plant - casing, vent casing, controller, item and fluid hatches, socket (BlockFactorySC metas). */
@@ -162,6 +163,9 @@ public final class ModBlocks {
         waterIntake = new com.sc.block.BlockWaterIntakeSC();
         GameRegistry.registerBlock(waterIntake, com.sc.block.ItemBlockWaterIntakeSC.class, "waterIntake");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityWaterIntakeSC.class, "SiliconAge.waterIntake");
+        disposalTank = new com.sc.block.BlockDisposalSC();
+        GameRegistry.registerBlock(disposalTank, com.sc.block.ItemBlockDisposalSC.class, "disposalTank");
+        GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityDisposalSC.class, "SiliconAge.disposalTank");
         heveaLog = new com.sc.block.BlockHeveaLogSC();
         GameRegistry.registerBlock(heveaLog, com.sc.block.ItemBlockHeveaSC.class, "heveaLog");
         heveaTap = new com.sc.block.BlockHeveaTapSC();

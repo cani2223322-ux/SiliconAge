@@ -24,11 +24,12 @@ import net.minecraftforge.fluids.FluidStack;
  * a steel tank of water, a pipe extracting from it, an empty steel tank on the pipe's other side. A: extract filter
  * "lava only" - nothing moves; B: extract filter "water only" - water moves; C: insert filter blacklisting water -
  * nothing moves; D: extract filter blacklisting lava - water moves. Removed afterwards.
+ * E: no filter, the disposal tank instead of the empty one - all the water is gone.
  */
 public class WorldTestFluidFilterSC {
 
     private static final int X = 6100, Y = 200;
-    private static final int[] Z = {0, 4, 8, 12};
+    private static final int[] Z = {0, 4, 8, 12, 16};
     private int ticks;
 
     @SubscribeEvent
@@ -46,6 +47,8 @@ public class WorldTestFluidFilterSC {
             line(w, Z[1], ConnectorInventorySC.FLUID_OUT, filter("water", false));
             line(w, Z[2], ConnectorInventorySC.FLUID_IN, filter("water", true));
             line(w, Z[3], ConnectorInventorySC.FLUID_OUT, filter("lava", true));
+            line(w, Z[4], ConnectorInventorySC.FLUID_OUT, null);
+            w.setBlock(X + 2, Y, Z[4], ModBlocks.disposalTank, 0, 3);
         }
         if (ticks == 160) {
             int a = got(w, Z[0]), b = got(w, Z[1]), c = got(w, Z[2]), d = got(w, Z[3]);
@@ -53,6 +56,8 @@ public class WorldTestFluidFilterSC {
             report(b > 0, "fluid filter: extract whitelist of water lets it through (" + b + " mB moved)");
             report(c == 0, "fluid filter: insert blacklist of water keeps it out of the tank (" + c + " mB moved)");
             report(d > 0, "fluid filter: extract blacklist of lava lets water through (" + d + " mB moved)");
+            long gone = ((com.sc.tileentity.TileEntityDisposalSC) w.getTileEntity(X + 2, Y, Z[4])).gone();
+            report(gone == 4000, "disposal tank: the pipe brought 4000 mB of water, gone " + gone);
             for (int z : Z) {
                 for (int dx = 0; dx <= 2; dx++) {
                     w.setBlockToAir(X + dx, Y, z);

@@ -1029,6 +1029,9 @@ public final class BookContent {
             tanks.add(BookEl.item(s, s.getDisplayName(), Lang.tr("sc.manual.energy.tankline", com.sc.tileentity.TileEntityTankSC.capacityOf(tier))));
         }
         tanks.addAll(paras("sc.manual.energy.tank")).about(new ItemStack(ModBlocks.tankSC, 1, OreDictionary.WILDCARD_VALUE));
+        ItemStack disposal = new ItemStack(ModBlocks.disposalTank);
+        tanks.add(BookEl.head(disposal.getDisplayName(), disposal)).addAll(paras("sc.manual.disposal")).about(disposal);
+        crafting(tanks, disposal);
         list.add(tanks);
         ItemStack tube = new ItemStack(ModBlocks.tubeItemPneumatic);
         list.add(new BookEntry("tube", c, tube, tube.getDisplayName()).add(BookEl.title(tube.getDisplayName())).addAll(paras("sc.manual.energy.tube"))
