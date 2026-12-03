@@ -129,6 +129,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     private final int[] oresPerSecond = new int[60];
     private int oreHead;
     /** Once a second: the fastest machine's overclockers, two working ticks of every machine, the slow stage (-1), seconds of ore left (-1). */
+    private final int[] queued = new int[STAGES];
     private int chainBoost, workBuffer, slowStage = -1, secondsLeft = -1, secondsRunning;
     /** What by-products came out: one of each kind, `stackSize` - how many. */
     private final List<ItemStack> byKinds = new ArrayList<ItemStack>();
@@ -250,6 +251,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                 ores += slots[i].stackSize;
             }
         }
+        System.arraycopy(wait, 0, queued, 0, STAGES);
+        queued[ST_CRUSH] = ores;
         int done = oresPerMinute();
         secondsRunning = done == 0 ? 0 : Math.min(oresPerSecond.length, secondsRunning + 1);
         secondsLeft = ores == 0 || done == 0 || status != S_WORKING ? -1
@@ -259,6 +262,23 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** The stage the others wait for (-1: none): another machine there speeds the plant up. */
     public int slowStage() {
         return slowStage;
+    }
+
+    /** Pieces waiting for a stage (the crushing's - with the ore still in the inputs). */
+    public int waiting(int stage) {
+        return queued[stage];
+    }
+
+    /** What a stage makes of `in` (null - nothing), the main product only: for the screen's picture. */
+    public ItemStack resultOf(int st, ItemStack in) {
+        if (st == ST_SMELT) {
+            ItemStack r = toIngots ? TileEntityMachineSC.smeltResult(in) : null;
+            return r != null && hasOrePrefix(r, "ingot") ? r : null;
+        }
+        ItemStack many = in.copy();
+        many.stackSize = 64;
+        MachineRecipe r = st == ST_CRUSH && !hasOrePrefix(in, "ore") ? null : recipe(st, many);
+        return r == null || r.outputs.length == 0 ? null : r.outputs[0];
     }
 
     /** How long the ore lasts at this pace (-1: unknown). */

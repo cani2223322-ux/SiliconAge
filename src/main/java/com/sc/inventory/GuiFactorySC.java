@@ -17,19 +17,20 @@ import com.sc.machine.UpgradeType;
 import com.sc.manual.Lang;
 import com.sc.tileentity.TileEntityFactorySC;
 
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.FluidStack;
 
 /**
- * The Ore Processing Plant controller's screen (2026-12-03): a wide steel window in the machines' style, five tabs - «Цепочка» (the
- * inputs, the chain of machines with their state and progress, water, by-products, the throughput, «До слитков / До пыли», the plant's
- * bonus), «Склад» (the inputs and outputs, what is in work, the counters, «Выгрузить в сундуки», «Сортировать», the filter slots),
+ * The Ore Processing Plant controller's screen (2026-12-03): a wide steel window in the machines' style, five tabs - «Цепочка»
+ * (GuiFactoryChainSC: the plant cut open, a click on a machine - that machine), «Склад» (what is in work, the counters, the by-products, «Выгрузить в сундуки», «Сортировать», the filter slots),
  * «Люки» (the two tanks, the hatches with their wall, mode and «Показать»), «Модули» (the module slots and what they give), «Постройка» (the box layer by layer, the wrong blocks red, the
- * checklist, «Подсветить в мире»). The energy gauge stands right of the screen on every tab.
+ * checklist, «Подсветить в мире»). The energy gauge, the inputs and the outputs are on every tab.
  */
 public class GuiFactorySC extends GuiContainer {
 
@@ -38,30 +39,29 @@ public class GuiFactorySC extends GuiContainer {
             SH = ContainerFactorySC.SCREEN_H, SR = SX + SW - 4;
     private static final int TAB_Y = 19, TAB_H = 17, TAB_W = 59;
     private static final int GAUGE_X = 318, GAUGE_Y = SY, GAUGE_W = 34, GAUGE_H = 100;
-    private static final int MID_X = 76, MID_W = ContainerFactorySC.OUT_X - 6 - MID_X;
-    private static final int CARD_W = 34, CARD_GAP = (MID_W - 4 * CARD_W) / 3, CARD_Y = 46, CARD_H = 52;
     private static final int ROW_Y = 58, ROW_H = 12, ROWS = 6;
     private static final int GRID_X = 16, GRID_Y = 58, CELL = 18;
 
-    private static final int B_TAB = 0, B_MODE = 10, B_UNLOAD = 11, B_SORT = 12, B_LIGHT = 13, B_LAYER = 14, B_ROW = 20;
-    private static final String[] STAGE_KEYS = {"crush", "wash", "spin", "smelt"};
+    private static final int B_TAB = 0, B_MODE = 10, B_UNLOAD = 11, B_SORT = 12, B_LIGHT = 13, B_LAYER = 14, B_BACK = 17, B_ROW = 20;
+    static final String[] STAGE_KEYS = {"crush", "wash", "spin", "smelt"};
     private static final String[] STATUS_KEYS = {"unformed", "idle", "working", "noenergy", "outfull"};
-    private static final MachineType[] STAGE_ICON = {MachineType.CRUSHER, MachineType.ORE_WASHER, MachineType.CENTRIFUGE,
-            MachineType.ELECTRIC_FURNACE};
 
     private final ContainerFactorySC box;
     private final TileEntityFactorySC te;
+    private final GuiFactoryChainSC chain;
+    private float partial;
     /** The layer picked on the «Постройка» tab; -1 - none yet: the first wrong block's, else the machines' one. */
     private int layer = -1;
     private final List<GuiButton> chainButtons = new ArrayList<GuiButton>(), storeButtons = new ArrayList<GuiButton>(),
             hatchButtons = new ArrayList<GuiButton>(), buildButtons = new ArrayList<GuiButton>();
     private TextFitSC.Tab[] tabs;
-    private GuiButton modeButton;
+    private GuiButton modeButton, backButton;
 
     public GuiFactorySC(InventoryPlayer inv, TileEntityFactorySC te) {
         super(new ContainerFactorySC(inv, te));
         this.box = (ContainerFactorySC) inventorySlots;
         this.te = te;
+        this.chain = new GuiFactoryChainSC(this, box, te);
         xSize = W;
         ySize = H;
     }
@@ -87,8 +87,9 @@ public class GuiFactorySC extends GuiContainer {
             buttonList.add(tabs[i]);
         }
         modeButton = add(chainButtons, new TextFitSC.Button(B_MODE, x + 14, y + SY + SH - 19, 116, 14, ""));
-        add(storeButtons, new TextFitSC.Button(B_UNLOAD, x + MID_X, y + 84, MID_W, 14, Lang.tr("sc.gui.factory.unload")));
-        add(storeButtons, new TextFitSC.Button(B_SORT, x + MID_X, y + 100, MID_W, 14, Lang.tr("sc.gui.factory.sort")));
+        backButton = add(chainButtons, new TextFitSC.Button(B_BACK, x + 14, y + SY + SH - 19, 116, 14, Lang.tr("sc.gui.factory.back")));
+        add(storeButtons, new TextFitSC.Button(B_UNLOAD, x + 178, y + SY + 8, SR - 178, 14, Lang.tr("sc.gui.factory.unload")));
+        add(storeButtons, new TextFitSC.Button(B_SORT, x + 178, y + SY + 26, SR - 178, 14, Lang.tr("sc.gui.factory.sort")));
         String[] modes = {Lang.tr("sc.gui.factory.mode.auto"), Lang.tr("sc.gui.factory.mode.in"), Lang.tr("sc.gui.factory.mode.out")};
         for (int r = 0; r < ROWS; r++) {
             int ry = y + ROW_Y + r * ROW_H;
@@ -116,7 +117,8 @@ public class GuiFactorySC extends GuiContainer {
         for (int i = 0; i < tabs.length; i++) {
             tabs[i].enabled = i != tab;
         }
-        show(chainButtons, tab == ContainerFactorySC.TAB_CHAIN);
+        modeButton.visible = tab == ContainerFactorySC.TAB_CHAIN && chain.whole();
+        backButton.visible = tab == ContainerFactorySC.TAB_CHAIN && chain.close();
         show(storeButtons, tab == ContainerFactorySC.TAB_STORE);
         show(buildButtons, tab == ContainerFactorySC.TAB_BUILD);
         int shown = Math.min(box.hatchCount, ROWS);
@@ -147,6 +149,8 @@ public class GuiFactorySC extends GuiContainer {
     protected void actionPerformed(GuiButton b) {
         if (b.id >= B_TAB && b.id < B_TAB + ContainerFactorySC.TABS) {
             box.setTab(b.id - B_TAB);
+        } else if (b.id == B_BACK) {
+            chain.back();
         } else if (b.id == B_MODE) {
             send(ContainerFactorySC.BTN_MODE);
         } else if (b.id == B_UNLOAD) {
@@ -173,7 +177,26 @@ public class GuiFactorySC extends GuiContainer {
     @Override
     public void updateScreen() {
         super.updateScreen();
+        chain.tick();
         refreshButtons();
+    }
+
+    @Override
+    protected void mouseClicked(int mx, int my, int button) {
+        boolean chainTab = box.tab() == ContainerFactorySC.TAB_CHAIN;
+        super.mouseClicked(mx, my, button);
+        if (chainTab && button == 0 && mc.thePlayer.inventory.getItemStack() == null && chain.click(mx - guiLeft, my - guiTop)) {
+            mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(new ResourceLocation("gui.button.press"), 1F));
+            refreshButtons();
+        }
+    }
+
+    int left() {
+        return guiLeft;
+    }
+
+    int top() {
+        return guiTop;
     }
 
     private void send(int id) {
@@ -216,6 +239,7 @@ public class GuiFactorySC extends GuiContainer {
     @Override
     protected void drawGuiContainerBackgroundLayer(float partial, int mx, int my) {
         int x = guiLeft, y = guiTop;
+        this.partial = partial;
         GuiBigSC.frame(x, y, W, H);
         // the active tab joins the screen
         int t = box.tab();
@@ -234,15 +258,10 @@ public class GuiFactorySC extends GuiContainer {
         for (int c = 0; c < 9; c++) {
             GuiBigSC.pocket(x + ContainerFactorySC.INV_X + c * 18, y + ContainerFactorySC.HOTBAR_Y);
         }
-        if (t == ContainerFactorySC.TAB_CHAIN || t == ContainerFactorySC.TAB_STORE) {
-            for (int i = 0; i < TileEntityFactorySC.FIRST_FILTER; i++) {
-                GuiHoloSC.slot(x + ContainerFactorySC.slotX(i), y + ContainerFactorySC.slotY(i),
-                        i >= TileEntityFactorySC.FIRST_OUT && te.getStackInSlot(i) != null);
-            }
+        for (int i = 0; i < TileEntityFactorySC.FIRST_FILTER; i++) {
+            GuiBigSC.pocket(x + ContainerFactorySC.slotX(i), y + ContainerFactorySC.slotY(i));
         }
-        if (t == ContainerFactorySC.TAB_CHAIN) {
-            chainBack(x, y);
-        } else if (t == ContainerFactorySC.TAB_STORE) {
+        if (t == ContainerFactorySC.TAB_STORE) {
             slots(x, y, TileEntityFactorySC.FIRST_FILTER, TileEntityFactorySC.FIRST_UPGRADE);
         } else if (t == ContainerFactorySC.TAB_MODULES) {
             slots(x, y, TileEntityFactorySC.FIRST_UPGRADE, TileEntityFactorySC.SLOTS);
@@ -254,7 +273,7 @@ public class GuiFactorySC extends GuiContainer {
                     rect(x + 78, y + ROW_Y + r * ROW_H - 1, SR - 78, ROW_H, 0x30486080);
                 }
             }
-        } else {
+        } else if (t == ContainerFactorySC.TAB_BUILD) {
             buildBack(x, y);
         }
         GuiHoloSC.glint(x + SX, y + SY, SW, SH);
@@ -265,28 +284,6 @@ public class GuiFactorySC extends GuiContainer {
         for (int i = from; i < to; i++) {
             GuiHoloSC.slot(x + ContainerFactorySC.slotX(i), y + ContainerFactorySC.slotY(i), false);
         }
-    }
-
-    /** The chain: four cards with arrows between (the slow one amber), the water bar. */
-    private void chainBack(int x, int y) {
-        for (int s = 0; s < TileEntityFactorySC.STAGES; s++) {
-            int cx = x + MID_X + s * (CARD_W + CARD_GAP), cy = y + CARD_Y;
-            boolean has = box.stageCount[s] > 0, busy = box.stageBusy[s] > 0;
-            int frame = !has ? 0xFF2A3440 : s == box.slowStage ? 0xFFFFB040 : busy ? GuiHoloSC.CYAN : GuiHoloSC.CYAN_DIM;
-            rect(cx, cy, CARD_W, CARD_H, frame);
-            rect(cx + 1, cy + 1, CARD_W - 2, CARD_H - 2, 0xFF0A121C);
-            if (has) {
-                GuiHoloSC.bar(cx + 3, cy + CARD_H - 7, CARD_W - 6, 3, box.stageProgress[s] / 100F, 8, busy ? GuiHoloSC.CYAN : 0xFF3A4A5A);
-            }
-            if (s < 3) {
-                int ax = cx + CARD_W + 1, ay = cy + 23;
-                for (int k = 0; k < 3; k++) {
-                    rect(ax + k, ay - 2 + k, 1, 5 - 2 * k, has ? GuiHoloSC.CYAN_MID : 0xFF2A3440);
-                }
-            }
-        }
-        FluidStack w = te.inTank().getFluid();
-        GuiHoloSC.bar(x + MID_X, y + 113, MID_W, 4, w == null ? 0F : Math.min(1F, w.amount / (float) te.tankCapacity()), 24, 0xFF3C82E6);
     }
 
     /** The build: the chosen layer's 5 x 5 cells, the controller's wall at the bottom. */
@@ -314,9 +311,11 @@ public class GuiFactorySC extends GuiContainer {
         TextFitSC.hover(guiLeft + GAUGE_X, guiTop + GAUGE_Y, GAUGE_W, GAUGE_H,
                 Lang.tr("sc.gui.factory.energy", num(te.getEnergyStored()), num(te.getMaxEnergyStored()), box.euPerTick));
         fit(Lang.tr("sc.gui.factory.inventory"), ContainerFactorySC.INV_X, ContainerFactorySC.INV_Y - 11, 160, 0x404040);
+        fit(Lang.tr("sc.gui.factory.in"), ContainerFactorySC.IN_X, ContainerFactorySC.IN_Y - 11, 54, 0x404040);
+        fit(Lang.tr("sc.gui.factory.out"), ContainerFactorySC.OUT_X, ContainerFactorySC.OUT_Y - 11, 72, 0x404040);
         switch (box.tab()) {
             case ContainerFactorySC.TAB_CHAIN:
-                chainFront(mx, my);
+                chain.draw(mx, my, partial);
                 break;
             case ContainerFactorySC.TAB_STORE:
                 storeFront();
@@ -333,97 +332,37 @@ public class GuiFactorySC extends GuiContainer {
         }
     }
 
-    private void slotsCaptions() {
-        fit(Lang.tr("sc.gui.factory.in"), ContainerFactorySC.IN_X, SY + 6, 54, GuiHoloSC.LABEL);
-        fit(Lang.tr("sc.gui.factory.out"), ContainerFactorySC.OUT_X, SY + 6, 72, GuiHoloSC.LABEL);
-    }
-
-    private void chainFront(int mx, int my) {
-        slotsCaptions();
-        boolean water = te.washWater();
-        for (int s = 0; s < TileEntityFactorySC.STAGES; s++) {
-            int cx = MID_X + s * (CARD_W + CARD_GAP), cy = CARD_Y;
-            int n = box.stageCount[s];
-            fitC(Lang.tr("sc.gui.factory.stage." + STAGE_KEYS[s]), cx + 1, cy + 3, CARD_W - 2, n > 0 ? GuiHoloSC.VALUE : GuiHoloSC.IDLE);
-            item(BlockMachineSC.stackOf(STAGE_ICON[s], 1), cx + (CARD_W - 16) / 2, cy + 13);
-            if (n > 1) {
-                fontRendererObj.drawStringWithShadow("x" + n, cx + CARD_W - 2 - fontRendererObj.getStringWidth("x" + n), cy + 22, 0xFFFFFF);
-            }
-            String state;
-            int col;
-            if (n == 0) {
-                state = Lang.tr("sc.gui.factory.st.none");
-                col = GuiHoloSC.IDLE;
-            } else if (box.stageBusy[s] > 0) {
-                state = Lang.tr("sc.gui.factory.st.work");
-                col = GuiHoloSC.OK;
-            } else if (s == TileEntityFactorySC.ST_WASH && !water) {
-                state = Lang.tr("sc.gui.factory.st.nowater");
-                col = GuiHoloSC.WARN;
-            } else {
-                state = Lang.tr("sc.gui.factory.st.wait");
-                col = GuiHoloSC.LABEL;
-            }
-            fitC(state, cx + 3, cy + 32, CARD_W - 6, col);
-            ItemStack job = box.stageJob[s];
-            List<String> tip = new ArrayList<String>();
-            tip.add(Lang.tr("sc.gui.factory.stage." + STAGE_KEYS[s] + ".full") + ": " + n);
-            tip.add(n == 0 ? Lang.tr("sc.gui.factory.skip." + STAGE_KEYS[s]) : Lang.tr("sc.gui.factory.busy", box.stageBusy[s], n));
-            if (job != null) {
-                tip.add(Lang.tr("sc.gui.factory.now", job.getDisplayName(), box.stageProgress[s]));
-            }
-            if (s == box.slowStage) {
-                tip.add(Lang.tr("sc.gui.factory.slow.help"));
-            }
-            TextFitSC.hover(guiLeft + cx, guiTop + cy, CARD_W, CARD_H, tip);
-        }
-        FluidStack w = te.inTank().getFluid();
-        fit(Lang.tr("sc.gui.factory.water", num(w == null ? 0 : w.amount), num(te.tankCapacity())), MID_X, 104, MID_W, GuiHoloSC.LABEL);
-        if (box.slowStage >= 0 && box.slowStage < STAGE_KEYS.length) {
-            fit(Lang.tr("sc.gui.factory.slow", Lang.tr("sc.gui.factory.stage." + STAGE_KEYS[box.slowStage] + ".full")), MID_X, 122, MID_W,
-                    GuiHoloSC.WARN);
-            TextFitSC.hover(guiLeft + MID_X, guiTop + 121, MID_W, 10, Lang.tr("sc.gui.factory.slow.help"));
-        } else {
-            byproducts(122, GuiHoloSC.IDLE);
-        }
-        if (box.secondsLeft >= 0) {
-            fit(Lang.tr("sc.gui.factory.left"), ContainerFactorySC.IN_X, 114, 56, GuiHoloSC.LABEL);
-            fit(duration(box.secondsLeft), ContainerFactorySC.IN_X, 124, 56, GuiHoloSC.VALUE);
-        }
-        fit(Lang.tr("sc.gui.factory.perf", box.perMinute), ContainerFactorySC.OUT_X, 114, SR - ContainerFactorySC.OUT_X, GuiHoloSC.VALUE);
-        fit(statusText(), ContainerFactorySC.OUT_X, 124, SR - ContainerFactorySC.OUT_X, statusColour());
-        fit(Lang.tr("sc.gui.factory.bonus", Math.round(TileEntityFactorySC.BONUS * 100)), 136, SY + SH - 15, SR - 136, GuiHoloSC.OK);
-    }
-
-    /** The by-products' total; under the mouse - which ones. */
-    private void byproducts(int y, int colour) {
-        fit(Lang.tr("sc.gui.factory.byproducts", num(box.byproducts)), MID_X, y, MID_W, colour);
-        List<String> tip = new ArrayList<String>();
-        tip.add(Lang.tr("sc.gui.factory.byproducts.help"));
-        for (ItemStack k : box.byKinds) {
-            if (k != null) {
-                tip.add(k.getDisplayName() + ": " + num(k.stackSize));
-            }
-        }
-        TextFitSC.hover(guiLeft + MID_X, guiTop + y - 1, MID_W, 10, tip);
-    }
-
-    private static String duration(int s) {
+    static String duration(int s) {
         return s < 60 ? Lang.tr("sc.gui.factory.left.sec", s) : s < 5400 ? Lang.tr("sc.gui.factory.left.min", (s + 30) / 60)
                 : Lang.tr("sc.gui.factory.left.hour", (s + 1800) / 3600);
     }
 
     private void storeFront() {
-        slotsCaptions();
-        int y = SY + 8;
-        fit(Lang.tr("sc.gui.factory.inwork", box.inWork), MID_X, y, MID_W, GuiHoloSC.VALUE);
-        fit(Lang.tr("sc.gui.factory.processed", num(box.processed)), MID_X, y + 10, MID_W, GuiHoloSC.LABEL);
-        byproducts(y + 20, GuiHoloSC.LABEL);
-        fit(statusText(), MID_X, y + 30, MID_W, statusColour());
-        fit(Lang.tr("sc.gui.factory.filter"), 16, ContainerFactorySC.FILTER_Y + 4, ContainerFactorySC.FILTER_X - 20, GuiHoloSC.LABEL);
-        TextFitSC.help(fontRendererObj, ContainerFactorySC.FILTER_X + TileEntityFactorySC.FILTER_SLOTS * 18 + 2, ContainerFactorySC.FILTER_Y + 4,
-                Lang.tr("sc.gui.factory.filter.help"), guiLeft, guiTop);
-        fit(Lang.tr("sc.gui.factory.unload.help"), 16, SY + SH - 12, SR - 16, GuiHoloSC.IDLE);
+        fit(Lang.tr("sc.gui.factory.inwork", box.inWork), 16, SY + 8, 150, GuiHoloSC.VALUE);
+        fit(Lang.tr("sc.gui.factory.processed", num(box.processed)), 16, SY + 20, 150, GuiHoloSC.LABEL);
+        fit(Lang.tr("sc.gui.factory.byproducts", num(box.byproducts)), 16, SY + 32, 150, GuiHoloSC.LABEL);
+        fit(statusText(), 16, SY + 44, 150, statusColour());
+        int y = ContainerFactorySC.FILTER_Y, bx = 198;
+        caption("filter", 16, y - 12, 140);
+        caption("byproducts.short", bx, y - 12, 90);
+        for (int i = 0; i < box.byKinds.length; i++) {
+            ItemStack k = box.byKinds[i];
+            if (k != null) {
+                item(k, bx + i * 18, y);
+                String n = k.stackSize > 999 ? k.stackSize / 1000 + "k" : String.valueOf(k.stackSize);
+                GL11.glDisable(GL11.GL_DEPTH_TEST);
+                fontRendererObj.drawStringWithShadow(n, bx + i * 18 + 17 - fontRendererObj.getStringWidth(n), y + 9, 0xFFFFFF);
+                GL11.glEnable(GL11.GL_DEPTH_TEST);
+                TextFitSC.hover(guiLeft + bx + i * 18, guiTop + y, 16, 16, k.getDisplayName() + ": " + num(k.stackSize));
+            }
+        }
+        fit(Lang.tr("sc.gui.factory.unload.help"), 16, SY + SH - 15, SR - 16, GuiHoloSC.IDLE);
+    }
+
+    /** A caption with its «?» beside. */
+    private void caption(String key, int x, int y, int w) {
+        int tw = TextFitSC.draw(fontRendererObj, Lang.tr("sc.gui.factory." + key), x, y, w, GuiHoloSC.LABEL, guiLeft, guiTop);
+        TextFitSC.help(fontRendererObj, x + tw + 4, y, Lang.tr("sc.gui.factory." + key + ".help"), guiLeft, guiTop);
     }
 
     private void hatchesFront() {
@@ -590,12 +529,12 @@ public class GuiFactorySC extends GuiContainer {
         return bad ? Lang.tr("sc.gui.factory.cell.bad", what) : what;
     }
 
-    private String statusText() {
+    String statusText() {
         int s = te.status();
         return Lang.tr("sc.gui.factory.status." + STATUS_KEYS[s >= 0 && s < STATUS_KEYS.length ? s : 0]);
     }
 
-    private int statusColour() {
+    int statusColour() {
         int s = te.status();
         return s == TileEntityFactorySC.S_WORKING ? GuiHoloSC.OK : s == TileEntityFactorySC.S_IDLE ? GuiHoloSC.LABEL
                 : s == TileEntityFactorySC.S_UNFORMED ? GuiHoloSC.BAD : GuiHoloSC.WARN;
@@ -606,12 +545,12 @@ public class GuiFactorySC extends GuiContainer {
         TextFitSC.beginFrame();
         super.drawScreen(mx, my, partial);
         List<String> tip = TextFitSC.hoverAt(mx, my);
-        if (tip != null) {
+        if (tip != null && !(box.tab() == ContainerFactorySC.TAB_CHAIN && chain.moving())) {
             drawHoveringText(GuiGaugeSC.wrapTooltip(fontRendererObj, tip, width), mx, my, fontRendererObj);
         }
     }
 
-    private void item(ItemStack s, int x, int y) {
+    void item(ItemStack s, int x, int y) {
         if (s == null) {
             return;
         }
@@ -624,21 +563,21 @@ public class GuiFactorySC extends GuiContainer {
         GL11.glColor4f(1F, 1F, 1F, 1F);
     }
 
-    private void fit(String text, int x, int y, int w, int colour) {
+    void fit(String text, int x, int y, int w, int colour) {
         TextFitSC.draw(fontRendererObj, text, x, y, w, colour, guiLeft, guiTop);
     }
 
-    private void fitC(String text, int x, int y, int w, int colour) {
+    void fitC(String text, int x, int y, int w, int colour) {
         TextFitSC.drawCentered(fontRendererObj, text, x, y, w, colour, false, guiLeft, guiTop);
     }
 
-    private static void rect(int x, int y, int w, int h, int c) {
+    static void rect(int x, int y, int w, int h, int c) {
         if (w > 0 && h > 0) {
             drawRect(x, y, x + w, y + h, c);
         }
     }
 
-    private static String num(long v) {
+    static String num(long v) {
         String s = com.sc.bridge.BridgeMathSC.group(v);
         return "ru".equals(Lang.trOr("sc.book.lang", "en")) ? s : s.replace(' ', ',');
     }

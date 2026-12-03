@@ -86,6 +86,7 @@ public final class GuiShotSC {
         }
         if (c != null && server > 40) {
             c.setEnergyStoredClient(26000);
+            c.fillInput(new FluidStack(FluidRegistry.WATER, 1000), true);
         }
     }
 
@@ -159,7 +160,27 @@ public final class GuiShotSC {
                 click(g, left + 18 + t * 61, top + 26);
             } else if (t < 5 && k == 15) {
                 shot = names[t];
-            } else if (client == 110) {
+            } else if (client == 102) {
+                click(g, left + 18, top + 26);
+            } else if (client == 104) {
+                click(g, left + 128, top + 90);                                // the washer, then the crusher by its tile
+            } else if (client == 107) {
+                shot = "8-zoom";
+            } else if (client == 120) {
+                shot = "8-washer";
+            } else if (client == 122) {
+                click(g, left + 30, top + 50);
+            } else if (client == 130) {
+                shot = "9-crusher";
+            } else if (client == 132) {
+                click(g, left + 180, top + 50);
+            } else if (client == 140) {
+                shot = "9-centrifuge";
+            } else if (client == 142) {
+                click(g, left + 250, top + 50);
+            } else if (client == 150) {
+                shot = "9-furnace";
+            } else if (client == 155) {
                 mc.thePlayer.closeScreen();
                 client = 1000;
             }
