@@ -182,6 +182,23 @@ public final class ModRecipesComponents {
         OreRecipes.shaped(new ItemStack(ModBlocks.latexCup, 2), "B B", " B ", 'B', new ItemStack(Items.brick));
     }
 
+    /** The Ore Processing Plant (2026-12-03): iron casing, the controller from a crusher, the hatches from a chest / a tank. */
+    private static void registerFactory() {
+        ItemStack casing = new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CASING);
+        OreRecipes.shaped(new ItemStack(ModBlocks.factory, 8, com.sc.block.BlockFactorySC.CASING), "III", "IBI", "III",
+                'I', "ingotIron", 'B', new ItemStack(Items.brick));
+        OreRecipes.shapeless(new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.VENT), casing,
+                new ItemStack(net.minecraft.init.Blocks.iron_bars));
+        OreRecipes.shapeless(casing, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.VENT));
+        OreRecipes.shaped(new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CONTROLLER), "FRF", "KDK", "FEF",
+                'F', casing, 'R', "dustRedstone", 'K', new ItemStack(ModItems.component("copperCoil")),
+                'D', com.sc.block.BlockMachineSC.stackOf(MachineType.CRUSHER, 1), 'E', new ItemStack(ModItems.component("energyCellMV")));
+        OreRecipes.shapeless(new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.ITEM_HATCH), casing,
+                new ItemStack(net.minecraft.init.Blocks.chest), new ItemStack(net.minecraft.init.Blocks.hopper));
+        OreRecipes.shapeless(new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.FLUID_HATCH), casing,
+                new ItemStack(ModBlocks.tankSC, 1, 0), new ItemStack(Items.bucket));
+    }
+
     /** §11.6: both variants are the base Rubber plus a dopant, one cold, one fired. */
     private static void registerRubberVariants() {
         // TODO(§4): the only rubber source is the Refinery - an HV machine on crude oil - yet
@@ -195,6 +212,7 @@ public final class ModRecipesComponents {
         OreRecipes.shapeless(new ItemStack(ModItems.rubberBlue),
                 new ItemStack(ModItems.rubber), ModItems.dustTiny.stackOf(Material.SILVER));
         registerHevea();
+        registerFactory();
         // rubberHeatResist already has its Kiln recipe in ModRecipesInfrastructure.
     }
 

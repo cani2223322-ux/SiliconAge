@@ -20,6 +20,7 @@ public class ClientProxy extends CommonProxy {
         com.sc.client.RadiationClientSC.register();
         com.sc.client.BookKeySC.register();
         com.sc.client.BridgeHighlightSC.register();
+        com.sc.client.FactoryHighlightSC.register();
         com.sc.client.BridgeHudSC.register();
         com.sc.client.BridgeVortexFxSC.register();
         com.sc.client.CarryTooltipSC.register();

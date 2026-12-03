@@ -1,0 +1,1302 @@
+package com.sc.tileentity;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Random;
+
+import com.sc.block.BlockFactorySC;
+import com.sc.energy.Tier;
+import com.sc.energy.TileEntityEnergyBase;
+import com.sc.machine.MachineRecipe;
+import com.sc.machine.MachineType;
+import com.sc.machine.RecipeRegistry;
+
+import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.ISidedInventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.oredict.OreDictionary;
+
+/**
+ * The Ore Processing Plant's controller (2026-12-03). The plant: a 5 x 3 x 5 box of BlockFactorySC parts, the controller in the middle
+ * row of a wall, not on an edge; inside, 3 x 1 x 3 places - air or the ore machines: Crusher, Ore Washer, Centrifuge, Electric /
+ * Induction Furnace (one crusher at least). The controller finds the box itself: the four directions inwards and the three places along
+ * the wall are tried, the one with the fewest wrong blocks is kept (the screen shows it), the face turns outwards.
+ * <p>
+ * The work: ores put into its inputs (through an item hatch, or by hand) go down the chain - crushing, washing (with water from the
+ * input tank; no water or no washer - skipped), the centrifuge, the furnace (when «До слитков» and the result is an ingot) - every stage
+ * with a machine present, by the machines' own recipes, speed (their overclockers) and EU/t; a stage with no machine is skipped. The
+ * crushing gives BONUS more. What can't be processed, and what a filter slot names, goes to the outputs as it is. Several machines of a
+ * kind work in parallel (an Induction Furnace - two pieces). The energy: the controller's buffer, filled from every part (any block of
+ * the box takes a cable). NBT "scFactory".
+ */
+public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedInventory {
+
+    public static final String NBT = "scFactory";
+    public static final int IN_SLOTS = 9, OUT_SLOTS = 12, FILTER_SLOTS = 3, FIRST_OUT = IN_SLOTS, FIRST_FILTER = IN_SLOTS + OUT_SLOTS,
+            SLOTS = FIRST_FILTER + FILTER_SLOTS;
+    public static final int BUFFER = 40000, TANK = 16000;
+    /** Items in the chain at most (between the stages and in the machines) - the inputs wait beyond that. */
+    public static final int WORK_LIMIT = 64;
+    /** The crushing's extra yield. */
+    public static final float BONUS = 0.10F;
+    /** The box: lateral (a) x height (b) x depth (c); the controller at (lat, 1, 0). */
+    public static final int SX = 5, SY = 3, SZ = 5, CELLS = SX * SY * SZ;
+
+    public static final int ST_CRUSH = 0, ST_WASH = 1, ST_SPIN = 2, ST_SMELT = 3, STAGES = 4;
+    public static final int LOOK_OFF = 0, LOOK_ON = 1, LOOK_WARN = 2;
+    public static final int S_UNFORMED = 0, S_IDLE = 1, S_WORKING = 2, S_NO_ENERGY = 3, S_OUT_FULL = 4;
+    /** The screen's cells: what stands there (BAD - it is wrong). */
+    public static final int C_AIR = 0, C_CASING = 1, C_VENT = 2, C_CONTROLLER = 3, C_ITEM_HATCH = 4, C_FLUID_HATCH = 5, C_CRUSHER = 6,
+            C_WASHER = 7, C_CENTRIFUGE = 8, C_FURNACE = 9, C_INDUCTION = 10, C_WRONG = 11, BAD = 16;
+    /** Why it isn't formed (bits). */
+    public static final int P_FRAME = 1, P_INSIDE = 2, P_CRUSHER = 4;
+    /** The hatches the screen lists at most. */
+    public static final int HATCHES_SHOWN = 12;
+
+    private static final int SCAN_SAFETY = 600, SCAN_MIN_GAP = 4, SCAN_WAIT = 20;
+    private static final Random RAND = new Random();
+
+    private static final java.util.Set<TileEntityFactorySC> LOADED =
+            Collections.newSetFromMap(new java.util.WeakHashMap<TileEntityFactorySC, Boolean>());
+
+    /** A plant block at (x, y, z) changed: the controllers whose box could hold it rescan. */
+    public static void markNear(World world, int x, int y, int z) {
+        if (world == null || world.isRemote || LOADED.isEmpty()) {
+            return;
+        }
+        for (TileEntityFactorySC c : LOADED) {
+            if (c.worldObj == world && !c.isInvalid() && Math.abs(c.xCoord - x) <= 5 && Math.abs(c.yCoord - y) <= 2
+                    && Math.abs(c.zCoord - z) <= 5) {
+                c.dirty = true;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ state
+
+    private final ItemStack[] slots = new ItemStack[SLOTS];
+    private final FluidTank inTank = new FluidTank(TANK), outTank = new FluidTank(TANK);
+    private boolean toIngots = true;
+    /** The face looking out (2..5) and the controller's place along its wall (1..3). */
+    private int facing = 3, lat = 2;
+    private boolean formed;
+    private int problems = P_FRAME, badCount, badX, badY, badZ;
+    private final int[] cells = new int[CELLS];
+    private final List<Station> stations = new ArrayList<Station>();
+    private final int[] stageCount = new int[STAGES];
+    private final List<int[]> hatches = new ArrayList<int[]>();      // x, y, z, kind (0 items, 1 fluids)
+    private final List<TileEntityFactoryPartSC> parts = new ArrayList<TileEntityFactoryPartSC>();
+    private final List<Work> work = new ArrayList<Work>();
+    /** Jobs read from NBT, waiting for the first scan to find their machines. */
+    private final List<Station> loadedJobs = new ArrayList<Station>();
+    private int status = S_UNFORMED, look = LOOK_OFF;
+    private long processed, byproducts;
+    private int euThisSecond, euPerTickShown, oresThisSecond, inputCursor, routeKey = 1;
+    private final int[] oresPerSecond = new int[60];
+    private int oreHead;
+
+    private transient boolean dirty = true, waiting, registered;
+    private transient long lastScan = Long.MIN_VALUE / 2;
+
+    /** A machine place inside: its job (the piece it works on), progress. An Induction Furnace stands as two (stream 0 and 1). */
+    static final class Station {
+        int x, y, z, stream, stage, progress, total, eu;
+        MachineType type;
+        ItemStack job;
+    }
+
+    /** Items between stages: `done` - the last stage they went through (-1: none yet, STAGES: only to the outputs). */
+    static final class Work {
+        ItemStack stack;
+        int done, next = -2, key;
+
+        Work(ItemStack s, int done) {
+            this.stack = s;
+            this.done = done;
+        }
+    }
+
+    public TileEntityFactorySC() {
+        super(Tier.MV);
+    }
+
+    @Override
+    public int getMaxEnergyStored() {
+        return BUFFER;
+    }
+
+    // ------------------------------------------------------------------ getters (the screen, the hatches, the tests)
+
+    public int facing() {
+        return facing;
+    }
+
+    public int lat() {
+        return lat;
+    }
+
+    public int look() {
+        return look;
+    }
+
+    public boolean formed() {
+        return formed;
+    }
+
+    public int status() {
+        return status;
+    }
+
+    public int problems() {
+        return problems;
+    }
+
+    public int badCount() {
+        return badCount;
+    }
+
+    public int[] badAt() {
+        return new int[]{badX, badY, badZ};
+    }
+
+    public int cell(int i) {
+        return i >= 0 && i < CELLS ? cells[i] : 0;
+    }
+
+    public boolean toIngots() {
+        return toIngots;
+    }
+
+    public FluidTank inTank() {
+        return inTank;
+    }
+
+    public FluidTank outTank() {
+        return outTank;
+    }
+
+    public long processed() {
+        return processed;
+    }
+
+    public long byproducts() {
+        return byproducts;
+    }
+
+    public int euPerTickShown() {
+        return euPerTickShown;
+    }
+
+    public int stageCount(int stage) {
+        return stageCount[stage];
+    }
+
+    /** Machines of a stage busy now. */
+    public int stageBusy(int stage) {
+        int n = 0;
+        for (Station s : stations) {
+            if (s.stage == stage && s.job != null) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** The first busy machine of a stage: its piece (null - idle) and progress 0..100. */
+    public ItemStack stageJob(int stage) {
+        for (Station s : stations) {
+            if (s.stage == stage && s.job != null) {
+                return s.job;
+            }
+        }
+        return null;
+    }
+
+    public int stageProgress(int stage) {
+        for (Station s : stations) {
+            if (s.stage == stage && s.job != null) {
+                return s.total <= 0 ? 0 : Math.min(100, s.progress * 100 / s.total);
+            }
+        }
+        return 0;
+    }
+
+    /** Ores crushed in the last minute. */
+    public int oresPerMinute() {
+        int n = 0;
+        for (int v : oresPerSecond) {
+            n += v;
+        }
+        return n;
+    }
+
+    /** Items in the chain now (between the stages and in the machines). */
+    public int inWork() {
+        int n = 0;
+        for (Work w : work) {
+            n += w.stack.stackSize;
+        }
+        for (Station s : stations) {
+            if (s.job != null) {
+                n += s.job.stackSize;
+            }
+        }
+        return n;
+    }
+
+    public int hatchCount() {
+        return hatches.size();
+    }
+
+    /** Hatch i: x, y, z, kind (0 items, 1 fluids), mode. */
+    public int[] hatch(int i) {
+        int[] h = hatches.get(i);
+        TileEntity te = worldObj == null ? null : worldObj.getTileEntity(h[0], h[1], h[2]);
+        int mode = te instanceof TileEntityFactoryHatchSC ? ((TileEntityFactoryHatchSC) te).mode() : 0;
+        return new int[]{h[0], h[1], h[2], h[3], mode};
+    }
+
+    public void setHatchMode(int i, int mode) {
+        if (i >= 0 && i < hatches.size()) {
+            int[] h = hatches.get(i);
+            TileEntity te = worldObj.getTileEntity(h[0], h[1], h[2]);
+            if (te instanceof TileEntityFactoryHatchSC) {
+                ((TileEntityFactoryHatchSC) te).setMode(mode);
+            }
+        }
+    }
+
+    /** Any energy-taking neighbour outside the box (a cable, a storage): the screen's «Энергия: подключена». */
+    public int partCount() {
+        return parts.size();
+    }
+
+    public void toggleIngots() {
+        toIngots = !toIngots;
+        routeKey++;
+        markDirty();
+    }
+
+    /** The box's block (a, b, c) in the world. */
+    public int[] world(int a, int b, int c) {
+        ForgeDirection in = ForgeDirection.getOrientation(facing).getOpposite();
+        ForgeDirection r = in.getRotation(ForgeDirection.UP);
+        return new int[]{xCoord + (a - lat) * r.offsetX + c * in.offsetX, yCoord + b - 1, zCoord + (a - lat) * r.offsetZ + c * in.offsetZ};
+    }
+
+    public static int cellIndex(int a, int b, int c) {
+        return (b * SZ + c) * SX + a;
+    }
+
+    /** (x, y, z) is a block of this controller's box (its walls). */
+    public boolean inBox(int x, int y, int z) {
+        for (int a = 0; a < SX; a++) {
+            for (int b = 0; b < SY; b++) {
+                for (int c = 0; c < SZ; c++) {
+                    if (shell(a, b, c)) {
+                        int[] w = world(a, b, c);
+                        if (w[0] == x && w[1] == y && w[2] == z) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean owns(int x, int y, int z) {
+        return formed && inBox(x, y, z);
+    }
+
+    private static boolean shell(int a, int b, int c) {
+        return a == 0 || a == SX - 1 || b == 0 || b == SY - 1 || c == 0 || c == SZ - 1;
+    }
+
+    public void setFacing(int f) {
+        if (f >= 2 && f <= 5) {
+            facing = f;
+            dirty = true;
+            markDirty();
+        }
+    }
+
+    // ------------------------------------------------------------------ the tick
+
+    @Override
+    public boolean canUpdate() {
+        return true;
+    }
+
+    @Override
+    public void updateEntity() {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        if (!registered) {
+            registered = true;
+            LOADED.add(this);
+        }
+        long t = worldObj.getTotalWorldTime();
+        long phase = t + (xCoord & 15);
+        if (dirty && t - lastScan >= SCAN_MIN_GAP || waiting && phase % SCAN_WAIT == 0 || phase % SCAN_SAFETY == 0) {
+            dirty = false;
+            lastScan = t;
+            waiting = !scan();
+        }
+        boolean noEnergy = false, outFull = false, worked = false;
+        if (formed) {
+            pullEnergy();
+            pullInput();
+            outFull = flushFinal();
+            dispatch();
+            int before = getEnergyStored();
+            for (Station s : stations) {
+                if (s.job == null) {
+                    continue;
+                }
+                if (getEnergyStored() < s.eu) {
+                    noEnergy = true;
+                    continue;
+                }
+                removeEnergy(s.eu);
+                worked = true;
+                if (++s.progress >= s.total) {
+                    finish(s);
+                }
+            }
+            euThisSecond += Math.max(0, before - getEnergyStored());
+        }
+        status = !formed ? S_UNFORMED : noEnergy && !worked ? S_NO_ENERGY : outFull && !worked ? S_OUT_FULL : worked ? S_WORKING : S_IDLE;
+        if (t % 20 == 0) {
+            euPerTickShown = euThisSecond / 20;
+            euThisSecond = 0;
+            oreHead = (oreHead + 1) % oresPerSecond.length;
+            oresPerSecond[oreHead] = oresThisSecond;
+            oresThisSecond = 0;
+        }
+        int newLook = !formed ? LOOK_OFF : status == S_NO_ENERGY || status == S_OUT_FULL ? LOOK_WARN : LOOK_ON;
+        if (newLook != look && t % 10 == 0) {
+            look = newLook;
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
+    }
+
+    /** Every part's buffer into the controller's. */
+    private void pullEnergy() {
+        for (TileEntityFactoryPartSC p : parts) {
+            int room = getMaxEnergyStored() - getEnergyStored();
+            if (room <= 0) {
+                return;
+            }
+            if (!p.isInvalid()) {
+                addEnergy(p.drainForFactory(room));
+            }
+        }
+    }
+
+    /** Up to 4 items a tick from the inputs into the chain (filtered ones - straight to the outputs). */
+    private void pullInput() {
+        int taken = 0;
+        for (int k = 0; k < IN_SLOTS && taken < 4 && inWork() < WORK_LIMIT; k++) {
+            int i = (inputCursor + k) % IN_SLOTS;
+            ItemStack s = slots[i];
+            if (s == null) {
+                continue;
+            }
+            int n = Math.min(4 - taken, s.stackSize);
+            ItemStack part = s.splitStack(n);
+            if (s.stackSize <= 0) {
+                slots[i] = null;
+            }
+            addWork(part, filtered(part) ? STAGES : -1);
+            taken += n;
+            inputCursor = (i + 1) % IN_SLOTS;
+        }
+        if (taken > 0) {
+            markDirty();
+        }
+    }
+
+    private boolean filtered(ItemStack s) {
+        for (int i = FIRST_FILTER; i < SLOTS; i++) {
+            ItemStack f = slots[i];
+            if (f != null && f.getItem() == s.getItem() && (f.getItemDamage() == s.getItemDamage()
+                    || f.getItemDamage() == OreDictionary.WILDCARD_VALUE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void addWork(ItemStack s, int done) {
+        if (s == null || s.stackSize <= 0) {
+            return;
+        }
+        for (Work w : work) {
+            if (w.done == done && w.stack.getItem() == s.getItem() && w.stack.getItemDamage() == s.getItemDamage()
+                    && ItemStack.areItemStackTagsEqual(w.stack, s)) {
+                w.stack.stackSize += s.stackSize;
+                return;
+            }
+        }
+        work.add(new Work(s.copy(), done));
+    }
+
+    /** Items whose chain is over go to the outputs. @return something couldn't fit */
+    private boolean flushFinal() {
+        boolean full = false;
+        for (java.util.Iterator<Work> it = work.iterator(); it.hasNext(); ) {
+            Work w = it.next();
+            if (next(w) != STAGES) {
+                continue;
+            }
+            insertOutput(w.stack);
+            if (w.stack.stackSize <= 0) {
+                it.remove();
+            } else {
+                full = true;
+            }
+        }
+        return full;
+    }
+
+    /** Merges `s` into the outputs; what didn't fit stays in `s`. */
+    private void insertOutput(ItemStack s) {
+        for (int pass = 0; pass < 2 && s.stackSize > 0; pass++) {
+            for (int i = FIRST_OUT; i < FIRST_FILTER && s.stackSize > 0; i++) {
+                ItemStack o = slots[i];
+                if (pass == 0 && o != null && o.isItemEqual(s) && ItemStack.areItemStackTagsEqual(o, s)) {
+                    int n = Math.min(s.stackSize, Math.min(o.getMaxStackSize(), getInventoryStackLimit()) - o.stackSize);
+                    if (n > 0) {
+                        o.stackSize += n;
+                        s.stackSize -= n;
+                    }
+                } else if (pass == 1 && o == null) {
+                    int n = Math.min(s.stackSize, s.getMaxStackSize());
+                    slots[i] = s.copy();
+                    slots[i].stackSize = n;
+                    s.stackSize -= n;
+                }
+            }
+        }
+        markDirty();
+    }
+
+    /** Idle machines take the next piece of their stage. */
+    private void dispatch() {
+        for (Station st : stations) {
+            if (st.job != null) {
+                continue;
+            }
+            for (java.util.Iterator<Work> it = work.iterator(); it.hasNext(); ) {
+                Work w = it.next();
+                if (next(w) != st.stage) {
+                    continue;
+                }
+                if (start(st, w)) {
+                    if (w.stack.stackSize <= 0) {
+                        it.remove();
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    private boolean start(Station st, Work w) {
+        TileEntity te = worldObj.getTileEntity(st.x, st.y, st.z);
+        TileEntityMachineSC m = te instanceof TileEntityMachineSC ? (TileEntityMachineSC) te : null;
+        int need;
+        int ticks;
+        if (st.stage == ST_SMELT) {
+            need = 1;
+            ticks = m != null ? m.smeltTicks() : TileEntityMachineSC.configTicks(TileEntityMachineSC.SMELT_TICKS);
+        } else {
+            MachineRecipe r = recipe(st.stage, w.stack);
+            if (r == null) {
+                return false;
+            }
+            need = Math.max(1, r.inputs[0].stackSize);
+            if (w.stack.stackSize < need) {
+                return false;
+            }
+            if (r.fluidInputA != null) {
+                FluidStack have = inTank.getFluid();
+                if (have == null || !have.isFluidEqual(r.fluidInputA) || have.amount < r.fluidInputA.amount) {
+                    return false;
+                }
+                inTank.drain(r.fluidInputA.amount, true);
+                routeKey++;
+            }
+            ticks = m != null ? m.effectiveTicks(r) : TileEntityMachineSC.configTicks(r.ticks);
+        }
+        st.job = w.stack.splitStack(need);
+        st.progress = 0;
+        st.total = Math.max(1, ticks);
+        st.eu = Math.max(1, m != null ? m.effectiveEuPerTick() : TileEntityMachineSC.configEuPerTick(st.type));
+        markDirty();
+        return true;
+    }
+
+    private void finish(Station st) {
+        ItemStack job = st.job;
+        st.job = null;
+        st.progress = 0;
+        if (st.stage == ST_SMELT) {
+            ItemStack r = TileEntityMachineSC.smeltResult(job);
+            if (r == null) {
+                addWork(job, ST_SMELT);
+            } else {
+                ItemStack out = r.copy();
+                out.stackSize *= job.stackSize;
+                addWork(out, ST_SMELT);
+            }
+            markDirty();
+            return;
+        }
+        MachineRecipe r = RecipeRegistry.findMatch(st.type, new ItemStack[]{job}, st.stage == ST_WASH ? water(100000) : null, null);
+        if (r == null) {
+            addWork(job, st.stage);
+            return;
+        }
+        for (ItemStack o : r.outputs) {
+            ItemStack out = o.copy();
+            if (st.stage == ST_CRUSH) {
+                int n = out.stackSize;
+                int whole = (int) (n * BONUS), frac = Math.round(n * BONUS * 10) % 10;
+                out.stackSize += whole + (RAND.nextInt(10) < frac ? 1 : 0);
+            }
+            addWork(out, st.stage);
+        }
+        for (int i = 0; i < r.byproducts.length; i++) {
+            if (RAND.nextFloat() < r.byproductChances[i]) {
+                ItemStack b = r.byproducts[i].copy();
+                byproducts += b.stackSize;
+                addWork(b, st.stage);
+            }
+        }
+        if (r.fluidOutputA != null) {
+            outTank.fill(r.fluidOutputA.copy(), true);
+        }
+        if (r.fluidOutputB != null) {
+            outTank.fill(r.fluidOutputB.copy(), true);
+        }
+        if (st.stage == ST_CRUSH) {
+            processed += job.stackSize;
+            oresThisSecond += job.stackSize;
+        }
+        markDirty();
+    }
+
+    private static FluidStack water(int mb) {
+        return new FluidStack(FluidRegistry.WATER, mb);
+    }
+
+    // ------------------------------------------------------------------ the route
+
+    /** The stage a work item goes to next (STAGES - the outputs), cached until the plant changes. */
+    private int next(Work w) {
+        int key = routeKey * 31 + (washWater() ? 1 : 0);
+        if (w.next == -2 || w.key != key) {
+            w.next = route(w.stack, w.done);
+            w.key = key;
+        }
+        return w.next;
+    }
+
+    private boolean washWater() {
+        FluidStack f = inTank.getFluid();
+        return f != null && f.amount >= 1000;
+    }
+
+    private int route(ItemStack s, int done) {
+        if (done >= STAGES) {
+            return STAGES;
+        }
+        for (int st = done + 1; st < STAGES; st++) {
+            if (stageCount[st] > 0 && applies(st, s, done)) {
+                return st;
+            }
+        }
+        return STAGES;
+    }
+
+    private boolean applies(int st, ItemStack s, int done) {
+        if (done < 0 && st != ST_CRUSH && !(st == ST_SMELT && hasOrePrefix(s, "dust")) && !chainItem(s)) {
+            return false;                                  // a raw input: an ore, its crushed / purified form, or a dust to smelt
+        }
+        if (st == ST_SMELT) {
+            ItemStack r = toIngots ? TileEntityMachineSC.smeltResult(s) : null;
+            return r != null && hasOrePrefix(r, "ingot");
+        }
+        if (st == ST_CRUSH && !hasOrePrefix(s, "ore")) {
+            return false;
+        }
+        return recipe(st, s) != null;
+    }
+
+    private static boolean chainItem(ItemStack s) {
+        Item i = s.getItem();
+        return i == com.sc.init.ModItems.crushedOre || i == com.sc.init.ModItems.purifiedCrushedOre;
+    }
+
+    private MachineRecipe recipe(int st, ItemStack s) {
+        ItemStack one = s.copy();
+        one.stackSize = Math.max(1, Math.min(64, s.stackSize));
+        switch (st) {
+            case ST_CRUSH:
+                return RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{one}, null, null);
+            case ST_WASH:
+                return RecipeRegistry.findMatch(MachineType.ORE_WASHER, new ItemStack[]{one}, inTank.getFluid(), null);
+            case ST_SPIN:
+                return RecipeRegistry.findMatch(MachineType.CENTRIFUGE, new ItemStack[]{one}, null, null);
+            default:
+                return null;
+        }
+    }
+
+    public static boolean hasOrePrefix(ItemStack s, String prefix) {
+        if (s == null || s.getItem() == null) {
+            return false;
+        }
+        for (int id : OreDictionary.getOreIDs(s)) {
+            if (OreDictionary.getOreName(id).startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static int stageOf(MachineType t) {
+        if (t == MachineType.CRUSHER) {
+            return ST_CRUSH;
+        }
+        if (t == MachineType.ORE_WASHER) {
+            return ST_WASH;
+        }
+        if (t == MachineType.CENTRIFUGE) {
+            return ST_SPIN;
+        }
+        return t == MachineType.ELECTRIC_FURNACE || t == MachineType.INDUCTION_FURNACE ? ST_SMELT : -1;
+    }
+
+    // ------------------------------------------------------------------ the scan
+
+    /** @return the scan finished (false: a chunk of a try isn't loaded - try again later) */
+    private boolean scan() {
+        int[] dirs = {facing, 2, 3, 4, 5};
+        int bestBad = Integer.MAX_VALUE, bestF = facing, bestLat = lat;
+        int[] bestCells = null;
+        int savedF = facing, savedLat = lat;
+        for (int k = 0; k < dirs.length; k++) {
+            if (k > 0 && dirs[k] == savedF) {
+                continue;
+            }
+            for (int l = 1; l <= 3; l++) {
+                facing = dirs[k];
+                lat = l;
+                int[] c = new int[CELLS];
+                int bad = evaluate(c);
+                if (bad < 0) {
+                    facing = savedF;
+                    lat = savedLat;
+                    return false;
+                }
+                if (bad < bestBad) {
+                    bestBad = bad;
+                    bestF = facing;
+                    bestLat = lat;
+                    bestCells = c;
+                }
+            }
+        }
+        boolean turned = bestF != savedF;
+        facing = bestF;
+        lat = bestLat;
+        System.arraycopy(bestCells, 0, cells, 0, CELLS);
+        badCount = 0;
+        problems = 0;
+        int[] count = new int[STAGES];
+        List<Station> found = new ArrayList<Station>();
+        hatches.clear();
+        parts.clear();
+        boolean firstBad = true;
+        for (int b = 0; b < SY; b++) {
+            for (int c = 0; c < SZ; c++) {
+                for (int a = 0; a < SX; a++) {
+                    int code = cells[cellIndex(a, b, c)];
+                    int[] w = world(a, b, c);
+                    if ((code & BAD) != 0) {
+                        badCount++;
+                        problems |= shell(a, b, c) ? P_FRAME : P_INSIDE;
+                        if (firstBad) {
+                            firstBad = false;
+                            badX = w[0];
+                            badY = w[1];
+                            badZ = w[2];
+                        }
+                        continue;
+                    }
+                    TileEntity te = worldObj.getTileEntity(w[0], w[1], w[2]);
+                    if (te instanceof TileEntityFactoryPartSC) {
+                        TileEntityFactoryPartSC p = (TileEntityFactoryPartSC) te;
+                        p.bind(xCoord, yCoord, zCoord);
+                        parts.add(p);
+                        if (te instanceof TileEntityFactoryHatchSC) {
+                            hatches.add(new int[]{w[0], w[1], w[2], code == C_FLUID_HATCH ? 1 : 0});
+                        }
+                    } else if (te instanceof TileEntityMachineSC && !shell(a, b, c)) {
+                        MachineType t = ((TileEntityMachineSC) te).getMachineType();
+                        int st = stageOf(t);
+                        int streams = t == MachineType.INDUCTION_FURNACE ? 2 : 1;
+                        for (int s = 0; s < streams; s++) {
+                            Station n = new Station();
+                            n.x = w[0];
+                            n.y = w[1];
+                            n.z = w[2];
+                            n.stream = s;
+                            n.type = t;
+                            n.stage = st;
+                            found.add(n);
+                        }
+                        count[st] += streams;
+                    }
+                }
+            }
+        }
+        if (count[ST_CRUSH] == 0) {
+            problems |= P_CRUSHER;
+        }
+        boolean was = formed;
+        formed = problems == 0;
+        // the jobs of machines that stay go on; the others' pieces go back into the chain
+        List<Station> old = new ArrayList<Station>(stations);
+        old.addAll(loadedJobs);
+        loadedJobs.clear();
+        for (Station o : old) {
+            if (o.job == null) {
+                continue;
+            }
+            Station keep = null;
+            for (Station n : found) {
+                if (n.x == o.x && n.y == o.y && n.z == o.z && n.stream == o.stream && n.type == o.type && n.job == null) {
+                    keep = n;
+                    break;
+                }
+            }
+            if (keep != null) {
+                keep.job = o.job;
+                keep.progress = o.progress;
+                keep.total = o.total;
+                keep.eu = o.eu;
+            } else {
+                addWork(o.job, o.stage - 1);
+            }
+        }
+        stations.clear();
+        stations.addAll(found);
+        System.arraycopy(count, 0, stageCount, 0, STAGES);
+        routeKey++;
+        if (turned || was != formed) {
+            look = formed ? LOOK_ON : LOOK_OFF;
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+            markDirty();
+        }
+        return true;
+    }
+
+    /** One try: the cells of the box at the current facing / lat. @return wrong blocks, -1: a chunk isn't loaded */
+    private int evaluate(int[] out) {
+        int bad = 0;
+        for (int b = 0; b < SY; b++) {
+            for (int c = 0; c < SZ; c++) {
+                for (int a = 0; a < SX; a++) {
+                    int[] w = world(a, b, c);
+                    if (!worldObj.blockExists(w[0], w[1], w[2])) {
+                        return -1;
+                    }
+                    int code = code(a, b, c, w);
+                    out[cellIndex(a, b, c)] = code;
+                    if ((code & BAD) != 0) {
+                        bad++;
+                    }
+                }
+            }
+        }
+        return bad;
+    }
+
+    private int code(int a, int b, int c, int[] w) {
+        Block block = worldObj.getBlock(w[0], w[1], w[2]);
+        boolean air = block.isAir(worldObj, w[0], w[1], w[2]);
+        if (shell(a, b, c)) {
+            if (a == lat && b == 1 && c == 0) {
+                return C_CONTROLLER;
+            }
+            if (block instanceof BlockFactorySC) {
+                int m = worldObj.getBlockMetadata(w[0], w[1], w[2]);
+                switch (m) {
+                    case BlockFactorySC.CASING:
+                        return C_CASING;
+                    case BlockFactorySC.VENT:
+                        return C_VENT;
+                    case BlockFactorySC.ITEM_HATCH:
+                        return C_ITEM_HATCH;
+                    case BlockFactorySC.FLUID_HATCH:
+                        return C_FLUID_HATCH;
+                    default:
+                        return C_CONTROLLER | BAD;           // a second controller in the wall
+                }
+            }
+            return (air ? C_AIR : C_WRONG) | BAD;
+        }
+        if (air) {
+            return C_AIR;
+        }
+        TileEntity te = worldObj.getTileEntity(w[0], w[1], w[2]);
+        if (te instanceof TileEntityMachineSC) {
+            MachineType t = ((TileEntityMachineSC) te).getMachineType();
+            switch (stageOf(t)) {
+                case ST_CRUSH:
+                    return C_CRUSHER;
+                case ST_WASH:
+                    return C_WASHER;
+                case ST_SPIN:
+                    return C_CENTRIFUGE;
+                case ST_SMELT:
+                    return t == MachineType.INDUCTION_FURNACE ? C_INDUCTION : C_FURNACE;
+                default:
+                    break;
+            }
+        }
+        return C_WRONG | BAD;
+    }
+
+    // ------------------------------------------------------------------ the screen's buttons
+
+    /** «Выгрузить всё в люки»: the outputs pushed into the inventories next to the item hatches (not in «Только вход»). @return items moved */
+    public int unloadToHatches() {
+        int moved = 0;
+        for (int[] h : hatches) {
+            if (h[3] != 0) {
+                continue;
+            }
+            TileEntity hte = worldObj.getTileEntity(h[0], h[1], h[2]);
+            if (!(hte instanceof TileEntityFactoryHatchSC) || ((TileEntityFactoryHatchSC) hte).mode() == TileEntityFactoryHatchSC.MODE_IN) {
+                continue;
+            }
+            for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+                TileEntity te = worldObj.getTileEntity(h[0] + d.offsetX, h[1] + d.offsetY, h[2] + d.offsetZ);
+                if (!(te instanceof IInventory) || te instanceof TileEntityFactoryPartSC || te instanceof TileEntityFactorySC
+                        || te instanceof TileEntityMachineSC) {
+                    continue;
+                }
+                for (int i = FIRST_OUT; i < FIRST_FILTER; i++) {
+                    if (slots[i] == null) {
+                        continue;
+                    }
+                    int before = slots[i].stackSize;
+                    putInto((IInventory) te, d.getOpposite().ordinal(), slots[i]);
+                    moved += before - slots[i].stackSize;
+                    if (slots[i].stackSize <= 0) {
+                        slots[i] = null;
+                    }
+                }
+            }
+        }
+        if (moved > 0) {
+            markDirty();
+        }
+        return moved;
+    }
+
+    /** Puts what it can of `s` into `inv` through face `side`; the rest stays in `s`. */
+    public static void putInto(IInventory inv, int side, ItemStack s) {
+        int[] idx;
+        if (inv instanceof ISidedInventory) {
+            idx = ((ISidedInventory) inv).getAccessibleSlotsFromSide(side);
+        } else {
+            idx = new int[inv.getSizeInventory()];
+            for (int i = 0; i < idx.length; i++) {
+                idx[i] = i;
+            }
+        }
+        for (int pass = 0; pass < 2 && s.stackSize > 0; pass++) {
+            for (int i : idx) {
+                if (s.stackSize <= 0) {
+                    break;
+                }
+                if (!inv.isItemValidForSlot(i, s) || inv instanceof ISidedInventory && !((ISidedInventory) inv).canInsertItem(i, s, side)) {
+                    continue;
+                }
+                ItemStack o = inv.getStackInSlot(i);
+                int limit = Math.min(s.getMaxStackSize(), inv.getInventoryStackLimit());
+                if (pass == 0 && o != null && o.isItemEqual(s) && ItemStack.areItemStackTagsEqual(o, s) && o.stackSize < limit) {
+                    int n = Math.min(s.stackSize, limit - o.stackSize);
+                    o.stackSize += n;
+                    s.stackSize -= n;
+                    inv.setInventorySlotContents(i, o);
+                } else if (pass == 1 && o == null) {
+                    ItemStack put = s.copy();
+                    put.stackSize = Math.min(s.stackSize, limit);
+                    s.stackSize -= put.stackSize;
+                    inv.setInventorySlotContents(i, put);
+                }
+            }
+        }
+        inv.markDirty();
+    }
+
+    /** «Сортировать»: the outputs merged and in order (by item, then damage). */
+    public void sortOutputs() {
+        List<ItemStack> all = new ArrayList<ItemStack>();
+        for (int i = FIRST_OUT; i < FIRST_FILTER; i++) {
+            if (slots[i] != null) {
+                all.add(slots[i]);
+                slots[i] = null;
+            }
+        }
+        Collections.sort(all, new Comparator<ItemStack>() {
+            @Override
+            public int compare(ItemStack x, ItemStack y) {
+                int a = Item.getIdFromItem(x.getItem()), b = Item.getIdFromItem(y.getItem());
+                return a != b ? a - b : x.getItemDamage() - y.getItemDamage();
+            }
+        });
+        for (ItemStack s : all) {
+            insertOutput(s);
+        }
+        markDirty();
+    }
+
+    /** The fluid hatch's filling: water (what the washer takes) into the input tank. */
+    public int fillInput(FluidStack f, boolean doFill) {
+        if (f == null || !acceptsFluid(f.getFluid())) {
+            return 0;
+        }
+        int n = inTank.fill(f, doFill);
+        if (n > 0 && doFill) {
+            markDirty();
+        }
+        return n;
+    }
+
+    public boolean acceptsFluid(Fluid f) {
+        return f != null && (f == FluidRegistry.WATER || RecipeRegistry.isValidFluidInput(MachineType.ORE_WASHER, f));
+    }
+
+    /** Everything it holds, for the broken controller's drop (inputs, outputs, filters, the chain, the machines' pieces). */
+    public List<ItemStack> dropsOnBreak() {
+        List<ItemStack> l = new ArrayList<ItemStack>();
+        for (int i = 0; i < SLOTS; i++) {
+            if (slots[i] != null) {
+                l.add(slots[i]);
+                slots[i] = null;
+            }
+        }
+        for (Work w : work) {
+            l.add(w.stack);
+        }
+        work.clear();
+        for (Station s : stations) {
+            if (s.job != null) {
+                l.add(s.job);
+                s.job = null;
+            }
+        }
+        for (Station s : loadedJobs) {
+            if (s.job != null) {
+                l.add(s.job);
+            }
+        }
+        loadedJobs.clear();
+        return l;
+    }
+
+    // ------------------------------------------------------------------ IInventory (the screen and the item hatches)
+
+    @Override
+    public int getSizeInventory() {
+        return SLOTS;
+    }
+
+    @Override
+    public ItemStack getStackInSlot(int i) {
+        return i >= 0 && i < SLOTS ? slots[i] : null;
+    }
+
+    @Override
+    public ItemStack decrStackSize(int i, int n) {
+        if (i < 0 || i >= SLOTS || slots[i] == null) {
+            return null;
+        }
+        ItemStack r;
+        if (slots[i].stackSize <= n) {
+            r = slots[i];
+            slots[i] = null;
+        } else {
+            r = slots[i].splitStack(n);
+        }
+        markDirty();
+        return r;
+    }
+
+    @Override
+    public ItemStack getStackInSlotOnClosing(int i) {
+        return null;
+    }
+
+    @Override
+    public void setInventorySlotContents(int i, ItemStack s) {
+        if (i >= 0 && i < SLOTS) {
+            slots[i] = s != null && s.stackSize <= 0 ? null : s;
+            markDirty();
+        }
+    }
+
+    @Override
+    public String getInventoryName() {
+        return "container.siliconage.factory";
+    }
+
+    @Override
+    public boolean hasCustomInventoryName() {
+        return false;
+    }
+
+    @Override
+    public int getInventoryStackLimit() {
+        return 64;
+    }
+
+    @Override
+    public boolean isUseableByPlayer(EntityPlayer p) {
+        return worldObj.getTileEntity(xCoord, yCoord, zCoord) == this && p.getDistanceSq(xCoord + 0.5, yCoord + 0.5, zCoord + 0.5) <= 64;
+    }
+
+    @Override
+    public void openInventory() {
+    }
+
+    @Override
+    public void closeInventory() {
+    }
+
+    /** Inputs: anything (what can't be processed passes through); outputs: nothing put in; filters: anything. */
+    @Override
+    public boolean isItemValidForSlot(int i, ItemStack s) {
+        return i < IN_SLOTS || i >= FIRST_FILTER;
+    }
+
+    /** Only through the hatches: the controller's own faces take and give nothing. */
+    @Override
+    public int[] getAccessibleSlotsFromSide(int side) {
+        return new int[0];
+    }
+
+    @Override
+    public boolean canInsertItem(int i, ItemStack s, int side) {
+        return false;
+    }
+
+    @Override
+    public boolean canExtractItem(int i, ItemStack s, int side) {
+        return false;
+    }
+
+    // ------------------------------------------------------------------ NBT and the client's copy (facing, look)
+
+    @Override
+    public void readFromNBT(NBTTagCompound nbt) {
+        super.readFromNBT(nbt);
+        NBTTagCompound t = nbt.getCompoundTag(NBT);
+        java.util.Arrays.fill(slots, null);
+        NBTTagList inv = t.getTagList("inv", 10);
+        for (int k = 0; k < inv.tagCount(); k++) {
+            NBTTagCompound s = inv.getCompoundTagAt(k);
+            int i = s.getByte("i") & 255;
+            if (i < SLOTS) {
+                slots[i] = ItemStack.loadItemStackFromNBT(s);
+            }
+        }
+        inTank.setFluid(null);
+        outTank.setFluid(null);
+        inTank.readFromNBT(t.getCompoundTag("in"));
+        outTank.readFromNBT(t.getCompoundTag("out"));
+        toIngots = !t.getBoolean("dust");
+        facing = t.hasKey("f") ? Math.max(2, Math.min(5, t.getInteger("f"))) : 3;
+        lat = t.hasKey("lat") ? Math.max(1, Math.min(3, t.getInteger("lat"))) : 2;
+        processed = t.getLong("done");
+        byproducts = t.getLong("by");
+        work.clear();
+        NBTTagList wl = t.getTagList("work", 10);
+        for (int k = 0; k < wl.tagCount(); k++) {
+            NBTTagCompound w = wl.getCompoundTagAt(k);
+            ItemStack s = ItemStack.loadItemStackFromNBT(w);
+            if (s != null) {
+                s.stackSize = w.getInteger("n");
+                work.add(new Work(s, w.getInteger("d")));
+            }
+        }
+        loadedJobs.clear();
+        NBTTagList jl = t.getTagList("jobs", 10);
+        for (int k = 0; k < jl.tagCount(); k++) {
+            NBTTagCompound j = jl.getCompoundTagAt(k);
+            ItemStack s = ItemStack.loadItemStackFromNBT(j);
+            int type = j.getInteger("t");
+            if (s == null || type < 0 || type >= MachineType.values().length) {
+                continue;
+            }
+            Station st = new Station();
+            st.x = j.getInteger("x");
+            st.y = j.getInteger("y");
+            st.z = j.getInteger("z");
+            st.stream = j.getInteger("s");
+            st.type = MachineType.values()[type];
+            st.stage = stageOf(st.type);
+            st.progress = j.getInteger("p");
+            st.total = j.getInteger("tot");
+            st.eu = j.getInteger("eu");
+            st.job = s;
+            loadedJobs.add(st);
+        }
+        dirty = true;
+    }
+
+    @Override
+    public void writeToNBT(NBTTagCompound nbt) {
+        super.writeToNBT(nbt);
+        NBTTagCompound t = new NBTTagCompound();
+        NBTTagList inv = new NBTTagList();
+        for (int i = 0; i < SLOTS; i++) {
+            if (slots[i] != null) {
+                NBTTagCompound s = new NBTTagCompound();
+                s.setByte("i", (byte) i);
+                slots[i].writeToNBT(s);
+                inv.appendTag(s);
+            }
+        }
+        t.setTag("inv", inv);
+        t.setTag("in", inTank.writeToNBT(new NBTTagCompound()));
+        t.setTag("out", outTank.writeToNBT(new NBTTagCompound()));
+        t.setBoolean("dust", !toIngots);
+        t.setInteger("f", facing);
+        t.setInteger("lat", lat);
+        t.setLong("done", processed);
+        t.setLong("by", byproducts);
+        NBTTagList wl = new NBTTagList();
+        for (Work w : work) {
+            NBTTagCompound c = new NBTTagCompound();
+            w.stack.writeToNBT(c);
+            c.setInteger("n", w.stack.stackSize);
+            c.setInteger("d", w.done);
+            wl.appendTag(c);
+        }
+        t.setTag("work", wl);
+        NBTTagList jl = new NBTTagList();
+        List<Station> all = new ArrayList<Station>(stations);
+        all.addAll(loadedJobs);
+        for (Station st : all) {
+            if (st.job == null) {
+                continue;
+            }
+            NBTTagCompound c = new NBTTagCompound();
+            st.job.writeToNBT(c);
+            c.setInteger("x", st.x);
+            c.setInteger("y", st.y);
+            c.setInteger("z", st.z);
+            c.setInteger("s", st.stream);
+            c.setInteger("t", st.type.ordinal());
+            c.setInteger("p", st.progress);
+            c.setInteger("tot", st.total);
+            c.setInteger("eu", st.eu);
+            jl.appendTag(c);
+        }
+        t.setTag("jobs", jl);
+        nbt.setTag(NBT, t);
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("f", facing);
+        t.setInteger("l", look);
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, t);
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
+        NBTTagCompound t = pkt.func_148857_g();
+        facing = Math.max(2, Math.min(5, t.getInteger("f")));
+        look = t.getInteger("l");
+        if (worldObj != null) {
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
+    }
+
+    // ------------------------------------------------------------------ the client's copy for the screen (the container fills it)
+
+    public void setClientState(int facing, int lat, boolean formed, boolean toIngots, int status, int problems, int badCount, int bx, int by,
+                               int bz) {
+        this.facing = facing >= 2 && facing <= 5 ? facing : 3;
+        this.lat = lat >= 1 && lat <= 3 ? lat : 2;
+        this.formed = formed;
+        this.toIngots = toIngots;
+        this.status = status;
+        this.problems = problems;
+        this.badCount = badCount;
+        this.badX = bx;
+        this.badY = by;
+        this.badZ = bz;
+    }
+
+    public void setCellClient(int i, int code) {
+        if (i >= 0 && i < CELLS) {
+            cells[i] = code;
+        }
+    }
+
+    /** For the world test: the machines' jobs and the chain, as text. */
+    public String debugState() {
+        StringBuilder b = new StringBuilder();
+        for (Station st : stations) {
+            b.append(st.type).append(':').append(st.job == null ? "-" : st.job.getDisplayName() + "x" + st.job.stackSize).append(' ')
+                    .append(st.progress).append('/').append(st.total).append(" eu").append(st.eu).append("; ");
+        }
+        b.append("work:");
+        for (Work w : work) {
+            b.append(' ').append(w.stack.getDisplayName()).append('x').append(w.stack.stackSize).append(" d").append(w.done).append(" n")
+                    .append(next(w));
+        }
+        return b.toString();
+    }
+
+    /** For the world test: a scan now. */
+    public void scanForTest() {
+        dirty = false;
+        waiting = !scan();
+    }
+
+    /** For the world test: the buffer full. */
+    public void fillEnergyForTest() {
+        setEnergyStoredClient(BUFFER);
+    }
+}

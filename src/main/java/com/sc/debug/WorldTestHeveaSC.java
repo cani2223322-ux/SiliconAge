@@ -73,7 +73,34 @@ public class WorldTestHeveaSC {
         }
     }
 
+    private final java.util.List<net.minecraftforge.common.ForgeChunkManager.Ticket> tickets =
+            new java.util.ArrayList<net.minecraftforge.common.ForgeChunkManager.Ticket>();
+
+    /** Keeps the chunks of blocks x0..x1, z0..z1 loaded (a world test has no player near: they would unload and stop ticking). */
+    private void hold(World w, int x0, int z0, int x1, int z1) {
+        net.minecraftforge.common.ForgeChunkManager.Ticket t = net.minecraftforge.common.ForgeChunkManager.requestTicket(
+                com.sc.SCMod.instance, w, net.minecraftforge.common.ForgeChunkManager.Type.NORMAL);
+        if (t == null) {
+            return;
+        }
+        tickets.add(t);
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                net.minecraftforge.common.ForgeChunkManager.forceChunk(t, new net.minecraft.world.ChunkCoordIntPair(cx, cz));
+            }
+        }
+    }
+
+    private void release() {
+        for (net.minecraftforge.common.ForgeChunkManager.Ticket t : tickets) {
+            net.minecraftforge.common.ForgeChunkManager.releaseTicket(t);
+        }
+        tickets.clear();
+    }
+
     private void trees(World w) {
+        hold(w, X - 6, Z - 6, X + 30, Z + 30);
+        hold(w, PX - 7, Z - 7, PX + 7, Z + 7);
         platform(w, X - 4, Z - 4, 30);
         Random rand = new Random(7);
         boolean small = WorldGenHeveaSC.small(true).generate(w, rand, X, Y, Z);
@@ -207,5 +234,6 @@ public class WorldTestHeveaSC {
                 }
             }
         }
+        release();
     }
 }

@@ -42,6 +42,8 @@ public class GuiHandlerSC implements IGuiHandler {
     public static final int ENERGY_BANK_GUI_ID = 22;
     /** Fluid filter set-up (the filter in the player's hand, 2026-12-02). */
     public static final int FLUID_FILTER_GUI_ID = 23;
+    /** The Ore Processing Plant's controller (2026-12-03). */
+    public static final int FACTORY_GUI_ID = 24;
 
     /** The Tuner of a trade screen: the entity `id`, alive and within ContainerTradeSC.REACH of the player. */
     private static com.sc.settle.npc.EntityTunerSC tuner(EntityPlayer player, World world, int id) {
@@ -73,6 +75,9 @@ public class GuiHandlerSC implements IGuiHandler {
             return t == null ? null : new com.sc.inventory.ContainerTradeSC(player, t);
         }
         TileEntity te = world.getTileEntity(x, y, z);
+        if (id == FACTORY_GUI_ID && te instanceof com.sc.tileentity.TileEntityFactorySC) {
+            return new com.sc.inventory.ContainerFactorySC(player.inventory, (com.sc.tileentity.TileEntityFactorySC) te);
+        }
         if (id == ENERGY_BANK_GUI_ID && te instanceof com.sc.tileentity.TileEntityEnergyBankSC) {
             return new com.sc.inventory.ContainerEnergyBankSC(player.inventory, (com.sc.tileentity.TileEntityEnergyBankSC) te);
         }
@@ -126,6 +131,9 @@ public class GuiHandlerSC implements IGuiHandler {
             return t == null ? null : new com.sc.settle.client.GuiTradeSC(player, t);
         }
         TileEntity te = world.getTileEntity(x, y, z);
+        if (id == FACTORY_GUI_ID && te instanceof com.sc.tileentity.TileEntityFactorySC) {
+            return new com.sc.inventory.GuiFactorySC(player.inventory, (com.sc.tileentity.TileEntityFactorySC) te);
+        }
         if (id == ENERGY_BANK_GUI_ID && te instanceof com.sc.tileentity.TileEntityEnergyBankSC) {
             return new com.sc.inventory.GuiEnergyBankSC(player.inventory, (com.sc.tileentity.TileEntityEnergyBankSC) te);
         }

@@ -563,6 +563,22 @@ public final class BookContent {
         crafting(hv, new ItemStack(ModItems.heveaTap));
         crafting(hv, new ItemStack(ModBlocks.latexCup));
         list.add(hv);
+        // the Ore Processing Plant (2026-12-03): the casing box, the controller, the hatches
+        ItemStack plant = new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CONTROLLER);
+        BookEntry op = new BookEntry("factory", c, plant, Lang.tr("sc.manual.factory.head"));
+        List<ItemStack> plantParts = new ArrayList<ItemStack>();
+        for (int m = 0; m < com.sc.block.BlockFactorySC.METAS; m++) {
+            plantParts.add(new ItemStack(ModBlocks.factory, 1, m));
+        }
+        op.about(new ItemStack(ModBlocks.factory, 1, OreDictionary.WILDCARD_VALUE)).add(BookEl.head(Lang.tr("sc.manual.factory.head"), plant))
+                .add(BookEl.items(plantParts))
+                .addAll(paras("sc.manual.factory", new Object[]{}, new Object[]{},
+                        new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}));
+        crafting(op, plant);
+        crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.CASING));
+        crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.ITEM_HATCH));
+        crafting(op, new ItemStack(ModBlocks.factory, 1, com.sc.block.BlockFactorySC.FLUID_HATCH));
+        list.add(op);
         int clear = com.sc.machine.UpgradeType.CLEAR_MB_PER_EU;
         list.add(simple("sides", c, new ItemStack(ModBlocks.pipeSC), "sc.manual.machines.sideshead", "sc.manual.machines.sides")
                 .addAll(paras("sc.manual.machines.vent", new Object[]{clear})));

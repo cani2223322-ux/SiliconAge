@@ -1,0 +1,227 @@
+package com.sc.tileentity;
+
+import com.sc.block.BlockFactorySC;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.ISidedInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
+import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTankInfo;
+import net.minecraftforge.fluids.IFluidHandler;
+
+/**
+ * A hatch of the Ore Processing Plant (BlockFactorySC.ITEM_HATCH / FLUID_HATCH): no store of its own - a window into its controller.
+ * The item hatch: what is put in goes to the plant's inputs (slots 0-8), what is taken comes from its outputs (9-20) - a pipe's own mode
+ * (put in / pull out) decides; the fluid hatch: filling goes to the input tank (only what the machines inside use), draining takes the
+ * output tank. Its mode (MODE_AUTO both ways, MODE_IN put only, MODE_OUT take only) is set on the controller's «Люки» tab; the face shows it.
+ * NBT "scFactoryHatch" {m}.
+ */
+public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements ISidedInventory, IFluidHandler {
+
+    public static final int MODE_AUTO = 0, MODE_IN = 1, MODE_OUT = 2;
+    private static final int[] ALL = new int[TileEntityFactorySC.IN_SLOTS + TileEntityFactorySC.OUT_SLOTS];
+    private static final int[] NONE = new int[0];
+
+    static {
+        for (int i = 0; i < ALL.length; i++) {
+            ALL[i] = i;
+        }
+    }
+
+    private int mode;
+
+    public int mode() {
+        return mode;
+    }
+
+    public void setMode(int m) {
+        int v = m < 0 || m > 2 ? MODE_AUTO : m;
+        if (v != mode) {
+            mode = v;
+            markDirty();
+            if (worldObj != null && !worldObj.isRemote) {
+                worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+            }
+        }
+    }
+
+    public boolean isItemHatch() {
+        return worldObj == null || getBlockMetadata() == BlockFactorySC.ITEM_HATCH;
+    }
+
+    private boolean canIn() {
+        return mode != MODE_OUT;
+    }
+
+    private boolean canOut() {
+        return mode != MODE_IN;
+    }
+
+    // ------------------------------------------------------------------ items: a window into the controller's slots
+
+    private TileEntityFactorySC itemController() {
+        return isItemHatch() ? controller() : null;
+    }
+
+    @Override
+    public int getSizeInventory() {
+        return isItemHatch() ? ALL.length : 0;
+    }
+
+    @Override
+    public ItemStack getStackInSlot(int slot) {
+        TileEntityFactorySC c = itemController();
+        return c == null || slot < 0 || slot >= ALL.length ? null : c.getStackInSlot(slot);
+    }
+
+    @Override
+    public ItemStack decrStackSize(int slot, int n) {
+        TileEntityFactorySC c = itemController();
+        return c == null || slot < 0 || slot >= ALL.length ? null : c.decrStackSize(slot, n);
+    }
+
+    @Override
+    public ItemStack getStackInSlotOnClosing(int slot) {
+        return null;
+    }
+
+    @Override
+    public void setInventorySlotContents(int slot, ItemStack stack) {
+        TileEntityFactorySC c = itemController();
+        if (c != null && slot >= 0 && slot < ALL.length) {
+            c.setInventorySlotContents(slot, stack);
+        }
+    }
+
+    @Override
+    public String getInventoryName() {
+        return "container.siliconage.factoryHatch";
+    }
+
+    @Override
+    public boolean hasCustomInventoryName() {
+        return false;
+    }
+
+    @Override
+    public int getInventoryStackLimit() {
+        return 64;
+    }
+
+    @Override
+    public boolean isUseableByPlayer(EntityPlayer player) {
+        return false;
+    }
+
+    @Override
+    public void openInventory() {
+    }
+
+    @Override
+    public void closeInventory() {
+    }
+
+    @Override
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        TileEntityFactorySC c = itemController();
+        return c != null && canIn() && slot < TileEntityFactorySC.IN_SLOTS && c.isItemValidForSlot(slot, stack);
+    }
+
+    @Override
+    public int[] getAccessibleSlotsFromSide(int side) {
+        return itemController() == null ? NONE : ALL;
+    }
+
+    @Override
+    public boolean canInsertItem(int slot, ItemStack stack, int side) {
+        return isItemValidForSlot(slot, stack);
+    }
+
+    @Override
+    public boolean canExtractItem(int slot, ItemStack stack, int side) {
+        return itemController() != null && canOut() && slot >= TileEntityFactorySC.IN_SLOTS;
+    }
+
+    // ------------------------------------------------------------------ fluids: the controller's two tanks
+
+    private TileEntityFactorySC fluidController() {
+        return worldObj != null && getBlockMetadata() == BlockFactorySC.FLUID_HATCH ? controller() : null;
+    }
+
+    @Override
+    public int fill(ForgeDirection from, FluidStack resource, boolean doFill) {
+        TileEntityFactorySC c = fluidController();
+        return c == null || !canIn() ? 0 : c.fillInput(resource, doFill);
+    }
+
+    @Override
+    public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
+        TileEntityFactorySC c = fluidController();
+        if (c == null || !canOut() || resource == null) {
+            return null;
+        }
+        FluidStack has = c.outTank().getFluid();
+        return has != null && has.isFluidEqual(resource) ? c.outTank().drain(resource.amount, doDrain) : null;
+    }
+
+    @Override
+    public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) {
+        TileEntityFactorySC c = fluidController();
+        return c == null || !canOut() ? null : c.outTank().drain(maxDrain, doDrain);
+    }
+
+    @Override
+    public boolean canFill(ForgeDirection from, Fluid fluid) {
+        TileEntityFactorySC c = fluidController();
+        return c != null && canIn() && c.acceptsFluid(fluid);
+    }
+
+    @Override
+    public boolean canDrain(ForgeDirection from, Fluid fluid) {
+        TileEntityFactorySC c = fluidController();
+        return c != null && canOut();
+    }
+
+    @Override
+    public FluidTankInfo[] getTankInfo(ForgeDirection from) {
+        TileEntityFactorySC c = fluidController();
+        return c == null ? new FluidTankInfo[0] : new FluidTankInfo[]{c.inTank().getInfo(), c.outTank().getInfo()};
+    }
+
+    // ------------------------------------------------------------------ the mode: saved, and sent to the client for the face
+
+    @Override
+    public void readFromNBT(NBTTagCompound nbt) {
+        super.readFromNBT(nbt);
+        mode = Math.max(0, Math.min(2, nbt.getCompoundTag("scFactoryHatch").getInteger("m")));
+    }
+
+    @Override
+    public void writeToNBT(NBTTagCompound nbt) {
+        super.writeToNBT(nbt);
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("m", mode);
+        nbt.setTag("scFactoryHatch", t);
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("m", mode);
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, t);
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
+        mode = Math.max(0, Math.min(2, pkt.func_148857_g().getInteger("m")));
+        if (worldObj != null) {
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
+    }
+}
