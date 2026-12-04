@@ -11,7 +11,7 @@ buildscript {
 
 apply plugin: 'forge'
 
-version = "0.2.6.31"
+version = "0.2.6.32"
 group = "com.sc"
 archivesBaseName = "SiliconAge"
 

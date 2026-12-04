@@ -37,8 +37,9 @@ import net.minecraftforge.common.util.ForgeDirection;
  * - Wrench (steel): turns blocks - the mod's machines, generators, storages and transformers,
  *   and anything else that supports rotateBlock; sets cable / pipe sides like any wrench;
  *   sneak + right-click on a cable (any tier, any mode): the network overview (NetViewNetSC).
- * - Electric Wrench (LV, battery): + Dismantle mode - the block goes straight into the inventory
- *   with its charge, fuel and tanks (what breaking it keeps), nothing lost.
+ *   Dismantle mode (2026-12-04, every tier): the block goes straight into the inventory with its
+ *   charge, fuel and tanks (what breaking it keeps), nothing lost. The plain wrench pays nothing.
+ * - Electric Wrench (LV, battery): the same for a charge; the Quantum one is made of it.
  * - Quantum Wrench (HV, battery): + dismantles from up to 8 blocks away, + Copy mode - settings
  *   from one block to another like IC2's memory card (a field generator's settings, a
  *   transformer's direction, a machine's upgrade set, filled from the player's inventory).
@@ -67,7 +68,7 @@ public class ItemWrenchSC extends Item implements ic2.api.item.ISpecialElectricI
         }
 
         public int modes() {
-            return ordinal() + 1;           // basic: rotate; electric: + dismantle; quantum: + copy
+            return this == QUANTUM ? 3 : 2;           // rotate, dismantle; quantum: + copy
         }
     }
 
@@ -377,7 +378,8 @@ public class ItemWrenchSC extends Item implements ic2.api.item.ISpecialElectricI
     /** The mod's blocks that keep what matters in their item when broken (or have nothing inside). */
     private static boolean dismantlable(World world, int x, int y, int z) {
         TileEntity te = world.getTileEntity(x, y, z);
-        return te instanceof TileEntityMachineSC || te instanceof TileEntityGeneratorSC || te instanceof TileEntityEnergyStorageSC
+        return world.getBlock(x, y, z) instanceof com.sc.block.BlockFactorySC                  // a plant's casing, hatch, socket, controller
+                || te instanceof com.sc.tileentity.TileEntityDisposalSC || te instanceof com.sc.tileentity.TileEntityWaterIntakeSC || te instanceof TileEntityMachineSC || te instanceof TileEntityGeneratorSC || te instanceof TileEntityEnergyStorageSC
                 || te instanceof TileEntityTransformerSC || te instanceof TileEntityTankSC || te instanceof TileEntityFieldGeneratorSC
                 || te instanceof com.sc.tileentity.TileEntityQuarrySC || te instanceof com.sc.tileentity.TileEntityWirelessSC
                 || te instanceof com.sc.tileentity.TileEntityConduitBundleSC || te instanceof com.sc.tileentity.TileEntityShowerSC
@@ -397,6 +399,9 @@ public class ItemWrenchSC extends Item implements ic2.api.item.ISpecialElectricI
         int meta = world.getBlockMetadata(x, y, z);
         if (!world.canMineBlock(player, x, y, z)) {
             return;                                       // spawn protection (the remote dismantle's click never met it)
+        }
+        if (!player.capabilities.isCreativeMode && block.getBlockHardness(world, x, y, z) < 0) {
+            return;                                       // what can't be broken doesn't come off either
         }
         if (player instanceof EntityPlayerMP && net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(world,
                 ((EntityPlayerMP) player).theItemInWorldManager.getGameType(), (EntityPlayerMP) player, x, y, z).isCanceled()) {
@@ -426,7 +431,7 @@ public class ItemWrenchSC extends Item implements ic2.api.item.ISpecialElectricI
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof com.sc.tileentity.TileEntityConduitBundleSC) {
             dismantlePart(stack, player, world, x, y, z, (com.sc.tileentity.TileEntityConduitBundleSC) te, block,
-                    Math.max(1, cost / 10), subHit);
+                    cost == 0 ? 0 : Math.max(1, cost / 10), subHit);
             return;
         }
         if (!spend(player, stack, cost)) {
@@ -659,7 +664,7 @@ public class ItemWrenchSC extends Item implements ic2.api.item.ISpecialElectricI
         boolean s = com.sc.util.TooltipSC.shift(), c = com.sc.util.TooltipSC.ctrl();
         if (s) {
             String[] fns = {"rotate", "wires", "netview", "dismantle", "remote", "copy"};
-            boolean[] has = {true, true, true, tier.modes() > 1, tier == Tier.QUANTUM, tier == Tier.QUANTUM};
+            boolean[] has = {true, true, true, true, tier == Tier.QUANTUM, tier == Tier.QUANTUM};
             java.util.List<String> names = new java.util.ArrayList<String>();
             java.util.List<Boolean> on = new java.util.ArrayList<Boolean>();
             int n = 0;

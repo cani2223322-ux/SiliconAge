@@ -236,6 +236,35 @@ public class WorldTestWirelessSC {
         System.out.println("[SC-WORLDTEST] " + (wl && one && gone ? "PASS" : "FAIL") + " wrench dismantle: wireless " + wl
                 + ", bundle one part " + one + ", bundle gone " + gone);
         w.setBlockToAir(12, 200, 8);
+        // the plain wrench, survival, no charge: a pipe, a machine and a plant's casing go into the inventory; bedrock stays
+        p.capabilities.isCreativeMode = false;
+        java.util.Arrays.fill(p.inventory.mainInventory, null);
+        net.minecraft.item.ItemStack plain = new net.minecraft.item.ItemStack(ModItems.WRENCHES.get(0));
+        plain.setTagCompound(new net.minecraft.nbt.NBTTagCompound());
+        plain.getTagCompound().setInteger("WrenchMode", com.sc.item.ItemWrenchSC.MODE_DISMANTLE);
+        w.setBlock(12, 200, 8, ModBlocks.conduitBundle, 0, 3);
+        ((com.sc.tileentity.TileEntityConduitBundleSC) w.getTileEntity(12, 200, 8)).addPart(com.sc.conduit.ConduitKind.PIPE, 0);
+        com.sc.machine.MachineType t = com.sc.machine.MachineType.values()[0];
+        w.setBlock(13, 200, 8, com.sc.block.BlockMachineSC.blockFor(t), com.sc.block.BlockMachineSC.metaFor(t), 3);
+        w.setBlock(14, 200, 8, ModBlocks.factoryAdv, com.sc.block.BlockFactorySC.CASING, 3);
+        w.setBlock(15, 200, 8, net.minecraft.init.Blocks.bedrock);
+        boolean air = true;
+        for (int x = 12; x <= 15; x++) {
+            plain.getItem().onItemUseFirst(plain, p, w, x, 200, 8, 1, 0.5F, 0.5F, 0.5F);
+            air &= x == 15 || w.isAirBlock(x, 200, 8);
+        }
+        int got = 0;
+        for (net.minecraft.item.ItemStack s : p.inventory.mainInventory) {
+            got += s == null ? 0 : s.stackSize;
+        }
+        boolean stays = w.getBlock(15, 200, 8) == net.minecraft.init.Blocks.bedrock;
+        System.out.println("[SC-WORLDTEST] " + (air && got == 3 && stays ? "PASS" : "FAIL") + " wrench dismantle, the plain one: blocks gone " + air
+                + ", items " + got + " of 3, bedrock stays " + stays);
+        java.util.Arrays.fill(p.inventory.mainInventory, null);
+        p.capabilities.isCreativeMode = true;
+        for (int x = 12; x <= 15; x++) {
+            w.setBlockToAir(x, 200, 8);
+        }
     }
 
     private static TileEntityWirelessSC place(World w, net.minecraft.block.Block b, int meta, int x, int y, int z) {
