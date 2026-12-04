@@ -164,6 +164,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     private transient boolean dirty = true, waiting, registered;
     private transient long lastScan = Long.MIN_VALUE / 2;
+    /** The sound goes on over short pauses between jobs. */
+    private transient int soundLeft;
 
     /** A machine place inside: its job (the piece it works on), progress. An Induction Furnace stands as two (stream 0 and 1). */
     static final class Station {
@@ -225,6 +227,16 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** The block its box is made of. */
     public BlockFactorySC wall() {
         return com.sc.init.ModBlocks.factory;
+    }
+
+    /** What it sounds like while it works. */
+    public com.sc.util.SoundsSC.Loop sound() {
+        return com.sc.util.SoundsSC.FACTORY;
+    }
+
+    /** An order is done. */
+    void orderDone() {
+        com.sc.util.SoundsSC.play(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, "machine.done", 0.6F, 1F);
     }
 
     /** The crushing's extra yield. */
@@ -647,6 +659,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     public void toggleOff() {
         off = !off;
+        com.sc.util.SoundsSC.powerClick(this, !off);
         markDirty();
     }
 
@@ -795,6 +808,10 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             euThisSecond += Math.max(0, before - getEnergyStored());
         }
         status = !formed ? S_UNFORMED : off ? S_OFF : noEnergy && !worked ? S_NO_ENERGY : outFull && !worked ? S_OUT_FULL : worked ? S_WORKING : S_IDLE;
+        soundLeft = worked ? 20 : Math.max(0, soundLeft - 1);
+        if (soundLeft > 0 && formed && !off) {
+            com.sc.util.SoundsSC.loop(this, sound());
+        }
         if (t % 20 == 0) {
             euPerTickShown = euThisSecond / 20;
             euThisSecond = 0;

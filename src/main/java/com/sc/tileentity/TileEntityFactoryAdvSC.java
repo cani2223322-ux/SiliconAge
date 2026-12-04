@@ -116,6 +116,11 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     }
 
     @Override
+    public com.sc.util.SoundsSC.Loop sound() {
+        return com.sc.util.SoundsSC.FACTORY_ADV;
+    }
+
+    @Override
     public float bonus() {
         return BONUS_ADV;
     }
@@ -650,7 +655,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     private void made(int line, int n) {
         second[line] += n;
-        made[line] += order[line] > 0 ? n : 0;
+        if (orders.add(line, n)) {
+            orderDone();
+        }
         if (ordered(line)) {
             refreshLines();
         }

@@ -67,6 +67,11 @@ public final class SoundsSC {
         }
     }
 
+    /** The plants' (tools/gen_factory_sounds.py): one sound for the whole box, three variants of each. */
+    public static final Loop FACTORY = new Loop("machine.factory", 0.5F, 1F), FACTORY_ADV = new Loop("machine.factoryAdv", 0.55F, 1F),
+            FACTORY_ELEC = new Loop("machine.factoryElec", 0.45F, 1F), FACTORY_ELEC_ADV = new Loop("machine.factoryElecAdv", 0.5F, 1F),
+            FACTORY_CHEM = new Loop("machine.factoryChem", 0.45F, 1F);
+
     /** Null: a silent generator (the solar panels, the creative one). */
     public static Loop of(GeneratorType type) {
         switch (type) {

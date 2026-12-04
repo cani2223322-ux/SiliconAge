@@ -83,6 +83,11 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
     }
 
     @Override
+    public com.sc.util.SoundsSC.Loop sound() {
+        return com.sc.util.SoundsSC.FACTORY_ELEC_ADV;
+    }
+
+    @Override
     int[] hatchSlots() {
         return HATCH;
     }
@@ -367,7 +372,9 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
 
     private void out(int line, ItemStack s) {
         second[line] += s.stackSize;
-        made[line] += order[line] > 0 ? s.stackSize : 0;
+        if (orders.add(line, s.stackSize)) {
+            orderDone();
+        }
         addWork(s, PRODUCT);
     }
 

@@ -115,6 +115,11 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
     }
 
     @Override
+    public com.sc.util.SoundsSC.Loop sound() {
+        return com.sc.util.SoundsSC.FACTORY_ELEC;
+    }
+
+    @Override
     int buffer() {
         return ENERGY;
     }
@@ -590,7 +595,13 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
         if (node == DICE) {
             second += out.stackSize;
             processed += out.stackSize;
-            info[I_MADE] += info[I_ORDER] > 0 ? out.stackSize : 0;
+            if (info[I_ORDER] > 0) {
+                boolean was = ordered();
+                info[I_MADE] += out.stackSize;
+                if (!was && ordered()) {
+                    orderDone();
+                }
+            }
         }
         addWork(out, -1);
     }

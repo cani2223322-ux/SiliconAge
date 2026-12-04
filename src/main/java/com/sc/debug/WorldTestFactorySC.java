@@ -49,6 +49,9 @@ public class WorldTestFactorySC {
             return;
         }
         ticks++;
+        if (ticks == 2) {
+            listen(w);
+        }
         if (ticks == 40) {
             build(w);
         }
@@ -73,6 +76,25 @@ public class WorldTestFactorySC {
         if (c != null && ticks == 5200) {
             checkModules(w);
         }
+    }
+
+    /** The plants' sounds the world played, how many times each. */
+    private final java.util.Map<String, Integer> heard = new java.util.TreeMap<String, Integer>();
+
+    /** By the arguments, not by names: those are obfuscated in the game. */
+    private void listen(World w) {
+        w.addWorldAccess((net.minecraft.world.IWorldAccess) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{net.minecraft.world.IWorldAccess.class}, new java.lang.reflect.InvocationHandler() {
+                    @Override
+                    public Object invoke(Object p, java.lang.reflect.Method m, Object[] a) {
+                        if (a != null && a.length > 0 && a[0] instanceof String && (((String) a[0]).contains(":machine.factory")
+                                || ((String) a[0]).endsWith(":machine.done"))) {
+                            String s = ((String) a[0]).substring(((String) a[0]).indexOf(':') + 1);
+                            heard.put(s, heard.containsKey(s) ? heard.get(s) + 1 : 1);
+                        }
+                        return m.getReturnType() == boolean.class ? Boolean.FALSE : null;
+                    }
+                }));
     }
 
     private int fed;
@@ -241,6 +263,7 @@ public class WorldTestFactorySC {
         for (ItemStack s : p.inventory.mainInventory) {
             got += s == null ? 0 : s.stackSize;
         }
+        System.out.println("[SC-WORLDTEST] " + (heard.size() == 6 ? "PASS" : "FAIL") + " factory sounds: " + heard);
         boolean ok = off && crushed >= 8 && working > 0 && got == 20 && c.inWork() == 0;
         System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " factory controls: off - lies " + off + ", 4 ores to crushed only -> "
                 + crushed + " (+" + other + " other), taken " + got + " of 20 (" + working + " were in work, left " + c.inWork() + ")");

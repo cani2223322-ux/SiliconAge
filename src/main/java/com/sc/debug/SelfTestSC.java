@@ -4173,7 +4173,8 @@ public final class SelfTestSC {
                 names.add(com.sc.util.SoundsSC.of(t).name);
             }
         }
-        java.util.Collections.addAll(names, "quarry.drill", "quarry.beam", "power.on", "power.off", "field.zap", "battery.mode", "rad.click",
+        java.util.Collections.addAll(names, "machine.factory", "machine.factoryAdv", "machine.factoryElec", "machine.factoryElecAdv",
+                "machine.factoryChem", "machine.done", "quarry.drill", "quarry.beam", "power.on", "power.off", "field.zap", "battery.mode", "rad.click",
                 "weapon.shot");                          // ОР-5
         String missing = "";
         for (String n : names) {

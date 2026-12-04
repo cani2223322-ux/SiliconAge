@@ -21,6 +21,16 @@ final class LineOrdersSC {
         return order[l] > 0 && made[l] >= order[l];
     }
 
+    /** `n` more are made. @return the order is done with them */
+    boolean add(int l, int n) {
+        if (order[l] == 0 || done(l)) {
+            made[l] += order[l] > 0 ? n : 0;
+            return false;
+        }
+        made[l] += n;
+        return done(l);
+    }
+
     /** @return false - there is no such line */
     boolean toggle(int l) {
         if (l < 0 || l >= on.length) {

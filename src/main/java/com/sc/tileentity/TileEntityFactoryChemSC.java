@@ -107,6 +107,11 @@ public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements
     }
 
     @Override
+    public com.sc.util.SoundsSC.Loop sound() {
+        return com.sc.util.SoundsSC.FACTORY_CHEM;
+    }
+
+    @Override
     int buffer() {
         return ENERGY;
     }
