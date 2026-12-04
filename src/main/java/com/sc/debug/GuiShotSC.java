@@ -38,11 +38,13 @@ public final class GuiShotSC {
 
     public static final GuiShotSC INSTANCE = new GuiShotSC();
     private static final int X = 0, Y = 4, Z = 0;
+    /** -Dsc.guishot=elecadv: the improved Electronics Plant. */
+    private static final boolean CHIPS = "elecadv".equals(System.getProperty("sc.guishot"));
     /** -Dsc.guishot=adv: the improved plant; its box and the controller's place. */
     private static final boolean ADV = "adv".equals(System.getProperty("sc.guishot"));
-    private static final int S = ADV ? 6 : 4, MID = S / 2;
+    private static final int S = ADV || CHIPS ? 6 : 4, MID = S / 2;
     /** -Dsc.guishot=elec: the Electronics Plant. */
-    private static final boolean ELEC = "elec".equals(System.getProperty("sc.guishot"));
+    private static final boolean ELEC = CHIPS || "elec".equals(System.getProperty("sc.guishot"));
 
     private boolean opened;
     private int menuTicks, server, client;
@@ -70,6 +72,9 @@ public final class GuiShotSC {
             w.setWorldTime(6000);
             p.playerNetServerHandler.setPlayerLocation(X + 2.5, Y, Z - 4.5, 0F, 5F);
             build(w);
+        } else if (server == 40 && CHIPS) {
+            feedElec(c);
+            ordersChips((com.sc.tileentity.TileEntityFactoryElecAdvSC) c);
         } else if (server == 40 && ELEC) {
             feedElec(c);
         } else if (server == 40 && ADV) {
@@ -86,7 +91,7 @@ public final class GuiShotSC {
             c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE + 2, new ItemStack(com.sc.init.ModItems.upgrade, 2,
                     com.sc.machine.UpgradeType.ENERGY_STORAGE.ordinal()));
             c.fillInput(new FluidStack(FluidRegistry.WATER, 12000), true);
-        } else if (server == 900) {
+        } else if (server == (CHIPS ? 1700 : 900)) {
             open(p);
         } else if (server == 1100 && !ADV && !ELEC) {
             w.setBlockToAir(X + 4, Y + 2, Z);
@@ -94,7 +99,10 @@ public final class GuiShotSC {
             open(p);
         }
         if (c != null && server > 40) {
-            c.setEnergyStoredClient(ADV || ELEC ? 260000 : 26000);
+            c.setEnergyStoredClient(CHIPS ? 390000 : ADV || ELEC ? 260000 : 26000);
+            if (CHIPS && server % 20 == 0) {
+                feedChips((com.sc.tileentity.TileEntityFactoryElecAdvSC) c);
+            }
             c.fillInput(new FluidStack(FluidRegistry.WATER, 1000), true);
         }
     }
@@ -104,7 +112,7 @@ public final class GuiShotSC {
     }
 
     private static BlockFactorySC wall() {
-        return ADV ? ModBlocks.factoryAdv : ELEC ? ModBlocks.factoryElec : ModBlocks.factory;
+        return ADV ? ModBlocks.factoryAdv : CHIPS ? ModBlocks.factoryElecAdv : ELEC ? ModBlocks.factoryElec : ModBlocks.factory;
     }
 
     private static void build(World w) {
@@ -137,9 +145,24 @@ public final class GuiShotSC {
             ((TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z)).setFacing(2);
             return;
         }
+        if (CHIPS) {
+            String plan = "01122333445566788..9aaaab";
+            for (int k = 0; k < plan.length(); k++) {
+                if (plan.charAt(k) != '.') {
+                    machine(w, com.sc.tileentity.TileEntityFactoryElecAdvSC.MACHINES_ADV[Character.digit(plan.charAt(k), 16)], 1 + k % 5, 1 + k / 5);
+                }
+            }
+            for (int k = 0; k < 10; k++) {
+                w.setBlock(X + 1 + k % 5, Y + 2, Z + 1 + k / 5, wall, BlockFactorySC.RADIATOR, 3);
+            }
+            w.setBlock(X + 5, Y + 1, Z, wall, BlockFactorySC.RADIATOR, 3);
+            w.setBlock(X + 1, Y + 1, Z, wall, BlockFactorySC.VENT, 3);
+            ((TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z)).setFacing(2);
+            return;
+        }
         if (ELEC) {
             for (int k = 0; k < com.sc.tileentity.TileEntityFactoryElecSC.KINDS; k++) {
-                machine(w, com.sc.tileentity.TileEntityFactoryElecSC.kind(k), 1 + k % 3, 1 + k / 3);
+                machine(w, com.sc.tileentity.TileEntityFactoryElecSC.MACHINES[k], 1 + k % 3, 1 + k / 3);
             }
             w.setBlock(X + 1, Y + 2, Z + 1, wall, BlockFactorySC.RADIATOR, 3);
             w.setBlock(X + 3, Y + 2, Z + 3, wall, BlockFactorySC.RADIATOR, 3);
@@ -183,7 +206,7 @@ public final class GuiShotSC {
         c.getStackInSlot(0).stackSize = 12;
         com.sc.util.SCToolType[] tools = {com.sc.util.SCToolType.DIAMOND_WIRE, com.sc.util.SCToolType.PHOTOMASK, com.sc.util.SCToolType.SPUTTER_TARGET_COPPER,
                 com.sc.util.SCToolType.DIAMOND_BLADE};
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 8 && !CHIPS; i++) {
             if (i != 6) {
                 c.setInventorySlotContents(TileEntityFactorySC.SLOTS + i, new ItemStack(com.sc.init.ModItems.TOOLS.get(tools[i % 4])));
             }
@@ -191,6 +214,71 @@ public final class GuiShotSC {
         c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(com.sc.init.ModItems.upgrade, 3,
                 com.sc.machine.UpgradeType.OVERCLOCKER.ordinal()));
         ((com.sc.tileentity.TileEntityFactoryElecSC) c).changeOrder(128);
+    }
+
+    private static void feedChips(com.sc.tileentity.TileEntityFactoryElecAdvSC c) {
+        int[] many = {12, 48, 9, 20, 5, 0, 0};
+        for (net.minecraftforge.fluids.Fluid f : new net.minecraftforge.fluids.Fluid[]{com.sc.init.ModFluids.oxygen, com.sc.init.ModFluids.photoresist,
+                com.sc.init.ModFluids.argon, com.sc.init.ModFluids.developer, com.sc.init.ModFluids.hf, com.sc.init.ModFluids.ph3}) {
+            c.fillInput(new FluidStack(f, 800), true);
+        }
+        for (int m = 0; m < many.length; m++) {
+            if (many[m] > 0) {
+                c.setInventorySlotContents(m, new ItemStack(c.sample(m).getItem(), many[m], c.sample(m).getItemDamage()));
+            }
+        }
+        com.sc.util.SCToolType[] tools = {com.sc.util.SCToolType.DIAMOND_WIRE, com.sc.util.SCToolType.PHOTOMASK, com.sc.util.SCToolType.SPUTTER_TARGET_COPPER,
+                com.sc.util.SCToolType.DIAMOND_BLADE, com.sc.util.SCToolType.MOLD_LEAD_FRAME_3, com.sc.util.SCToolType.MOLD_LEAD_FRAME_16,
+                com.sc.util.SCToolType.MOLD_LEAD_FRAME_40};
+        for (int i = 0; i < 11; i++) {
+            if (i != 10) {
+                c.setInventorySlotContents(TileEntityFactorySC.SLOTS + i, new ItemStack(com.sc.init.ModItems.TOOLS.get(tools[i % 7])));
+            }
+        }
+    }
+
+    private static void ordersChips(com.sc.tileentity.TileEntityFactoryElecAdvSC c) {
+        c.changeOrder(1, 64);
+        c.changeOrder(2, 4);
+        c.changeOrder(3, 128);
+        c.changeOrder(4, 8);
+        c.toggleLine(4);
+    }
+
+    /** The improved Electronics Plant: the list, the schemes, the controller's machines close up, the other tabs. */
+    private void shootChips(GuiFactorySC g, int left, int top) {
+        int l = client / 40 - 1, k = client % 40;
+        if (client == 5) {
+            shot = "c1-lines";
+        } else if (client >= 40 && l < 6) {
+            if (k == 2) {
+                click(g, left + 290, top + 50 + l * 17);                         // «Схема»
+            } else if (k == 12) {
+                shot = "c2-scheme" + l;
+            } else if (k == 14) {
+                click(g, left + 30, top + 146);                                  // «Все чипы»
+            }
+        } else if (client == 282) {
+            click(g, left + 290, top + 50 + 51);
+        } else if (client == 286) {
+            click(g, left + 218, top + 53);                                      // the stepper
+        } else if (client >= 300 && client < 540) {
+            int i = (client - 300) / 20;
+            if ((client - 300) % 20 == 1) {
+                click(g, left + 22 + i * 24, top + 50);
+            } else if ((client - 300) % 20 == 10) {
+                shot = "c3-machine" + i;
+            }
+        } else if (client >= 540 && client < 620) {
+            int i = (client - 540) / 20 + 1;
+            if ((client - 540) % 20 == 1) {
+                click(g, left + 18 + i * 61, top + 26);
+            } else if ((client - 540) % 20 == 12) {
+                shot = "c4-tab" + i;
+            }
+        } else if (client == 630) {
+            Minecraft.getMinecraft().shutdown();
+        }
     }
 
     /** The Electronics Plant: the tabs, then every machine close up. */
@@ -278,14 +366,14 @@ public final class GuiShotSC {
         mc.gameSettings.pauseOnLostFocus = false;
         client = mc.currentScreen instanceof GuiFactorySC ? client + 1 : client;
         boolean broken = server > 1110 && !ADV && !ELEC;
-        if (server == 860) {
+        if (server == (CHIPS ? 1660 : 860)) {
             shot = "0-world";
         }
         if (!(mc.currentScreen instanceof GuiFactorySC)) {
-            if (server > 1200) {
+            if (server > 1200 && !ADV && !ELEC) {
                 shot = server == 1215 ? "7-highlight" : shot;
             }
-            if (server > 1260) {
+            if (server > 1260 && !ADV && !ELEC) {
                 mc.shutdown();
             }
             return;
@@ -295,6 +383,8 @@ public final class GuiShotSC {
         if (ADV || ELEC) {
             if (ADV) {
                 shootAdv(g, left, top);
+            } else if (CHIPS) {
+                shootChips(g, left, top);
             } else {
                 shootElec(g, left, top);
             }

@@ -14,7 +14,9 @@ import com.sc.init.ModItems;
 import com.sc.machine.MachineType;
 import com.sc.machine.UpgradeType;
 import com.sc.manual.Lang;
+import com.sc.tileentity.FactoryLinesSC;
 import com.sc.tileentity.TileEntityFactoryAdvSC;
+import com.sc.tileentity.TileEntityFactoryElecAdvSC;
 import com.sc.tileentity.TileEntityFactoryElecSC;
 import com.sc.tileentity.TileEntityFactorySC;
 import com.sc.util.Material;
@@ -54,9 +56,11 @@ public class GuiFactorySC extends GuiContainer {
     private final ContainerFactorySC box;
     private final TileEntityFactorySC te;
     private final GuiFactoryViewSC chain;
-    /** The Electronics Plant (null - another one); the plant's ending of the text keys. */
+    /** An Electronics Plant (null - another one); the plant's ending of the text keys. */
     private final TileEntityFactoryElecSC elec;
     private final String plant;
+    /** The Improved Electronics Plant. */
+    private final boolean chips;
     /** The layer picked on the «Постройка» tab; -1 - none yet: the first wrong block's, else the machines' one. */
     private int layer = -1;
     /** The box's side; a cell's size on the «Постройка» tab. */
@@ -71,8 +75,9 @@ public class GuiFactorySC extends GuiContainer {
         this.box = (ContainerFactorySC) inventorySlots;
         this.te = te;
         elec = te instanceof TileEntityFactoryElecSC ? (TileEntityFactoryElecSC) te : null;
-        plant = elec != null ? ".elec" : te.advanced() ? ".adv" : "";
-        this.chain = elec != null ? new GuiFactoryElecSC(this, box, elec) : te instanceof TileEntityFactoryAdvSC
+        chips = te instanceof TileEntityFactoryElecAdvSC;
+        plant = chips ? ".elecAdv" : elec != null ? ".elec" : te.advanced() ? ".adv" : "";
+        this.chain = chips ? new GuiFactoryElecAdvSC(this, box, (TileEntityFactoryElecAdvSC) te) : elec != null ? new GuiFactoryElecSC(this, box, elec) : te instanceof TileEntityFactoryAdvSC
                 ? new GuiFactoryLinesSC(this, box, (TileEntityFactoryAdvSC) te) : new GuiFactoryChainSC(this, box, te);
         n = te.side();
         cell = 91 / n;
@@ -89,10 +94,11 @@ public class GuiFactorySC extends GuiContainer {
         hatchButtons.clear();
         buildButtons.clear();
         int x = guiLeft, y = guiTop;
-        ItemStack[] icons = {elec != null ? ModItems.siliconMaterial.stackOf(SiliconMaterial.DIE) : te.advanced() ? ModItems.ingot.stackOf(Material.TITANIUM) : BlockMachineSC.stackOf(MachineType.CRUSHER, 1), new ItemStack(net.minecraft.init.Blocks.chest),
+        ItemStack[] icons = {elec != null ? ModItems.siliconMaterial.stackOf(chips ? SiliconMaterial.CONTROLLER : SiliconMaterial.DIE)
+                : te.advanced() ? ModItems.ingot.stackOf(Material.TITANIUM) : BlockMachineSC.stackOf(MachineType.CRUSHER, 1), new ItemStack(net.minecraft.init.Blocks.chest),
                 new ItemStack(te.wall(), 1, BlockFactorySC.ITEM_HATCH), module(UpgradeType.OVERCLOCKER),
                 new ItemStack(te.wall(), 1, BlockFactorySC.CASING)};
-        String[] names = {te.advanced() ? "lines" : "chain", "store", "hatches", "modules", "build"};
+        String[] names = {te instanceof FactoryLinesSC ? "lines" : "chain", "store", "hatches", "modules", "build"};
         tabs = new TextFitSC.Tab[ContainerFactorySC.TABS];
         for (int i = 0; i < tabs.length; i++) {
             String n = Lang.tr("sc.gui.factory.tab." + names[i]);
@@ -103,7 +109,7 @@ public class GuiFactorySC extends GuiContainer {
         buttonList.add(backButton = new TextFitSC.Button(B_BACK, x + 14, y + SY + SH - 19, 66, 14, Lang.tr("sc.gui.factory.back")));
         buttonList.add(takeButton = new TextFitSC.Button(B_TAKE, x + 82, y + SY + SH - 19, 66, 14, ""));
         buttonList.add(powerButton = new TextFitSC.Button(B_POWER, x + POWER_X, y + ContainerFactorySC.INV_Y - 1, POWER_W, 18, ""));
-        int bx = elec != null ? 163 : MID_X, by = elec != null ? 52 : 84, bw = elec != null ? 64 : MID_W;
+        int bx = chips ? 233 : elec != null ? 163 : MID_X, by = chips ? 101 : elec != null ? 52 : 84, bw = chips ? 72 : elec != null ? 64 : MID_W;
         add(storeButtons, new TextFitSC.Button(B_UNLOAD, x + bx, y + by, bw, 14, Lang.tr("sc.gui.factory.unload" + (elec != null ? ".elec" : ""))));
         add(storeButtons, new TextFitSC.Button(B_SORT, x + bx, y + by + 17, bw, 14, Lang.tr("sc.gui.factory.sort")));
         String[] modes = {Lang.tr("sc.gui.factory.mode.auto"), Lang.tr("sc.gui.factory.mode.in"), Lang.tr("sc.gui.factory.mode.out")};
@@ -518,9 +524,9 @@ public class GuiFactorySC extends GuiContainer {
         ly = check(lx, ly, (p & TileEntityFactorySC.P_FRAME) == 0, true, Lang.tr("sc.gui.factory.ck.frame" + plant));
         ly = check(lx, ly, (p & TileEntityFactorySC.P_INSIDE) == 0, true, Lang.tr("sc.gui.factory.ck.inside"));
         if (elec != null) {
-            int missing = missing();
-            ly = check(lx, ly, missing < 0, true, missing < 0 ? Lang.tr("sc.gui.factory.elec.ck.machines")
-                    : Lang.tr("sc.gui.factory.elec.ck.missing", machineName(missing)));
+            int missing = missing(true), spare = missing(false), all = elec.kinds();
+            ly = check(lx, ly, missing < 0, true, missing < 0 ? spare < 0 ? Lang.tr("sc.gui.factory.elec.ck.machines", all)
+                    : Lang.tr("sc.gui.factory.elec.ck.without", machineName(spare)) : Lang.tr("sc.gui.factory.elec.ck.missing", machineName(missing)));
         } else if (te.advanced()) {
             ly = kinds(lx, ly);
         } else {
@@ -545,21 +551,21 @@ public class GuiFactorySC extends GuiContainer {
             int[] at = te.badAt();
             fit(Lang.tr("sc.gui.factory.bad", te.badCount(), at[0], at[1], at[2]), lx, ly + 1, SR - lx, GuiHoloSC.BAD);
         } else {
-            fit(elec != null ? Lang.tr("sc.gui.factory.elec.ck.missing", machineName(Math.max(0, missing()))) : Lang.tr("sc.gui.factory.needCrusher"), lx, ly + 1, SR - lx, GuiHoloSC.BAD);
+            fit(elec != null ? Lang.tr("sc.gui.factory.elec.ck.missing", machineName(Math.max(0, missing(true)))) : Lang.tr("sc.gui.factory.needCrusher"), lx, ly + 1, SR - lx, GuiHoloSC.BAD);
         }
     }
 
-    /** The first kind of machines the Electronics Plant lacks (-1: none). */
-    private int missing() {
+    /** The first kind of machines the Electronics Plant lacks (-1: none); `required` - of those it can't do without. */
+    private int missing(boolean required) {
         int k = 0;
-        while (k < TileEntityFactoryElecSC.KINDS && elec.machines(k) > 0) {
+        while (k < elec.kinds() && (elec.machines(k) > 0 || required && !elec.required(k))) {
             k++;
         }
-        return k < TileEntityFactoryElecSC.KINDS ? k : -1;
+        return k < elec.kinds() ? k : -1;
     }
 
-    private static String machineName(int kind) {
-        return BlockMachineSC.stackOf(TileEntityFactoryElecSC.kind(kind), 1).getDisplayName();
+    private String machineName(int kind) {
+        return BlockMachineSC.stackOf(elec.kind(kind), 1).getDisplayName();
     }
 
     /** The improved plant's machines in two columns. */

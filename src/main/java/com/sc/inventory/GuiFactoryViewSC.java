@@ -385,6 +385,20 @@ abstract class GuiFactoryViewSC {
         }
     }
 
+    /** A machine of a scheme with its number; `bad` - it needs a look. */
+    void counted(int s, int x, int y, int m, boolean over, boolean bad) {
+        int n = box.stageCount[s];
+        if (n == 0) {
+            rect(x, y, m, m, 0xFF0E161E);
+            dashes(x, y, m, m);
+        } else {
+            rect(x - 1, y - 1, m + 2, m + 2, over ? 0xFFFFFFFF : bad ? 0xFFFFB040 : running(s) ? GuiHoloSC.CYAN : GuiHoloSC.CYAN_DIM);
+            face(type(s), x, y, m);
+        }
+        rect(x + m - 6, y + m - 7, 10, 9, 0xFF000000);
+        gui.fitC("x" + n, x + m - 5, y + m - 6, 9, n == 0 ? GuiHoloSC.BAD : bad ? GuiHoloSC.WARN : GuiHoloSC.VALUE);
+    }
+
     static void dashes(int x, int y, int w, int h) {
         for (int k = 0; k < w; k += 6) {
             rect(x + k, y, Math.min(3, w - k), 1, 0xFF2A4456);

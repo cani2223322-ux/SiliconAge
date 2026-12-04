@@ -37,15 +37,16 @@ import net.minecraft.world.World;
  * SOCKET «Розетка завода» (TileEntityFactorySocketSC) - the energy comes in there only. Every part opens the controller's screen on a click. A 5 x 3 x 5 box of parts, the
  * controller in the middle row of a wall; inside, 3 x 1 x 3 places for the ore machines (TileEntityFactorySC.scan).
  * "factoryAdv" - the same parts of the Improved Ore Processing Plant, 7 x 3 x 7 (TileEntityFactoryAdvSC); "factoryElec" - the Electronics
- * Plant's (TileEntityFactoryElecSC): VENT is its casing with a window, and it has one part more - RADIATOR «Радиатор чистой комнаты».
+ * Plant's (TileEntityFactoryElecSC): VENT is its casing with a window, and it has one part more - RADIATOR «Радиатор чистой комнаты»;
+ * "factoryElecAdv" - the same parts of the Improved Electronics Plant, 7 x 3 x 7 (TileEntityFactoryElecAdvSC).
  */
 public class BlockFactorySC extends Block {
 
     public static final int CASING = 0, VENT = 1, CONTROLLER = 2, ITEM_HATCH = 3, FLUID_HATCH = 4, SOCKET = 5, RADIATOR = 6;
     public static final String[] NAMES = {"casing", "vent", "controller", "itemHatch", "fluidHatch", "socket", "radiator"};
     /** The plants (kind). */
-    public static final int ORES = 0, ORES_ADV = 1, ELECTRONICS = 2;
-    private static final String[] KEYS = {"factory", "factoryAdv", "factoryElec"};
+    public static final int ORES = 0, ORES_ADV = 1, ELECTRONICS = 2, ELECTRONICS_ADV = 3;
+    private static final String[] KEYS = {"factory", "factoryAdv", "factoryElec", "factoryElecAdv"};
 
     @SideOnly(Side.CLIENT)
     private IIcon casing, vent, socket, radiator, ctlOff, ctlOn, ctlWarn;
@@ -75,7 +76,7 @@ public class BlockFactorySC extends Block {
 
     /** How many parts it has. */
     public int metas() {
-        return kind == ELECTRONICS ? RADIATOR + 1 : SOCKET + 1;
+        return kind >= ELECTRONICS ? RADIATOR + 1 : SOCKET + 1;
     }
 
     /** What its sockets take. */
@@ -95,7 +96,7 @@ public class BlockFactorySC extends Block {
     @Override
     public TileEntity createTileEntity(World world, int meta) {
         if (meta == CONTROLLER) {
-            return kind == ELECTRONICS ? new com.sc.tileentity.TileEntityFactoryElecSC()
+            return kind == ELECTRONICS_ADV ? new com.sc.tileentity.TileEntityFactoryElecAdvSC() : kind == ELECTRONICS ? new com.sc.tileentity.TileEntityFactoryElecSC()
                     : kind == ORES_ADV ? new com.sc.tileentity.TileEntityFactoryAdvSC() : new TileEntityFactorySC();
         }
         if (meta == SOCKET) {
@@ -127,7 +128,7 @@ public class BlockFactorySC extends Block {
         casing = r.registerIcon(p + "casing");
         vent = r.registerIcon(p + "vent");
         socket = r.registerIcon(p + "socket");
-        radiator = kind == ELECTRONICS ? r.registerIcon(p + "radiator") : casing;
+        radiator = kind >= ELECTRONICS ? r.registerIcon(p + "radiator") : casing;
         ctlOff = r.registerIcon(p + "controller_off");
         ctlOn = r.registerIcon(p + "controller_on");
         ctlWarn = r.registerIcon(p + "controller_warn");
@@ -255,10 +256,12 @@ public class BlockFactorySC extends Block {
         if (s == null || s.stackSize <= 0) {
             return;
         }
-        EntityItem e = new EntityItem(world, x + 0.5, y + 0.5, z + 0.5, s.copy());
-        e.motionX = world.rand.nextGaussian() * 0.05;
-        e.motionY = 0.2;
-        e.motionZ = world.rand.nextGaussian() * 0.05;
-        world.spawnEntityInWorld(e);
+        while (s.stackSize > 0) {                                // a saved stack's size is a byte
+            EntityItem e = new EntityItem(world, x + 0.5, y + 0.5, z + 0.5, s.splitStack(Math.min(s.stackSize, s.getMaxStackSize())));
+            e.motionX = world.rand.nextGaussian() * 0.05;
+            e.motionY = 0.2;
+            e.motionZ = world.rand.nextGaussian() * 0.05;
+            world.spawnEntityInWorld(e);
+        }
     }
 }

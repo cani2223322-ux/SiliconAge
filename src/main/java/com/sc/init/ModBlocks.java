@@ -60,6 +60,8 @@ public final class ModBlocks {
     public static com.sc.block.BlockFactorySC factoryAdv;
     /** 2026-12-04: the Electronics Plant's parts, with a radiator. */
     public static com.sc.block.BlockFactorySC factoryElec;
+    /** 2026-12-04: the Improved Electronics Plant. */
+    public static com.sc.block.BlockFactorySC factoryElecAdv;
     public static com.sc.block.BlockHeveaTapSC heveaTap;
     public static com.sc.block.BlockHeveaLeavesSC heveaLeaves;
     public static com.sc.block.BlockHeveaSaplingSC heveaSapling;
@@ -193,6 +195,9 @@ public final class ModBlocks {
         factoryElec = new com.sc.block.BlockFactorySC(com.sc.block.BlockFactorySC.ELECTRONICS);
         GameRegistry.registerBlock(factoryElec, com.sc.block.ItemBlockFactorySC.class, "factoryElec");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryElecSC.class, "SiliconAge.factoryElec");
+        factoryElecAdv = new com.sc.block.BlockFactorySC(com.sc.block.BlockFactorySC.ELECTRONICS_ADV);
+        GameRegistry.registerBlock(factoryElecAdv, com.sc.block.ItemBlockFactorySC.class, "factoryElecAdv");
+        GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryElecAdvSC.class, "SiliconAge.factoryElecAdv");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactorySC.class, "SiliconAge.factory");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryAdvSC.class, "SiliconAge.factoryAdv");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityFactoryPartSC.class, "SiliconAge.factoryPart");

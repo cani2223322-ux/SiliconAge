@@ -198,7 +198,7 @@ public final class ModRecipesComponents {
     private static void factoryParts(com.sc.block.BlockFactorySC block) {
         ItemStack casing = new ItemStack(block, 1, com.sc.block.BlockFactorySC.CASING);
         OreRecipes.shapeless(new ItemStack(block, 1, com.sc.block.BlockFactorySC.VENT), casing,
-                new ItemStack(block == ModBlocks.factoryElec ? net.minecraft.init.Blocks.glass_pane : net.minecraft.init.Blocks.iron_bars));
+                new ItemStack(block.kind >= com.sc.block.BlockFactorySC.ELECTRONICS ? net.minecraft.init.Blocks.glass_pane : net.minecraft.init.Blocks.iron_bars));
         OreRecipes.shapeless(casing, new ItemStack(block, 1, com.sc.block.BlockFactorySC.VENT));
         OreRecipes.shapeless(new ItemStack(block, 1, com.sc.block.BlockFactorySC.ITEM_HATCH), casing,
                 new ItemStack(net.minecraft.init.Blocks.chest), new ItemStack(net.minecraft.init.Blocks.hopper));
@@ -227,8 +227,24 @@ public final class ModRecipesComponents {
         OreRecipes.shaped(new ItemStack(block, 1, com.sc.block.BlockFactorySC.CONTROLLER), "TMT", "KCE", "TMT",
                 'T', silicon(SiliconMaterial.TRANSISTOR), 'M', silicon(SiliconMaterial.MEMORY_CHIP), 'K', silicon(SiliconMaterial.CONTROLLER),
                 'C', casing, 'E', comp("energyCellMV"));
-        OreRecipes.shapeless(new ItemStack(block, 1, com.sc.block.BlockFactorySC.RADIATOR), casing,
+        radiator(block);
+        factoryParts(block);
+        registerFactoryElecAdv(casing);
+    }
+
+    private static void radiator(com.sc.block.BlockFactorySC block) {
+        OreRecipes.shapeless(new ItemStack(block, 1, com.sc.block.BlockFactorySC.RADIATOR), new ItemStack(block, 1, com.sc.block.BlockFactorySC.CASING),
                 new ItemStack(ModItems.upgrade, 1, com.sc.machine.UpgradeType.HEAT_SINK.ordinal()));
+    }
+
+    /** The Improved Electronics Plant: the ordinary one's casings round steel; its controller - with more chips. */
+    private static void registerFactoryElecAdv(ItemStack plain) {
+        com.sc.block.BlockFactorySC block = ModBlocks.factoryElecAdv;
+        OreRecipes.shaped(new ItemStack(block, 8, com.sc.block.BlockFactorySC.CASING), "CCC", "CSC", "CCC", 'C', plain, 'S', ingot(Material.STEEL));
+        OreRecipes.shaped(new ItemStack(block, 1, com.sc.block.BlockFactorySC.CONTROLLER), "TMT", "KFK", "TET",
+                'T', silicon(SiliconMaterial.TRANSISTOR), 'M', silicon(SiliconMaterial.MEMORY_CHIP), 'K', silicon(SiliconMaterial.CONTROLLER),
+                'F', new ItemStack(ModBlocks.factoryElec, 1, com.sc.block.BlockFactorySC.CONTROLLER), 'E', comp("energyCellHV"));
+        radiator(block);
         factoryParts(block);
     }
 

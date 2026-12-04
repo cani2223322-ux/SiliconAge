@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """The Electronics Plant (2026-12-04): gen_factory_tex.py's parts as clean-room panels - white plates with a cyan seam, a window with
-the machines' silhouettes behind it, a radiator (fins on copper pipes), the controller with a wafer on its screen.
+the machines' silhouettes behind it, a radiator (fins on copper pipes), the controller with a wafer on its screen. Then the Improved
+Electronics Plant's - the same parts on dark plates with gold tracks of a circuit board.
 
-Writes textures/blocks factoryElec_casing, _vent (the window), _radiator, _socket, _controller_off/on/warn, _itemHatch_auto/in/out,
+Writes textures/blocks factoryElec_ (and factoryElecAdv_) casing, _vent (the window), _radiator, _socket, _controller_off/on/warn, _itemHatch_auto/in/out,
 _fluidHatch_auto/in/out (32 x 32).
 
 Usage: python tools/gen_factory_elec_tex.py [project dir]
@@ -21,6 +22,18 @@ def casing():
     im = g.plate(1)
     g.rect(im, 3, 15, 28, 15, CYAN)
     g.rect(im, 3, 16, 28, 16, CYAN_DARK)
+    return im
+
+
+def board():
+    im = g.plate(1)
+    gold, dark = (236, 184, 76), (150, 106, 34)
+    g.rect(im, 3, 15, 28, 15, gold)
+    g.rect(im, 3, 16, 28, 16, dark)
+    for x, pad, y0, y1 in ((9, 9, 9, 14), (22, 22, 17, 22)):    # a track and its pad
+        g.rect(im, x, y0, x, y1, gold)
+        g.rect(im, x - 1, pad - 1, x + 1, pad + 1, gold)
+        g.put(im, x, pad, dark)
     return im
 
 
@@ -77,16 +90,23 @@ def controller(state):
     return im
 
 
-def main():
-    out = {'casing': casing(), 'vent': window(), 'radiator': radiator(), 'socket': g.socket()}
+def write(key, plate):
+    out = {'casing': plate, 'vent': window(), 'radiator': radiator(), 'socket': g.socket()}
     for st in ('off', 'on', 'warn'):
         out['controller_' + st] = controller(st)
     for m in ('auto', 'in', 'out'):
         out['itemHatch_' + m] = g.item_hatch(m)
         out['fluidHatch_' + m] = g.fluid_hatch(m)
     for name, im in out.items():
-        im.save(os.path.join(g.BLOCKS, 'factoryElec_' + name + '.png'))
-    print('written', len(out))
+        im.save(os.path.join(g.BLOCKS, key + '_' + name + '.png'))
+    print('written', key, len(out))
+
+
+def main():
+    write('factoryElec', casing())
+    g.BASE, g.LIGHT, g.DARK, g.EDGE = (58, 74, 92), (104, 124, 146), (34, 44, 58), (20, 26, 36)
+    g.RIVET, g.RIVET_SH = (232, 186, 84), (120, 88, 30)
+    write('factoryElecAdv', board())
 
 
 if __name__ == '__main__':

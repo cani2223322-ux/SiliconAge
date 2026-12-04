@@ -33,7 +33,7 @@ import net.minecraftforge.fluids.FluidStack;
  * kept up to KEEP, the rest leaves. A full output stops only the line whose product doesn't fit. The blast furnace needs no heating
  * here and makes no defects. A Disposal Tank inside destroys the lye that doesn't fit the output tank. NBT "scFactoryAdv".
  */
-public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
+public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements FactoryLinesSC {
 
     public static final int SIDE_ADV = 7;
     public static final float BONUS_ADV = 0.20F;
@@ -67,8 +67,8 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     /** A line's state: what the screen says about it; SLOW and NO_MACHINE carry the kind in the next byte. */
     public static final int L_OFF = 0, L_DONE = 1, L_NO_MACHINE = 2, L_STOPPED = 3, L_NO_ENERGY = 4, L_FULL = 5, L_NO_COAL = 6, L_NO_HALITE = 7,
             L_NO_WATER = 8, L_NO_MAGNESIUM = 9, L_NO_IRON = 10, L_LYE = 11, L_SLOW = 12, L_WORK = 13, L_IDLE = 14, L_FOR_TITANIUM = 15;
-    public static final int INFO_ON = 0, INFO_STATE = 1, INFO_RATE = 2, INFO_ORDER = 3, INFO_MADE = 4, INFO_LEFT = 5, INFO_LEFT_OF = 6, INFOS = 7,
-            P_NEED = LINES * INFOS, P_INCOME = P_NEED + 1, P_CHLORINE = P_NEED + 2, P_TICL4 = P_NEED + 3, P_SLOW = P_NEED + 4, EXTRA = P_NEED + 5;
+    public static final int
+            P_NEED = LINES * LINE_INFOS, P_INCOME = P_NEED + 1, P_CHLORINE = P_NEED + 2, P_TICL4 = P_NEED + 3, P_SLOW = P_NEED + 4, EXTRA = P_NEED + 5;
     /** What runs out first (INFO_LEFT_OF). */
     public static final int LEFT_ORE = 0, LEFT_HALITE = 1, LEFT_COAL = 2, LEFT_MAGNESITE = 3;
 
@@ -135,8 +135,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     }
 
     /** A value of a line for the screen (INFO_*). */
+    @Override
     public int info(int line, int what) {
-        return info[line * INFOS + what];
+        return info[line * LINE_INFOS + what];
     }
 
     /** A value of the plant for the screen (P_*). */
@@ -666,6 +667,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
 
     // ------------------------------------------------------------------ the buttons
 
+    @Override
     public void toggleLine(int line) {
         if (line < 0 || line >= LINES) {
             return;
@@ -679,6 +681,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
     }
 
     /** The order grows or shrinks by `by`; none left - made without end. */
+    @Override
     public void changeOrder(int line, int by) {
         if (line < 0 || line >= LINES) {
             return;
@@ -756,7 +759,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC {
         }
         info[P_SLOW] = slow;
         for (int l = 0; l < LINES; l++) {
-            int at = l * INFOS, busy = 0;
+            int at = l * LINE_INFOS, busy = 0;
             for (Station s : stations) {
                 busy += s.job != null && NODE_LINE[s.node] == l ? 1 : 0;
             }

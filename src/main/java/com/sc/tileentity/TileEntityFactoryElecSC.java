@@ -33,23 +33,26 @@ import net.minecraftforge.fluids.FluidTankInfo;
  * The tools stand in their own slots (one in use, one spare), the fluids and gases in seven tanks; a tank takes one of the three dopants.
  * The plant halves the machines' defect chance. The stepper and the implanter heat up as they do alone: two Radiators in the walls (or the
  * machine's own Heat Sinks) keep one cool; with fewer it pauses and spoils twice as many wafers. NBT "scFactoryElec".
+ * <p>
+ * The Improved Electronics Plant (TileEntityFactoryElecAdvSC) goes on from the dies: the kinds of machines, the operations and the tools are
+ * each plant's own (the constructor).
  */
 public class TileEntityFactoryElecSC extends TileEntityFactorySC {
 
     /** The operations, in order; OUT - the outputs. */
     public static final int SAW = 0, OXIDIZE = 1, RESIST = 2, EXPOSE = 3, ETCH = 4, IMPLANT = 5, ANNEAL = 6, SPUTTER = 7, DICE = 8, NODES = 9;
-    private static final int OUT = NODES;
+    static final int OUT = NODES;
     /** The kinds of machines. */
-    private static final MachineType[] KIND = {MachineType.WIRE_SAW, MachineType.OXIDATION_FURNACE, MachineType.PHOTORESIST_COATER, MachineType.STEPPER,
+    public static final MachineType[] MACHINES = {MachineType.WIRE_SAW, MachineType.OXIDATION_FURNACE, MachineType.PHOTORESIST_COATER, MachineType.STEPPER,
             MachineType.ETCHING_BATH, MachineType.ION_IMPLANTER, MachineType.SPUTTERER, MachineType.DICING_SAW};
     public static final int KINDS = 8;
     private static final int[] NODE_KIND = {0, 1, 2, 3, 4, 5, 1, 6, 7};
-    /** The cells: a kind's machine, the better stepper. */
-    private static final int C_KIND = C_RADIATOR + 1, C_STEPPER_EV = C_KIND + KINDS;
+    /** The cells: a kind's machine (after the last one - the better stepper). */
+    private static final int C_KIND = C_RADIATOR + 1;
 
     /** The tools: wire, photomask, target, blade - in use, then the spare ones. */
     public static final int TOOLS = 4, FIRST_TOOL = SLOTS, INGOTS = 6, OUTS = 8;
-    private static final int[] NODE_TOOL = {0, -1, -1, 1, -1, -1, -1, 2, 3};
+    private static final int[] NODE_TOOL = {0, -1, -1, 1, -1, -1, -1, 2, 3}, HATCH = hatch(TOOLS, INGOTS);
 
     public static final int WATER = 0, OXYGEN = 1, PHOTORESIST = 2, ARGON = 3, DEVELOPER = 4, HF = 5, DOPANT = 6, TANKS = 7;
     /** Less than this is little: two ingots' worth, or the last of a big tank. */
@@ -62,24 +65,54 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     public static final int I_DOPANT = TANKS, I_ORDER = TANKS + 1, I_MADE = TANKS + 2, I_LOST = TANKS + 3, I_RATE = TANKS + 4, I_LEFT = TANKS + 5,
             I_YIELD = TANKS + 6, I_SINKS = TANKS + 7, I_HOT = TANKS + 8, INFOS = TANKS + 9;
 
-    private static final int ENERGY = 400000, SINKS = 2, HEAT_MAX = TileEntityMachineSC.getHeatCapacity(), WAFERS = 8, DIES = 8, WAFERS_MOST = 24,
-            WAFERS_AHEAD = 4, JAM = 32, ORDER_MAX = 9984, RATE_SECONDS = 180;
+    private static final int ENERGY = 400000, SINKS = 2, HEAT_MAX = TileEntityMachineSC.getHeatCapacity(), WAFERS_MOST = 24,
+            WAFERS_AHEAD = 4, JAM = 32;
+    static final int WAFERS = 8, DIES = 8, ORDER_MAX = 9984, RATE_SECONDS = 180;
     private static final float DEFECTS = 0.5F;
     private static final Random RAND = new Random();
-    private static final int[] HATCH = new int[TOOLS * 2 + INGOTS + OUTS];
 
-    static {
-        for (int i = 0; i < HATCH.length; i++) {
-            HATCH[i] = i < TOOLS * 2 ? FIRST_TOOL + i : i < TOOLS * 2 + INGOTS ? i - TOOLS * 2 : FIRST_OUT + i - TOOLS * 2 - INGOTS;
-        }
-    }
-
-    private final int[] info = new int[INFOS];
+    /** This plant's kinds of machines; the kind and the tool of each operation; how many tools and input slots it has. */
+    private final MachineType[] kinds;
+    private final int[] nodeKind, nodeTool;
+    private final int tools, ins;
+    final int[] info;
     private final int[] ring = new int[RATE_SECONDS];
     private int head, second, running, jam;
 
     public TileEntityFactoryElecSC() {
-        super(Tier.HV, SIDE, NODES, KINDS, SLOTS + TOOLS * 2);
+        this(SIDE, MACHINES, NODE_KIND, NODE_TOOL, TOOLS, INGOTS, INFOS);
+    }
+
+    TileEntityFactoryElecSC(int side, MachineType[] kinds, int[] nodeKind, int[] nodeTool, int tools, int ins, int infos) {
+        super(Tier.HV, side, nodeKind.length, kinds.length, SLOTS + tools * 2);
+        this.kinds = kinds;
+        this.nodeKind = nodeKind;
+        this.nodeTool = nodeTool;
+        this.tools = tools;
+        this.ins = ins;
+        info = new int[infos];
+    }
+
+    /** A hatch's slots: the tools, the inputs, the outputs. */
+    static int[] hatch(int tools, int ins) {
+        int[] all = new int[tools * 2 + ins + OUTS];
+        for (int i = 0; i < all.length; i++) {
+            all[i] = i < tools * 2 ? FIRST_TOOL + i : i < tools * 2 + ins ? i - tools * 2 : FIRST_OUT + i - tools * 2 - ins;
+        }
+        return all;
+    }
+
+    /** How many tools, input slots and kinds of machines it has. */
+    public int tools() {
+        return tools;
+    }
+
+    public int inputs() {
+        return ins;
+    }
+
+    public int kinds() {
+        return kinds.length;
     }
 
     @Override
@@ -108,14 +141,18 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
 
     // ------------------------------------------------------------------ the machines
 
-    public static MachineType machineOf(int node) {
-        return KIND[NODE_KIND[node]];
+    public MachineType machineOf(int node) {
+        return kinds[nodeKind[node]];
+    }
+
+    public int kindOf(int node) {
+        return nodeKind[node];
     }
 
     @Override
     int groupOf(MachineType t) {
-        for (int k = 0; k < KINDS; k++) {
-            if (KIND[k] == t || t == MachineType.STEPPER_EV && KIND[k] == MachineType.STEPPER) {
+        for (int k = 0; k < kinds.length; k++) {
+            if (kinds[k] == t || t == MachineType.STEPPER_EV && kinds[k] == MachineType.STEPPER) {
                 return k;
             }
         }
@@ -125,27 +162,33 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     @Override
     int machineCode(MachineType t) {
         int k = groupOf(t);
-        return k < 0 ? C_WRONG | BAD : t == MachineType.STEPPER_EV ? C_STEPPER_EV : C_KIND + k;
+        return k < 0 ? C_WRONG | BAD : C_KIND + (t == MachineType.STEPPER_EV ? kinds.length : k);
     }
 
     @Override
     public MachineType machineAt(int code) {
-        return code == C_STEPPER_EV ? MachineType.STEPPER_EV : code >= C_KIND && code < C_STEPPER_EV ? KIND[code - C_KIND] : null;
+        int k = code - C_KIND;
+        return k == kinds.length ? MachineType.STEPPER_EV : k >= 0 && k < kinds.length ? kinds[k] : null;
     }
 
     /** Machines of a kind in the box (the screen's count). */
     public int machines(int kind) {
-        return count(C_KIND + kind) + (KIND[kind] == MachineType.STEPPER ? count(C_STEPPER_EV) : 0);
+        return count(C_KIND + kind) + (kinds[kind] == MachineType.STEPPER ? count(C_KIND + kinds.length) : 0);
     }
 
-    public static MachineType kind(int kind) {
-        return KIND[kind];
+    public MachineType kind(int kind) {
+        return kinds[kind];
+    }
+
+    /** Without this kind the plant doesn't form. */
+    public boolean required(int kind) {
+        return true;
     }
 
     @Override
     boolean equipped(int[] count) {
-        for (int n : count) {
-            if (n == 0) {
+        for (int k = 0; k < count.length; k++) {
+            if (count[k] == 0 && required(k)) {
                 return false;
             }
         }
@@ -154,7 +197,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
 
     @Override
     public int stageCount(int node) {
-        return stageCount[NODE_KIND[node]];
+        return stageCount[nodeKind[node]];
     }
 
     @Override
@@ -165,7 +208,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     // ------------------------------------------------------------------ the pieces and the recipes
 
     /** The operation a piece goes to: an ingot, a wafer at any step; OUT - none. */
-    private static int nodeOf(ItemStack s) {
+    static int nodeOf(ItemStack s) {
         int n = s == null || s.getItem() != ModItems.siliconMaterial ? -1 : s.getItemDamage() - SiliconMaterial.SI_INGOT.ordinal();
         return n >= 0 && n < NODES ? n : OUT;
     }
@@ -185,7 +228,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     }
 
     /** A machine's recipe for an operation: with the tool and the dopant that are there. */
-    private MachineRecipe recipe(MachineType t, int node) {
+    MachineRecipe recipe(MachineType t, int node) {
         ItemStack in = piece(node), out = piece(node + 1), tool = tool(node);
         for (MachineRecipe r : RecipeRegistry.recipesFor(t)) {
             if (r.inputs.length > 0 && r.outputs.length > 0 && r.inputs[0].isItemEqual(in) && r.outputs[0].isItemEqual(out)
@@ -206,26 +249,27 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     // ------------------------------------------------------------------ the tools
 
     /** Which tool an operation needs (-1: none). */
-    public static int toolOf(int node) {
-        return NODE_TOOL[node];
+    public int toolOf(int node) {
+        return nodeTool[node];
     }
 
     public ItemStack tool(int node) {
-        return NODE_TOOL[node] < 0 ? null : slots[FIRST_TOOL + NODE_TOOL[node]];
+        return nodeTool[node] < 0 ? null : slots[FIRST_TOOL + nodeTool[node]];
     }
 
     /** Uses a tool slot still holds. */
     public int uses(int column, boolean spare) {
-        ItemStack s = slots[FIRST_TOOL + column + (spare ? TOOLS : 0)];
+        ItemStack s = slots[FIRST_TOOL + column + (spare ? tools : 0)];
         return s == null ? 0 : s.getMaxDamage() - s.getItemDamage();
     }
 
     /** A tool's column (-1: no tool of the plant's). */
-    private static int column(ItemStack s) {
-        if (s == null || !(s.getItem() instanceof ItemToolSC)) {
-            return -1;
-        }
-        SCToolType t = ((ItemToolSC) s.getItem()).getType();
+    int column(ItemStack s) {
+        int c = s == null || !(s.getItem() instanceof ItemToolSC) ? -1 : column(((ItemToolSC) s.getItem()).getType());
+        return c < tools ? c : -1;
+    }
+
+    private static int column(SCToolType t) {
         switch (t) {
             case DIAMOND_WIRE:
                 return 0;
@@ -237,12 +281,18 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
                 return 2;
             case DIAMOND_BLADE:
                 return 3;
+            case MOLD_LEAD_FRAME_3:
+                return 4;
+            case MOLD_LEAD_FRAME_16:
+                return 5;
+            case MOLD_LEAD_FRAME_40:
+                return 6;
             default:
                 return -1;
         }
     }
 
-    private void wear(int column) {
+    void wear(int column) {
         int i = FIRST_TOOL + column;
         int worn = slots[i].getItemDamage() + 1;
         if (worn < slots[i].getMaxDamage()) {
@@ -256,9 +306,9 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     /** The spare tool takes the empty place. */
     private void spare(int column) {
         int i = FIRST_TOOL + column;
-        if (slots[i] == null && slots[i + TOOLS] != null) {
-            slots[i] = slots[i + TOOLS];
-            slots[i + TOOLS] = null;
+        if (slots[i] == null && slots[i + tools] != null) {
+            slots[i] = slots[i + tools];
+            slots[i + tools] = null;
             markDirty();
         }
     }
@@ -363,12 +413,12 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
         return all;
     }
 
-    private boolean enough(FluidStack f, MachineRecipe r) {
+    boolean enough(FluidStack f, MachineRecipe r) {
         int t = f == null ? -1 : tank(f.getFluid());
         return f == null || t >= 0 && info[t] >= share(f.amount, r);
     }
 
-    private void drain(FluidStack f, MachineRecipe r) {
+    void drain(FluidStack f, MachineRecipe r) {
         if (f != null) {
             int t = tank(f.getFluid()), n = share(f.amount, r);
             info[t] -= n;
@@ -380,8 +430,8 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
 
     /** What an operation stands without: a tank, TANKS + a tool's column, -1 - nothing (both sides). */
     public int lacks(int node) {
-        if (NODE_TOOL[node] >= 0 && tool(node) == null) {
-            return TANKS + NODE_TOOL[node];
+        if (nodeTool[node] >= 0 && tool(node) == null) {
+            return TANKS + nodeTool[node];
         }
         MachineRecipe r = recipe(machineOf(node), node);
         return r == null ? -1 : !enough(r.fluidInputA, r) ? tank(r.fluidInputA.getFluid()) : !enough(r.fluidInputB, r) ? tank(r.fluidInputB.getFluid()) : -1;
@@ -399,9 +449,9 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     @Override
     public boolean isItemValidForSlot(int i, ItemStack s) {
         if (i >= FIRST_TOOL) {
-            return column(s) == (i - FIRST_TOOL) % TOOLS;
+            return column(s) == (i - FIRST_TOOL) % tools;
         }
-        return i < IN_SLOTS ? i < INGOTS && nodeOf(s) != OUT : i >= FIRST_UPGRADE && super.isItemValidForSlot(i, s);
+        return i < IN_SLOTS ? i < ins && nodeOf(s) != OUT : i >= FIRST_UPGRADE && super.isItemValidForSlot(i, s);
     }
 
     @Override
@@ -416,7 +466,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
 
     @Override
     boolean inputFor(int i, int node) {
-        return nodeOf(slots[i]) == node;
+        return node < NODES && nodeOf(slots[i]) == node;
     }
 
     @Override
@@ -446,7 +496,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     /** Idle machines take a piece, the last operations first: the furnace anneals before it oxidizes. */
     @Override
     void dispatch() {
-        for (int c = 0; c < TOOLS; c++) {
+        for (int c = 0; c < tools; c++) {
             spare(c);
         }
         for (Station st : stations) {
@@ -455,20 +505,22 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
                 st.cooling &= st.heat > TileEntityMachineSC.HEAT_RESUME;
             }
         }
-        for (int node = NODES - 1; node >= 0; node--) {
-            if (node == DICE && jam >= JAM) {
-                continue;
-            }
+        for (int node = nodeKind.length - 1; node >= 0; node--) {
             for (Station st : stations) {
-                if (st.job == null && st.stage == NODE_KIND[node] && (node == SAW && !cuts() || !start(st, node))) {
+                if (st.job == null && st.stage == nodeKind[node] && !(may(node) && start(st, node))) {
                     break;
                 }
             }
         }
     }
 
+    /** An operation may take one more piece now. */
+    boolean may(int node) {
+        return node == SAW ? cuts() : node != DICE || jam < JAM;
+    }
+
     /** Wafers of the operations from..to inside (an ingot being cut - as many as it gives). */
-    private int wafers(int from, int to) {
+    int wafers(int from, int to) {
         int n = 0;
         for (Work w : work) {
             n += next(w) >= Math.max(1, from) && next(w) <= to ? w.stack.stackSize : 0;
@@ -482,8 +534,12 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     /** Another ingot is wanted: the order isn't covered, the stepper will soon be out of wafers. */
     private boolean cuts() {
         int all = wafers(SAW, DICE);
-        return (info[I_ORDER] == 0 || info[I_MADE] + all * DIES < info[I_ORDER]) && all + WAFERS <= WAFERS_MOST
-                && wafers(SAW, EXPOSE) - stageBusy(EXPOSE) < WAFERS_AHEAD * stageCount(EXPOSE);
+        return (info[I_ORDER] == 0 || info[I_MADE] + all * DIES < info[I_ORDER]) && roomFor(all, WAFERS_MOST);
+    }
+
+    /** With `all` wafers inside another ingot's ones aren't too many (`most` - the limit). */
+    boolean roomFor(int all, int most) {
+        return all + WAFERS <= most && wafers(SAW, EXPOSE) - stageBusy(EXPOSE) < WAFERS_AHEAD * stageCount(EXPOSE);
     }
 
     /** One piece for an operation: of those inside, then of the slots. */
@@ -498,7 +554,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
                 return one;
             }
         }
-        for (int i = 0; i < INGOTS; i++) {
+        for (int i = 0; i < ins; i++) {
             if (inputFor(i, node)) {
                 return take ? decrStackSize(i, 1) : slots[i];
             }
@@ -506,8 +562,8 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
         return null;
     }
 
-    private boolean start(Station st, int node) {
-        if (piece(node, false) == null || NODE_TOOL[node] >= 0 && tool(node) == null) {
+    boolean start(Station st, int node) {
+        if (piece(node, false) == null || nodeTool[node] >= 0 && tool(node) == null) {
             return false;
         }
         MachineRecipe r = recipe(st.type, node);
@@ -516,8 +572,8 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
         }
         drain(r.fluidInputA, r);
         drain(r.fluidInputB, r);
-        if (NODE_TOOL[node] >= 0) {
-            wear(NODE_TOOL[node]);
+        if (nodeTool[node] >= 0) {
+            wear(nodeTool[node]);
         }
         begin(st, r, piece(node, true));
         st.node = node;
@@ -552,26 +608,36 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
 
     @Override
     void finish(Station st) {
-        ItemStack job = st.job;
         MachineRecipe r = st.recipe != null ? st.recipe : recipe(st.type, st.node);
-        st.job = null;
-        st.progress = 0;
-        markDirty();
         if (r == null) {
-            addWork(job, -1);
+            giveBack(st);
         } else if (RAND.nextFloat() < defect(st, r, st.overheated)) {
             info[I_LOST] += st.node == SAW ? WAFERS : 1;
             addWork(ModItems.dust.stackOf(Material.SCRAP), -1);
         } else {
             ItemStack out = r.outputs[0].copy();
             out.stackSize = Math.max(1, out.stackSize / Math.max(1, r.inputs[0].stackSize));
-            if (st.node == DICE) {
-                second += out.stackSize;
-                processed += out.stackSize;
-                info[I_MADE] += info[I_ORDER] > 0 ? out.stackSize : 0;
-            }
-            addWork(out, -1);
+            made(st.node, out);
         }
+        st.job = null;
+        st.with = null;
+        st.progress = 0;
+        markDirty();
+    }
+
+    /** An operation's product. */
+    void made(int node, ItemStack out) {
+        if (node == DICE) {
+            second += out.stackSize;
+            processed += out.stackSize;
+            info[I_MADE] += info[I_ORDER] > 0 ? out.stackSize : 0;
+        }
+        addWork(out, -1);
+    }
+
+    @Override
+    void giveBack(Station s) {
+        addWork(s.job, -1);
     }
 
     // ------------------------------------------------------------------ the numbers, once a second
@@ -609,30 +675,47 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
         for (Work w : work) {
             queue(next(w), w.stack);
         }
-        for (int i = 0; i < INGOTS; i++) {
+        for (int i = 0; i < ins; i++) {
             queue(nodeOf(slots[i]), slots[i]);
         }
-        double yield = WAFERS * DIES;
+        double yield = WAFERS * dies();
         int slowest = 0;
         slowStage = -1;
         for (int node = 0; node < NODES && formed; node++) {
-            for (Station s : stations) {
-                if (s.stage == NODE_KIND[node]) {
-                    MachineRecipe r = recipe(s.type, node);
-                    if (r != null) {
-                        net.minecraft.tileentity.TileEntity te = worldObj.getTileEntity(s.x, s.y, s.z);
-                        int ticks = te instanceof TileEntityMachineSC ? share(((TileEntityMachineSC) te).effectiveTicks(r, upgradeCount(UpgradeType.OVERCLOCKER)), r) : 0;
-                        yield *= 1 - defect(s, r, s.type.heatCapable && s.sinks < SINKS);
-                        ticks = ticks * (node == SAW ? 1 : WAFERS) / stageCount(node);
-                        slowStage = ticks > slowest ? node : slowStage;
-                        slowest = Math.max(slowest, ticks);
-                    }
-                    break;
-                }
+            Station s = machine(node);
+            MachineRecipe r = s == null ? null : recipe(s.type, node);
+            if (r != null) {
+                int ticks = ticks(node) * (node == SAW ? 1 : WAFERS) / stageCount(node);
+                yield *= 1 - defect(s, r, s.type.heatCapable && s.sinks < SINKS);
+                slowStage = ticks > slowest ? node : slowStage;
+                slowest = Math.max(slowest, ticks);
             }
         }
         info[I_YIELD] = formed ? (int) Math.round(yield) : 0;
         info[I_LEFT] = !formed || off() || queued[SAW] == 0 ? -1 : (int) Math.min(Integer.MAX_VALUE / 4, (long) queued[SAW] * slowest / 20);
+    }
+
+    /** The dies a wafer gives. */
+    int dies() {
+        return DIES;
+    }
+
+    /** An operation's first machine (null - none). */
+    private Station machine(int node) {
+        for (Station s : stations) {
+            if (s.stage == nodeKind[node]) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** How long one of its machines works on a piece. */
+    int ticks(int node) {
+        Station s = machine(node);
+        MachineRecipe r = s == null ? null : recipe(s.type, node);
+        net.minecraft.tileentity.TileEntity te = r == null ? null : worldObj.getTileEntity(s.x, s.y, s.z);
+        return te instanceof TileEntityMachineSC ? share(((TileEntityMachineSC) te).effectiveTicks(r, upgradeCount(UpgradeType.OVERCLOCKER)), r) : 0;
     }
 
     private void queue(int node, ItemStack s) {
@@ -650,7 +733,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
 
     /** An operation's machine has too few radiators (both sides). */
     public boolean heats(int node) {
-        return (info[I_HOT] >> NODE_KIND[node] & 1) != 0;
+        return (info[I_HOT] >> nodeKind[node] & 1) != 0;
     }
 
     /** It has an order and the order is done (both sides). */

@@ -1,0 +1,755 @@
+package com.sc.tileentity;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
+import com.sc.block.BlockFactorySC;
+import com.sc.init.ModBlocks;
+import com.sc.init.ModItems;
+import com.sc.machine.MachineRecipe;
+import com.sc.machine.MachineType;
+import com.sc.machine.RecipeRegistry;
+import com.sc.util.Material;
+import com.sc.util.SiliconMaterial;
+
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+
+/**
+ * The Improved Electronics Plant's controller (2026-12-04): the Electronics Plant's chain (TileEntityFactoryElecSC) in a box 7 x 3 x 7
+ * (BlockFactorySC "factoryElecAdv"), 25 places, going on to the chips. Six lines (FactoryLinesSC), each with a switch and an order: dies,
+ * transistors, memory chips, controllers, HfO2 dies, processors (packed only - their wafers come from outside).
+ * <p>
+ * A wafer gives 10 dies, one compound packs 4 chips. The chips take the dies in turn; what they leave goes out while the dies' line is on (with
+ * an order - every other wafer). The frames, the compound and the ceramic packages are made as they are needed. A full output stops only its
+ * own line: every line keeps a slot. Without a kiln there are no processors, the other eleven kinds are needed. NBT "scFactoryElecAdv".
+ */
+public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implements FactoryLinesSC {
+
+    /** The operations after the chain's: three frames, the compound, three chips, the HfO2 die, the ceramic package, the processor. */
+    public static final int FRAME = NODES, COMPOUND = NODES + 3, PACK = NODES + 4, OXIDE = NODES + 7, CERAMIC = NODES + 8, PROCESSOR = NODES + 9,
+            ALL = NODES + 10;
+    public static final int DIES_LINE = 0, TRANSISTOR = 1, MEMORY = 2, CONTROLLER = 3, HFO2 = 4, PROCESSORS = 5, LINES = 6;
+    private static final int[] LINE_NODE = {DICE, PACK, PACK + 1, PACK + 2, OXIDE, PROCESSOR};
+
+    public static final MachineType[] MACHINES_ADV = {MachineType.WIRE_SAW, MachineType.OXIDATION_FURNACE, MachineType.PHOTORESIST_COATER, MachineType.STEPPER,
+            MachineType.ETCHING_BATH, MachineType.ION_IMPLANTER, MachineType.SPUTTERER, MachineType.DICING_SAW, MachineType.ROLLING_MACHINE,
+            MachineType.CHEM_REACTOR, MachineType.PACKAGER, MachineType.KILN};
+    private static final int PRESSES = 8, REACTORS = 9, PACKAGERS = 10, KILN = 11;
+    private static final int[] NODE_KIND = {0, 1, 2, 3, 4, 5, 1, 6, 7, PRESSES, PRESSES, PRESSES, REACTORS, PACKAGERS, PACKAGERS, PACKAGERS, 1, KILN, PACKAGERS},
+            NODE_TOOL = {0, -1, -1, 1, -1, -1, -1, 2, 3, 4, 5, 6, -1, -1, -1, -1, -1, -1, -1};
+    public static final int TOOLS_ADV = 7, INPUTS = 8;
+
+    /** The materials: the first ones have an input slot each (the last slot, SPARE, takes any of them), the rest are made inside. */
+    public static final int M_INGOT = 0, M_COPPER = 1, M_POLYMER = 2, M_ALUMINA = 3, M_HAFNIUM = 4, M_DIE = 5, M_WAFER = 6, M_FRAME = 7, M_COMPOUND = 10,
+            M_PACKAGE = 11, MATERIALS = 12, SPARE = INPUTS - 1;
+    /** What an operation stands without (lacks): a tank, then a tool, then a material. */
+    public static final int LACK_MATERIAL = TANKS + TOOLS_ADV;
+
+    /** A line's state; NO_MACHINE, LACKS and SLOW say of what in the next byte. */
+    public static final int L_OFF = 0, L_DONE = 1, L_NO_MACHINE = 2, L_STOPPED = 3, L_NO_ENERGY = 4, L_FULL = 5, L_LACKS = 6, L_SLOW = 7, L_WORK = 8, L_IDLE = 9;
+    /** The screen's ints after the chain's: the lines, the materials there are, chips the opened compound is enough for, the power, the slow kind. */
+    private static final int LINE0 = INFOS;
+    public static final int P_STOCK = LINE0 + LINES * LINE_INFOS, P_OPEN = P_STOCK + MATERIALS, P_NEED = P_OPEN + 1, P_INCOME = P_OPEN + 2, P_SLOW = P_OPEN + 3;
+
+    private static final int DIES_ADV = 10, PER_COMPOUND = 4, WAFERS_MOST = 48, DIES_AHEAD = 64, DIES_KEPT = 16, PRODUCT = 99, INSIDE = ALL + 1, JAM = 32;
+    /** Dies and copper a line's piece takes. */
+    private static final int[] DIES_FOR = {1, 1, 2, 4, 1, 0}, COPPER_FOR = {0, 1, 2, 3, 0, 3};
+    private static final int[] HATCH = hatch(TOOLS_ADV, INPUTS);
+
+    private final boolean[] on = {true, true, true, true, false, false};
+    private final int[] order = new int[LINES], made = new int[LINES], stuck = new int[LINES], second = new int[LINES], running = new int[LINES];
+    private final int[][] ring = new int[LINES][RATE_SECONDS];
+    private final MachineRecipe[] recipes = new MachineRecipe[ALL];
+    private final Map<Integer, Integer> known = new HashMap<Integer, Integer>();
+    private ItemStack[] samples, products;
+    private int head, turn, scrap;
+    /** What the chain to the dies stands without (-1: nothing), once a second. */
+    private int chainLack = -1;
+    private boolean diesOut, sorting;
+
+    public TileEntityFactoryElecAdvSC() {
+        super(7, MACHINES_ADV, NODE_KIND, NODE_TOOL, TOOLS_ADV, INPUTS, P_SLOW + 1);
+    }
+
+    @Override
+    public BlockFactorySC wall() {
+        return ModBlocks.factoryElecAdv;
+    }
+
+    @Override
+    int[] hatchSlots() {
+        return HATCH;
+    }
+
+    @Override
+    public boolean required(int kind) {
+        return kind != KILN;
+    }
+
+    @Override
+    int dies() {
+        return DIES_ADV;
+    }
+
+    @Override
+    public int info(int line, int what) {
+        return info[LINE0 + line * LINE_INFOS + what];
+    }
+
+    // ------------------------------------------------------------------ the materials and the products
+
+    private static ItemStack si(SiliconMaterial m) {
+        return ModItems.siliconMaterial.stackOf(m);
+    }
+
+    /** A material's item. */
+    public ItemStack sample(int m) {
+        if (samples == null) {
+            samples = new ItemStack[]{si(SiliconMaterial.SI_INGOT), ModItems.ingot.stackOf(Material.COPPER), new ItemStack(ModItems.component("polymerPlate")),
+                    ModItems.dust.stackOf(Material.ALUMINIUM), ModItems.dust.stackOf(Material.HAFNIUM), si(SiliconMaterial.DIE),
+                    si(SiliconMaterial.PROCESSOR_WAFER), new ItemStack(ModItems.leadFrame3), new ItemStack(ModItems.leadFrame16),
+                    new ItemStack(ModItems.leadFrame40), new ItemStack(ModItems.compound), new ItemStack(ModItems.component("ceramicPackage"))};
+        }
+        return samples[m];
+    }
+
+    /** What a line makes. */
+    public ItemStack product(int line) {
+        if (products == null) {
+            products = new ItemStack[]{si(SiliconMaterial.DIE), si(SiliconMaterial.TRANSISTOR), si(SiliconMaterial.MEMORY_CHIP), si(SiliconMaterial.CONTROLLER),
+                    new ItemStack(ModItems.component("hfo2Die")), si(SiliconMaterial.PROCESSOR)};
+        }
+        return products[line];
+    }
+
+    /** Which material it is (-1: none); another mod's copper is copper too. */
+    private int material(ItemStack s) {
+        if (s == null) {
+            return -1;
+        }
+        int key = Item.getIdFromItem(s.getItem()) << 16 | s.getItemDamage() & 0xFFFF;
+        Integer m = known.get(key);
+        if (m == null) {
+            m = -1;
+            for (int i = 0; i < MATERIALS && m < 0; i++) {
+                m = MachineRecipe.isSameIngredient(s, sample(i)) ? i : -1;
+            }
+            known.put(key, m);
+        }
+        return m;
+    }
+
+    private int lineOf(ItemStack s) {
+        for (int l = 0; l < LINES; l++) {
+            if (same(product(l), s)) {
+                return l;
+            }
+        }
+        return -1;
+    }
+
+    /** How much of a material there is, inside and in the inputs (both sides). */
+    public int stock(int m) {
+        return info[P_STOCK + m];
+    }
+
+    private void survey() {
+        java.util.Arrays.fill(info, P_STOCK, P_STOCK + MATERIALS, 0);
+        for (Work w : work) {
+            count(w.done == PRODUCT ? null : w.stack);
+        }
+        for (int i = 0; i < INPUTS; i++) {
+            count(slots[i]);
+        }
+    }
+
+    private void count(ItemStack s) {
+        int m = material(s);
+        if (m >= 0) {
+            info[P_STOCK + m] += s.stackSize;
+        }
+    }
+
+    /** Pieces of a material: of those inside, then of the inputs. */
+    private ItemStack take(int m, int n) {
+        ItemStack got = sample(m).copy();
+        int left = n;
+        for (Iterator<Work> it = work.iterator(); it.hasNext() && left > 0; ) {
+            Work w = it.next();
+            if (w.done != PRODUCT && material(w.stack) == m) {
+                got = w.stack.copy();
+                left -= w.stack.splitStack(Math.min(left, w.stack.stackSize)).stackSize;
+                if (w.stack.stackSize <= 0) {
+                    it.remove();
+                }
+            }
+        }
+        for (int i = 0; i < INPUTS && left > 0; i++) {
+            if (material(slots[i]) == m) {
+                ItemStack part = decrStackSize(i, left);
+                left -= part.stackSize;
+                got = part;
+            }
+        }
+        got.stackSize = n - left;
+        info[P_STOCK + m] -= got.stackSize;
+        return got;
+    }
+
+    /** Dies and processor wafers wait for the machines that pack them; the other materials stay inside. */
+    private boolean packed(ItemStack s, int node) {
+        int m = material(s);
+        return m == M_DIE ? node >= PACK && node <= OXIDE : m == M_WAFER && node == PROCESSOR;
+    }
+
+    @Override
+    int next(Work w) {
+        int node = nodeOf(w.stack);
+        return node != OUT ? node : w.done == PRODUCT || material(w.stack) < 0 ? ALL : INSIDE;
+    }
+
+    @Override
+    boolean waitsFor(Work w, int stage) {
+        return next(w) == stage || w.done != PRODUCT && packed(w.stack, stage);
+    }
+
+    @Override
+    public ItemStack resultOf(int node, ItemStack in) {
+        return node < NODES ? super.resultOf(node, in) : makes(node);
+    }
+
+    /** What an operation after the chain makes. */
+    private ItemStack makes(int node) {
+        return node < COMPOUND ? sample(M_FRAME + node - FRAME) : node == COMPOUND ? sample(M_COMPOUND) : node < OXIDE ? product(TRANSISTOR + node - PACK)
+                : node == OXIDE ? product(HFO2) : node == CERAMIC ? sample(M_PACKAGE) : product(PROCESSORS);
+    }
+
+    @Override
+    MachineRecipe recipe(MachineType t, int node) {
+        if (node < NODES) {
+            return super.recipe(t, node);
+        }
+        if (recipes[node] == null) {
+            for (MachineRecipe r : RecipeRegistry.recipesFor(t)) {
+                if (recipes[node] == null && r.outputs.length > 0 && same(r.outputs[0], makes(node)) && ours(r)) {
+                    recipes[node] = r;
+                }
+            }
+        }
+        return recipes[node];
+    }
+
+    private boolean ours(MachineRecipe r) {
+        for (ItemStack in : r.inputs) {
+            if (material(in) < 0 && column(in) < 0) {
+                return false;
+            }
+        }
+        return r.inputs.length > 0;
+    }
+
+    @Override
+    public int lacks(int node) {
+        if (node < NODES || toolOf(node) >= 0 && tool(node) == null) {
+            return super.lacks(node);
+        }
+        MachineRecipe r = recipe(machineOf(node), node);
+        if (r == null) {
+            return -1;
+        }
+        for (ItemStack in : r.inputs) {
+            int m = material(in);
+            if (m >= 0 && stock(m) < in.stackSize && !(m == M_COMPOUND && info[P_OPEN] > 0)) {
+                return LACK_MATERIAL + m;
+            }
+        }
+        return super.lacks(node);
+    }
+
+    // ------------------------------------------------------------------ in and out
+
+    @Override
+    public boolean isItemValidForSlot(int i, ItemStack s) {
+        return i < IN_SLOTS ? i == SPARE ? material(s) >= 0 || nodeOf(s) != OUT : i < SPARE && material(s) == i : super.isItemValidForSlot(i, s);
+    }
+
+    /** The Puller doesn't bring back the dies the Ejector takes out. */
+    @Override
+    boolean wants(ItemStack s) {
+        int m = material(s);
+        return m == M_DIE ? !on[DIES_LINE] : m >= 0 || super.wants(s);
+    }
+
+    @Override
+    boolean inputFor(int i, int node) {
+        return super.inputFor(i, node) || packed(slots[i], node);
+    }
+
+    /** Each line that is on - and the scrap - keeps an empty slot. */
+    @Override
+    void insertOutput(ItemStack s) {
+        boolean waste = lineOf(s) < 0, has = has(waste ? null : s);
+        int free = 0, kept = waste || has(null) ? 0 : 1;
+        for (int i = FIRST_OUT; i < FIRST_OUT + OUTS; i++) {
+            free += slots[i] == null ? 1 : 0;
+        }
+        for (int l = 0; l < LINES; l++) {
+            kept += on[l] && !same(product(l), s) && !has(product(l)) ? 1 : 0;
+        }
+        int before = s.stackSize;
+        merge(s, FIRST_OUT, FIRST_OUT + OUTS, sorting ? OUTS : Math.max(has ? 0 : 1, free - kept));
+        if (s.stackSize != before) {
+            markDirty();
+        }
+    }
+
+    /** The outputs hold it (null - the scrap). */
+    private boolean has(ItemStack s) {
+        for (int i = FIRST_OUT; i < FIRST_OUT + OUTS; i++) {
+            if (slots[i] != null && (s == null ? lineOf(slots[i]) < 0 : same(slots[i], s))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void sortOutputs() {
+        sorting = true;
+        super.sortOutputs();
+        sorting = false;
+    }
+
+    @Override
+    boolean flushFinal() {
+        survey();
+        spareDies();
+        java.util.Arrays.fill(stuck, 0);
+        scrap = 0;
+        boolean full = false;
+        for (Iterator<Work> it = work.iterator(); it.hasNext(); ) {
+            Work w = it.next();
+            if (next(w) != ALL) {
+                continue;
+            }
+            insertOutput(w.stack);
+            if (w.stack.stackSize <= 0) {
+                it.remove();
+                continue;
+            }
+            int l = lineOf(w.stack);
+            full = true;
+            if (l < 0) {
+                scrap += w.stack.stackSize;
+            } else {
+                stuck[l] += w.stack.stackSize;
+            }
+        }
+        return full;
+    }
+
+    /** The dies the chips leave go out. */
+    private void spareDies() {
+        if (!wanted(DIES_LINE)) {
+            return;
+        }
+        int n = chipsWanted() ? -DIES_KEPT : 0;
+        for (Work w : work) {
+            n += w.done != PRODUCT && material(w.stack) == M_DIE ? w.stack.stackSize : 0;
+        }
+        n = order[DIES_LINE] > 0 ? Math.min(n, order[DIES_LINE] - made[DIES_LINE]) : n;
+        if (n > 0) {
+            out(DIES_LINE, take(M_DIE, n));
+        }
+    }
+
+    private void out(int line, ItemStack s) {
+        second[line] += s.stackSize;
+        made[line] += order[line] > 0 ? s.stackSize : 0;
+        addWork(s, PRODUCT);
+    }
+
+    // ------------------------------------------------------------------ the lines
+
+    /** It has an order and the order is done. */
+    private boolean ordered(int l) {
+        return order[l] > 0 && made[l] >= order[l];
+    }
+
+    /** One more piece of a line is wanted. */
+    private boolean wanted(int l) {
+        return on[l] && stuck[l] == 0 && (order[l] == 0 || made[l] + (l == DIES_LINE ? 0 : stageBusy(LINE_NODE[l])) < order[l]);
+    }
+
+    private boolean chipsWanted() {
+        return wanted(TRANSISTOR) || wanted(MEMORY) || wanted(CONTROLLER) || wanted(HFO2);
+    }
+
+    /** Every order is done or off: nothing to make (both sides). */
+    @Override
+    public boolean ordered() {
+        boolean any = false;
+        for (int l = 0; l < LINES; l++) {
+            int s = info(l, INFO_STATE) & 255;
+            if (s != L_OFF && s != L_DONE) {
+                return false;
+            }
+            any |= s == L_DONE;
+        }
+        return any;
+    }
+
+    @Override
+    public void toggleLine(int l) {
+        if (l < 0 || l >= LINES) {
+            return;
+        }
+        if (ordered(l)) {                                        // a done order is taken off with the switch
+            order[l] = 0;
+            made[l] = 0;
+        }
+        on[l] = !on[l];
+        changed();
+    }
+
+    @Override
+    public void changeOrder(int l, int by) {
+        if (l < 0 || l >= LINES) {
+            return;
+        }
+        order[l] = Math.max(0, Math.min(ORDER_MAX, order[l] + by));
+        made[l] = order[l] == 0 ? 0 : made[l];
+        changed();
+    }
+
+    private void changed() {
+        recount();
+        markDirty();
+    }
+
+    // ------------------------------------------------------------------ the work
+
+    @Override
+    boolean may(int node) {
+        switch (node) {
+            case SAW:
+                return cuts();
+            case COMPOUND:
+                return (wanted(TRANSISTOR) || wanted(MEMORY) || wanted(CONTROLLER)) && stock(M_COMPOUND) + stageBusy(COMPOUND) < 2;
+            case OXIDE:
+                // the wafers need the furnaces too: one of several is enough, the only one works while no wafer waits for it
+                return wanted(HFO2) && (wafers(SAW, DICE) == 0 || stageBusy(OXIDE) == 0 && (stageCount(OXIDE) > 1 || chainLack >= 0
+                        || wafers(OXIDIZE, OXIDIZE) + wafers(ANNEAL, ANNEAL) == 0));
+            case CERAMIC:
+                return wanted(PROCESSORS) && stock(M_PACKAGE) + stageBusy(CERAMIC) < 2;
+            case PROCESSOR:
+                return wanted(PROCESSORS);
+            default:
+                break;
+        }
+        if (node < NODES) {
+            return true;
+        }
+        if (node >= PACK) {
+            return packs(TRANSISTOR + node - PACK);
+        }
+        int f = node - FRAME;
+        return (wanted(TRANSISTOR + f) || f == 2 && wanted(PROCESSORS)) && stock(M_FRAME + f) + stageBusy(node) < 1 + stageCount(PACK);
+    }
+
+    /** Another ingot is wanted: for the dies' line, for the chips' orders, a few dies ahead. */
+    private boolean cuts() {
+        int all = wafers(SAW, DICE), have = stock(M_DIE) + all * DIES_ADV;
+        if (scrap >= JAM || !roomFor(all, WAFERS_MOST)) {
+            return false;
+        }
+        boolean dies = wanted(DIES_LINE), endless = dies && order[DIES_LINE] == 0;
+        int need = dies ? order[DIES_LINE] - made[DIES_LINE] : 0, chips = 0;
+        for (int l = TRANSISTOR; l <= HFO2; l++) {
+            if (wanted(l)) {
+                chips += order[l] == 0 ? ORDER_MAX : (order[l] - made[l] - stageBusy(LINE_NODE[l])) * DIES_FOR[l];
+            }
+        }
+        chips = Math.min(chips, DIES_AHEAD * (1 + stageCount(EXPOSE)));
+        return endless || have < need + (dies && chips > 0 ? Math.max(DIES_KEPT, chips) : chips);
+    }
+
+    /** It is this chip's turn; one that only waits for its dies doesn't let the others take them. */
+    private boolean packs(int line) {
+        for (int k = 0; k < 3; k++) {
+            int l = TRANSISTOR + (turn + k) % 3;
+            if (wanted(l) && stock(M_FRAME + l - TRANSISTOR) > 0 && info[P_OPEN] + stock(M_COMPOUND) > 0
+                    && (stock(M_DIE) >= DIES_FOR[l] || chainLack < 0 && wafers(SAW, DICE) > 0)) {
+                return l == line;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    boolean start(Station st, int node) {
+        if (node < NODES) {
+            return super.start(st, node);
+        }
+        MachineRecipe r = recipe(st.type, node);
+        if (r == null || lacks(node) >= 0) {
+            return false;
+        }
+        ItemStack first = null, with = null;
+        for (ItemStack in : r.inputs) {
+            int m = material(in);
+            if (m == M_COMPOUND) {
+                if (info[P_OPEN] == 0) {
+                    take(m, 1);
+                    info[P_OPEN] = PER_COMPOUND;
+                }
+                info[P_OPEN]--;
+            } else if (m >= 0) {
+                ItemStack got = take(m, in.stackSize);
+                with = first != null && with == null ? got : with;
+                first = first == null ? got : first;             // a processor's third piece, its package - giveBack
+            }
+        }
+        drain(r.fluidInputA, r);
+        if (toolOf(node) >= 0) {
+            wear(toolOf(node));
+        }
+        begin(st, r, first);
+        st.with = with;
+        st.node = node;
+        st.overheated = false;
+        if (node >= PACK && node < OXIDE) {
+            turn = (node - PACK + 1) % 3;
+        }
+        return true;
+    }
+
+    @Override
+    void made(int node, ItemStack out) {
+        if (node == DICE) {
+            out.stackSize = DIES_ADV;
+            processed += DIES_ADV;
+            diesOut = !diesOut && order[DIES_LINE] > 0 && wanted(DIES_LINE);
+            if (diesOut) {
+                out(DIES_LINE, out.splitStack(Math.min(DIES_ADV, order[DIES_LINE] - made[DIES_LINE])));
+            }
+        } else if (node >= PACK && node != CERAMIC) {
+            out(node < OXIDE ? TRANSISTOR + node - PACK : node == OXIDE ? HFO2 : PROCESSORS, out);
+            return;
+        }
+        addWork(out, -1);
+    }
+
+    @Override
+    void giveBack(Station s) {
+        super.giveBack(s);
+        addWork(s.with, -1);
+        if (s.node == PROCESSOR) {
+            addWork(sample(M_PACKAGE), -1);
+        } else if (s.node >= PACK && s.node < OXIDE && ++info[P_OPEN] > PER_COMPOUND) {
+            info[P_OPEN] -= PER_COMPOUND;
+            addWork(sample(M_COMPOUND), -1);
+        }
+    }
+
+    @Override
+    public List<ItemStack> dropsOnBreak() {
+        int packages = stageBusy(PROCESSOR);
+        for (Station s : loadedJobs) {
+            packages += s.job != null && s.node == PROCESSOR ? 1 : 0;
+        }
+        List<ItemStack> all = super.dropsOnBreak();
+        for (int i = 0; i < packages; i++) {
+            all.add(sample(M_PACKAGE).copy());
+        }
+        return all;
+    }
+
+    /** The chips' recipes are worked out whole, whatever number of dies they take. */
+    @Override
+    int ticks(int node) {
+        MachineRecipe r = node < NODES ? null : recipe(machineOf(node), node);
+        return super.ticks(node) * (r == null ? 1 : r.inputs[0].stackSize);
+    }
+
+    // ------------------------------------------------------------------ the numbers, once a second
+
+    @Override
+    void measure() {
+        head = (head + 1) % RATE_SECONDS;
+        for (int l = 0; l < LINES; l++) {
+            ring[l][head] = second[l];
+            second[l] = 0;
+            running[l] = sum(ring[l]) == 0 ? 0 : Math.min(RATE_SECONDS, running[l] + 1);
+        }
+        super.measure();
+    }
+
+    /** Pieces a minute. */
+    private double rate(int l) {
+        return sum(ring[l]) * 60.0 / Math.max(60, running[l]);
+    }
+
+    @Override
+    void recount() {
+        super.recount();
+        survey();
+        for (int node = PACK; node <= OXIDE; node++) {
+            queued[node] = stock(M_DIE);
+        }
+        queued[PROCESSOR] = stock(M_WAFER);
+        info[P_NEED] = needShown;
+        info[P_INCOME] = incomeShown;
+        info[P_SLOW] = formed ? slowKind() : -1;
+        chainLack = -1;
+        for (int node = 0; node < NODES && chainLack < 0; node++) {
+            chainLack = lacks(node);
+        }
+        for (int l = 0; l < LINES; l++) {
+            int at = LINE0 + l * LINE_INFOS;
+            info[at + INFO_ON] = on[l] ? 1 : 0;
+            info[at + INFO_STATE] = state(l);
+            info[at + INFO_RATE] = rate(l) == 0 ? 0 : Math.max(1, (int) Math.round(rate(l)));
+            info[at + INFO_ORDER] = order[l];
+            info[at + INFO_MADE] = made[l];
+            left(l, at);
+        }
+    }
+
+    /** The kind that holds the chips: the longest at work on a wafer and the chips it gives (-1: no chips are made, no free place). */
+    private int slowKind() {
+        int kinds = 0, dies = 0, slow = -1;
+        for (int l = TRANSISTOR; l <= CONTROLLER; l++) {
+            kinds += on[l] && !ordered(l) ? 1 : 0;
+            dies += on[l] && !ordered(l) ? DIES_FOR[l] : 0;
+        }
+        if (kinds == 0 || count(C_AIR) == 0) {
+            return -1;
+        }
+        double[] load = new double[MACHINES_ADV.length];
+        double each = 0.8 * DIES_ADV / dies;                     // of each chip out of a wafer, the defects counted
+        for (int node = 0; node < OXIDE; node++) {
+            int l = node < COMPOUND ? TRANSISTOR + node - FRAME : TRANSISTOR + node - PACK;
+            double n = node == SAW ? 1.0 / WAFERS : node < NODES ? 1 : node == COMPOUND ? each * kinds / PER_COMPOUND : on[l] && !ordered(l) ? each : 0;
+            load[NODE_KIND[node]] += n * ticks(node) / Math.max(1, stageCount(node));
+        }
+        for (int k = 0; k < load.length; k++) {
+            slow = slow < 0 || load[k] > load[slow] ? k : slow;
+        }
+        return slow;
+    }
+
+    private int state(int l) {
+        if (!on[l] || ordered(l)) {
+            return on[l] ? L_DONE : L_OFF;
+        }
+        if (l == PROCESSORS && stageCount[KILN] == 0 && stock(M_PACKAGE) == 0) {
+            return L_NO_MACHINE | KILN << 8;
+        }
+        if (!formed || off()) {
+            return L_STOPPED;
+        }
+        if (status == S_NO_ENERGY) {
+            return L_NO_ENERGY;
+        }
+        if (stuck[l] > 0) {
+            return L_FULL;
+        }
+        int lack = lackOf(l);
+        if (lack >= 0) {
+            return L_LACKS | lack << 8;
+        }
+        boolean coming = l != PROCESSORS && wafers(SAW, DICE) > 0;
+        return !coming && stageBusy(LINE_NODE[l]) == 0 ? L_IDLE : coming && l >= TRANSISTOR && l <= CONTROLLER && info[P_SLOW] >= 0 ? L_SLOW | info[P_SLOW] << 8 : L_WORK;
+    }
+
+    /** What a line stands without (-1: nothing). */
+    private int lackOf(int l) {
+        if (l == PROCESSORS) {
+            return stock(M_WAFER) + stageBusy(PROCESSOR) == 0 ? LACK_MATERIAL + M_WAFER : stock(M_PACKAGE) + stageBusy(CERAMIC) == 0 && lacks(CERAMIC) >= 0
+                    ? lacks(CERAMIC) : frames(2);
+        }
+        int lack = l == DIES_LINE ? -1 : l == HFO2 ? lacks(OXIDE) : frames(l - TRANSISTOR);
+        if (lack >= 0 && lack != LACK_MATERIAL + M_DIE && stageBusy(LINE_NODE[l]) == 0) {
+            return lack;
+        }
+        if (l != DIES_LINE && l != HFO2 && info[P_OPEN] + stock(M_COMPOUND) + stageBusy(COMPOUND) == 0 && lacks(COMPOUND) >= 0) {
+            return lacks(COMPOUND);
+        }
+        return chainLack >= 0 ? chainLack : stock(M_INGOT) + wafers(SAW, DICE) == 0 && (l == DIES_LINE || stock(M_DIE) < DIES_FOR[l]) && stageBusy(LINE_NODE[l]) == 0 ? LACK_MATERIAL + M_INGOT : -1;
+    }
+
+    private int frames(int f) {
+        return stock(M_FRAME + f) + stageBusy(FRAME + f) == 0 ? lacks(FRAME + f) : -1;
+    }
+
+    /** How long a line's materials last at this pace, all the lines counted, and which runs out first. */
+    private void left(int l, int at) {
+        double dies = 0, copper = 0, chips = rate(TRANSISTOR) + rate(MEMORY) + rate(CONTROLLER);
+        for (int k = 0; k < LINES; k++) {
+            dies += rate(k) * DIES_FOR[k];
+            copper += rate(k) * COPPER_FOR[k];
+        }
+        int there = info[P_OPEN] + PER_COMPOUND * stock(M_COMPOUND);
+        double[] left = new double[M_WAFER + 1];
+        java.util.Arrays.fill(left, Double.MAX_VALUE);
+        if (l != PROCESSORS) {
+            left[M_INGOT] = (stock(M_DIE) + wafers(SAW, DICE) * DIES_ADV + stock(M_INGOT) * info[I_YIELD]) / dies;
+        } else {
+            left[M_WAFER] = stock(M_WAFER) / rate(l);
+        }
+        if (COPPER_FOR[l] > 0) {
+            left[M_COPPER] = (stock(M_COPPER) + stock(M_FRAME) + 2 * stock(M_FRAME + 1) + 3 * stock(M_FRAME + 2)) / copper;
+        }
+        if (l >= TRANSISTOR && l <= CONTROLLER) {
+            left[M_POLYMER] = (there + PER_COMPOUND * stock(M_POLYMER)) / chips;
+            left[M_ALUMINA] = (there + PER_COMPOUND * stock(M_ALUMINA)) / chips;
+        }
+        if (l == HFO2) {
+            left[M_HAFNIUM] = stock(M_HAFNIUM) / rate(l);
+        }
+        int first = l == PROCESSORS ? M_WAFER : M_INGOT;
+        for (int m = 0; m < left.length; m++) {
+            first = left[m] < left[first] ? m : first;
+        }
+        info[at + INFO_LEFT] = rate(l) == 0 ? -1 : (int) Math.min(Integer.MAX_VALUE / 4, left[first] * 60);
+        info[at + INFO_LEFT_OF] = first;
+    }
+
+    // ------------------------------------------------------------------ NBT
+
+    @Override
+    public void readFromNBT(NBTTagCompound nbt) {
+        super.readFromNBT(nbt);
+        if (!nbt.hasKey("scFactoryElecAdv")) {
+            return;
+        }
+        NBTTagCompound t = nbt.getCompoundTag("scFactoryElecAdv");
+        int[] o = t.getIntArray("order"), m = t.getIntArray("made");
+        for (int l = 0; l < LINES; l++) {
+            on[l] = (t.getInteger("on") >> l & 1) != 0;
+            order[l] = l < o.length ? Math.max(0, Math.min(ORDER_MAX, o[l])) : 0;
+            made[l] = l < m.length ? m[l] : 0;
+        }
+        info[P_OPEN] = Math.max(0, Math.min(PER_COMPOUND, t.getInteger("open")));
+    }
+
+    @Override
+    public void writeToNBT(NBTTagCompound nbt) {
+        super.writeToNBT(nbt);
+        NBTTagCompound t = new NBTTagCompound();
+        int bits = 0;
+        for (int l = 0; l < LINES; l++) {
+            bits |= on[l] ? 1 << l : 0;
+        }
+        t.setInteger("on", bits);
+        t.setIntArray("order", order.clone());
+        t.setIntArray("made", made.clone());
+        t.setInteger("open", info[P_OPEN]);
+        nbt.setTag("scFactoryElecAdv", t);
+    }
+}

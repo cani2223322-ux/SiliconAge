@@ -1,6 +1,6 @@
 package com.sc.inventory;
 
-import com.sc.tileentity.TileEntityFactoryAdvSC;
+import com.sc.tileentity.FactoryLinesSC;
 import com.sc.tileentity.TileEntityFactoryElecSC;
 import com.sc.tileentity.TileEntityFactorySC;
 
@@ -22,7 +22,7 @@ import net.minecraftforge.fluids.FluidStack;
  * BTN_TAKE + stage, BTN_HATCH + i x 3 + mode, BTN_LINE + line x LINE_BTNS + what (the improved plant's lines).
  * <p>
  * The improved plant (TileEntityFactoryAdvSC) has the same screen: its coal and halite slots stand in the filters' row; the Electronics
- * Plant (TileEntityFactoryElecSC) - its own store.
+ * Plants (TileEntityFactoryElecSC) - their own store.
  */
 public class ContainerFactorySC extends Container {
 
@@ -102,19 +102,22 @@ public class ContainerFactorySC extends Container {
         setTab(TAB_CHAIN);
     }
 
-    /** The Electronics Plant: ingots 3 x 2, tools 4 x 2, outputs 4 x 2; the other slots aren't used. */
+    /** The Electronics Plant: inputs 3 x 2, tools 4 x 2, outputs 4 x 2 (the improved one's - 4 x 2, 7 x 2, 4 x 2); the other slots aren't used. */
     private static final int ELEC_Y = 52, TOOL_X = 84, ELEC_OUT_X = 234, OFF = -5000;
 
     private int elecX(int i) {
-        return i < TileEntityFactoryElecSC.INGOTS ? IN_X + i % 3 * 18
+        TileEntityFactoryElecSC elec = (TileEntityFactoryElecSC) te;
+        int across = elec.inputs() / 2;
+        return i < elec.inputs() ? IN_X + (3 - across) * 2 + i % across * 18
                 : i >= TileEntityFactorySC.FIRST_OUT && i < TileEntityFactorySC.FIRST_OUT + TileEntityFactoryElecSC.OUTS
                 ? ELEC_OUT_X + (i - TileEntityFactorySC.FIRST_OUT) % 4 * 18
-                : i >= TileEntityFactoryElecSC.FIRST_TOOL ? TOOL_X + (i - TileEntityFactoryElecSC.FIRST_TOOL) % TileEntityFactoryElecSC.TOOLS * 18 : OFF;
+                : i >= TileEntityFactoryElecSC.FIRST_TOOL 
+                ? TOOL_X + (across - 3) * 9 + (i - TileEntityFactoryElecSC.FIRST_TOOL) % elec.tools() * 18 : OFF;
     }
 
     private int elecY(int i) {
-        return ELEC_Y + 18 * (i < TileEntityFactorySC.IN_SLOTS ? i / 3 : i < TileEntityFactorySC.FIRST_FILTER ? (i - TileEntityFactorySC.FIRST_OUT) / 4
-                : (i - TileEntityFactoryElecSC.FIRST_TOOL) / TileEntityFactoryElecSC.TOOLS);
+        return ELEC_Y + 18 * (i < TileEntityFactorySC.IN_SLOTS ? i / (((TileEntityFactoryElecSC) te).inputs() / 2) : i < TileEntityFactorySC.FIRST_FILTER ? (i - TileEntityFactorySC.FIRST_OUT) / 4
+                : (i - TileEntityFactoryElecSC.FIRST_TOOL) / ((TileEntityFactoryElecSC) te).tools());
     }
 
     /** Where the plant's slot i sits on the window (inputs 3 x 3, outputs 4 x 3, filters in a row, modules 2 x 2). */
@@ -192,12 +195,12 @@ public class ContainerFactorySC extends Container {
             te.take(id - BTN_TAKE, player);
         } else if (id >= BTN_HATCH && id < BTN_HATCH + TileEntityFactorySC.HATCHES_SHOWN * 3) {
             te.setHatchMode((id - BTN_HATCH) / 3, (id - BTN_HATCH) % 3);
-        } else if (id >= BTN_LINE && te instanceof TileEntityFactoryAdvSC) {
+        } else if (id >= BTN_LINE && te instanceof FactoryLinesSC) {
             int line = (id - BTN_LINE) / LINE_BTNS, what = (id - BTN_LINE) % LINE_BTNS;
             if (what == 0) {
-                ((TileEntityFactoryAdvSC) te).toggleLine(line);
+                ((FactoryLinesSC) te).toggleLine(line);
             } else {
-                ((TileEntityFactoryAdvSC) te).changeOrder(line, ORDER_BY[what]);
+                ((FactoryLinesSC) te).changeOrder(line, ORDER_BY[what]);
             }
         } else if (id > BTN_LINE && id < BTN_LINE + LINE_BTNS && te instanceof TileEntityFactoryElecSC) {
             ((TileEntityFactoryElecSC) te).changeOrder(ORDER_BY[id - BTN_LINE]);

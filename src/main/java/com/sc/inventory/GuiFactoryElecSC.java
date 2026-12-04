@@ -20,11 +20,11 @@ import net.minecraftforge.fluids.FluidStack;
 
 /**
  * The Electronics Plant's screen: «Цепочка» - nine operations in two rows, the second going back; a click on a machine - that machine close
- * up (GuiFactoryViewSC); its own «Склад» with the tools and the seven tanks, and the tanks on «Люки».
+ * up (GuiFactoryViewSC); its own «Склад» with the tools and the seven tanks, and the tanks on «Люки». The improved plant's - GuiFactoryElecAdvSC.
  */
-final class GuiFactoryElecSC extends GuiFactoryViewSC {
+class GuiFactoryElecSC extends GuiFactoryViewSC {
 
-    private static final String E = K + "elec.";
+    static final String E = K + "elec.";
     private static final int M = 20, TOP = SY + 7, LOW_ROW = SY + 45, FIRST_X = 46, STEP = 54, PER_ROW = 5, HINT_Y = SY + 84;
     private static final int B_LESS = 100, B_MORE = 101;
     private static final int[] ROW = {SAW, OXIDIZE, RESIST, EXPOSE, ETCH, IMPLANT, ANNEAL, SPUTTER, DICE};
@@ -33,7 +33,7 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
 
     private final TileEntityFactoryElecSC elec;
     /** What goes into each operation; the last - the die. */
-    private final ItemStack[] pieces = new ItemStack[NODES + 1];
+    final ItemStack[] pieces = new ItemStack[NODES + 1];
     private GuiButton less, more;
 
     GuiFactoryElecSC(GuiFactorySC gui, ContainerFactorySC box, TileEntityFactoryElecSC te) {
@@ -74,7 +74,8 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
         return ROW;
     }
 
-    private static int[] at(int s) {
+    /** A machine's left top corner on the picture. */
+    int[] at(int s) {
         return s < PER_ROW ? new int[]{FIRST_X + s * STEP, TOP} : new int[]{FIRST_X + (NODES - s) * STEP, LOW_ROW};
     }
 
@@ -128,17 +129,17 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
         hover(235, SY + 106, 72, 10, Lang.tr(E + "lost.help"));
     }
 
-    private void source(ItemStack s, int x, int y) {
+    void source(ItemStack s, int x, int y) {
         gui.item(s, x, y);
         hover(x, y, 16, 16, s.getDisplayName());
     }
 
-    private void wafer(int s, int x, int y) {
+    void wafer(int s, int x, int y) {
         small(pieces[s], x, y);
         hover(x, y, 12, 12, pieces[s].getDisplayName());
     }
 
-    private void arrow(int x0, int y, int x1) {
+    void arrow(int x0, int y, int x1) {
         int way = x1 > x0 ? 1 : -1, n = Math.abs(x1 - x0);
         rect(Math.min(x0, x1), y, n + 1, 1, GuiHoloSC.CYAN_MID);
         if (te.status() == TileEntityFactorySC.S_WORKING) {
@@ -149,7 +150,7 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
     }
 
     private void machine(int s, boolean over) {
-        int x = at(s)[0], y = at(s)[1], n = box.stageCount[s], tool = toolOf(s);
+        int x = at(s)[0], y = at(s)[1], n = box.stageCount[s], tool = elec.toolOf(s);
         boolean warn = dry(s) || tool >= 0 && worn(tool);
         if (n == 0) {
             rect(x, y, M, M, 0xFF0E161E);
@@ -170,7 +171,7 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
     }
 
     /** A tool near its end without a spare one. */
-    private boolean worn(int tool) {
+    boolean worn(int tool) {
         ItemStack s = te.getStackInSlot(FIRST_TOOL + tool);
         return elec.uses(tool, true) == 0 && (s == null || elec.uses(tool, false) * 4 < s.getMaxDamage());
     }
@@ -230,7 +231,7 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
         gui.fit(text, 15, HINT_Y, 290, col);
     }
 
-    private String lack(int what) {
+    String lack(int what) {
         return what >= TANKS ? Lang.tr(E + "tool." + (what - TANKS)) : tankName(what);
     }
 
@@ -242,12 +243,12 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
 
     @Override
     void follow() {
-        made[stage] = box.stageJob[stage] == null || whole() ? null : pieces[stage + 1];
+        made[stage] = box.stageJob[stage] == null || whole() ? null : te.resultOf(stage, box.stageJob[stage]);
     }
 
     @Override
     MachineType type(int s) {
-        return s == EXPOSE && te.count(codeFor(MachineType.STEPPER)) == 0 && box.stageCount[s] > 0 ? MachineType.STEPPER_EV : machineOf(s);
+        return s == EXPOSE && te.count(codeFor(MachineType.STEPPER)) == 0 && box.stageCount[s] > 0 ? MachineType.STEPPER_EV : elec.machineOf(s);
     }
 
     private int codeFor(MachineType t) {
@@ -279,7 +280,7 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
         return box.stageCount[s] > 0 && elec.lacks(s) >= 0;
     }
 
-    private boolean hot(int s) {
+    boolean hot(int s) {
         return elec.heats(s);
     }
 
@@ -317,7 +318,7 @@ final class GuiFactoryElecSC extends GuiFactoryViewSC {
     /** The tool, what it draws, the defects - a line each. */
     @Override
     int facts(int s, int x, int y, int w) {
-        int tool = toolOf(s);
+        int tool = elec.toolOf(s);
         if (tool >= 0) {
             ItemStack has = elec.tool(s);
             gui.fit(Lang.tr(E + "uses", Lang.tr(E + "tool." + tool), elec.uses(tool, false), has == null ? 0 : has.getMaxDamage()), x, y, w,

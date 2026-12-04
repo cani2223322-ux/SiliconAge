@@ -104,7 +104,7 @@ public class WorldTestFactoryElecSC {
     }
 
     private static void machine(World w, int k) {
-        MachineType t = kind(k);
+        MachineType t = MACHINES[k];
         w.setBlock(X + 1 + k % 3, Y + 1, Z + 1 + k / 3, BlockMachineSC.blockFor(t), BlockMachineSC.metaFor(t), 3);
     }
 

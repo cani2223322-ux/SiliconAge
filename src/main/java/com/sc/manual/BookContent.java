@@ -569,6 +569,8 @@ public final class BookContent {
                 new Object[]{Math.round(com.sc.tileentity.TileEntityFactoryAdvSC.BONUS_ADV * 100)}, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{}));
         list.add(plant("factoryElec", c, ModBlocks.factoryElec, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{},
                 new Object[]{}));
+        list.add(plant("factoryElecAdv", c, ModBlocks.factoryElecAdv, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{},
+                new Object[]{}, new Object[]{}));
         int clear = com.sc.machine.UpgradeType.CLEAR_MB_PER_EU;
         list.add(simple("sides", c, new ItemStack(ModBlocks.pipeSC), "sc.manual.machines.sideshead", "sc.manual.machines.sides")
                 .addAll(paras("sc.manual.machines.vent", new Object[]{clear})));

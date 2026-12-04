@@ -54,7 +54,7 @@ import net.minecraftforge.oredict.OreDictionary;
  * touching the hatches.
  * <p>
  * The Improved Ore Processing Plant is this one with a bigger box and its own work inside - TileEntityFactoryAdvSC; the Electronics
- * Plant - TileEntityFactoryElecSC.
+ * Plant - TileEntityFactoryElecSC, the improved one - TileEntityFactoryElecAdvSC.
  */
 public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedInventory {
 
@@ -141,7 +141,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     private final List<TileEntityFactorySocketSC> sockets = new ArrayList<TileEntityFactorySocketSC>();
     final List<Work> work = new ArrayList<Work>();
     /** Jobs read from NBT, waiting for the first scan to find their machines. */
-    private final List<Station> loadedJobs = new ArrayList<Station>();
+    final List<Station> loadedJobs = new ArrayList<Station>();
     int status = S_UNFORMED;
     private int look = LOOK_OFF;
     long processed;
@@ -619,7 +619,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         }
         for (java.util.Iterator<Work> it = work.iterator(); it.hasNext(); ) {
             Work w = it.next();
-            if (next(w) == stage) {
+            if (waitsFor(w, stage)) {
                 p.inventory.addItemStackToInventory(w.stack);
                 if (w.stack.stackSize <= 0) {
                     it.remove();
@@ -636,6 +636,11 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         }
         recount();
         markDirty();
+    }
+
+    /** A piece inside waits for a stage. */
+    boolean waitsFor(Work w, int stage) {
+        return next(w) == stage;
     }
 
     /** The screen's numbers after a button. */
