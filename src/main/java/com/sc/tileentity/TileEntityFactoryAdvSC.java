@@ -72,7 +72,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     /** What runs out first (INFO_LEFT_OF). */
     public static final int LEFT_ORE = 0, LEFT_HALITE = 1, LEFT_COAL = 2, LEFT_MAGNESITE = 3;
 
-    private static final int ENERGY = 400000, GAS = 2000, TICL4_INGOT = 500, QUEUE = 16, BACKLOG = 64, SLOW_QUEUE = 8, STUCK = 32, SLOTS_PER_KIND = 3;
+    private static final int ENERGY = 400000, GAS = 2000, TICL4_RUN = 500, QUEUE = 16, BACKLOG = 64, SLOW_QUEUE = 8, STUCK = 32, SLOTS_PER_KIND = 3;
     private static final int[] HATCH = new int[REAGENTS + IN_SLOTS + OUT_SLOTS];
 
     static {
@@ -792,13 +792,16 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     /** How long the line's materials last at this pace, and which runs out first. */
     private void left(int l, int at) {
-        int none = Integer.MAX_VALUE, gas = ticl4 / TICL4_INGOT;
+        int none = Integer.MAX_VALUE, gas = ticl4 / TICL4_RUN;
         int[] amount = {none, none, none, none};
         if (l == TITANIUM) {
             amount[LEFT_ORE] = queued[TI_CRUSH] * 2 + queued[TI_SPIN] + queued[TI_REACT] + gas;
             amount[LEFT_HALITE] = inReagents(F_HALITE) + have[F_HALITE] + chlorine / 500 + gas;
             amount[LEFT_COAL] = coal() + gas;
-            amount[LEFT_MAGNESITE] = queued[MG_CRUSH] + (queued[MG_BAKE] + queued[MG_CELL] + have[F_MG]) / 2;
+            amount[LEFT_MAGNESITE] = queued[MG_CRUSH] * 2 + queued[MG_BAKE] + queued[MG_CELL] + have[F_MG];
+            for (int i = 0; i < amount.length; i++) {
+                amount[i] *= 2;                                  // a run gives two ingots
+            }
         } else if (l == STEEL) {
             amount[LEFT_ORE] = have[F_IRON];
             amount[LEFT_COAL] = coal();
@@ -848,7 +851,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     /** The reagent the titanium line stands without (0 - none). */
     private int titaniumLacks() {
-        if (queued[TI_REACT] > 0 && ticl4 < TICL4_INGOT && stageBusy(TI_REACT) == 0) {
+        if (queued[TI_REACT] > 0 && ticl4 < TICL4_RUN && stageBusy(TI_REACT) == 0) {
             if (coal() == 0) {
                 return L_NO_COAL;
             }
@@ -857,7 +860,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
             }
         }
         boolean coming = queued[MG_CRUSH] + queued[MG_BAKE] + queued[MG_CELL] + stageBusy(MG_CRUSH) + stageBusy(MG_BAKE) + stageBusy(MG_CELL) > 0;
-        return ticl4 >= TICL4_INGOT && have[F_MG] < 2 && stageBusy(TI_BLAST) == 0 && !coming ? L_NO_MAGNESIUM : 0;
+        return ticl4 >= TICL4_RUN && have[F_MG] == 0 && stageBusy(TI_BLAST) == 0 && !coming ? L_NO_MAGNESIUM : 0;
     }
 
     @Override

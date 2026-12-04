@@ -449,9 +449,9 @@ public final class ModRecipesOreProcessing {
                 new ItemStack[0], new FluidStack(ModFluids.ticl4, 500), null,
                 200, 0f));
         RecipeRegistry.register(new MachineRecipe(MachineType.BLAST_FURNACE,
-                new ItemStack[]{stack(ModItems.ingot, Material.MAGNESIUM, 2)},
+                new ItemStack[]{ModItems.ingot.stackOf(Material.MAGNESIUM)},     // 2026-12-04, easier: was 2 magnesium -> 1 titanium
                 new FluidStack(ModFluids.ticl4, 500), null,
-                new ItemStack[]{ModItems.ingot.stackOf(Material.TITANIUM)}, null, null,
+                new ItemStack[]{stack(ModItems.ingot, Material.TITANIUM, 2)}, null, null,
                 300, 0.02f));
     }
 

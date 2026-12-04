@@ -29,6 +29,12 @@ public final class OreRecipes {
      */
     private static final String[] OWN_SPELLINGS = {"crushedOre", "purifiedCrushedOre", "ingotAluminium"};
 
+    /**
+     * This mod's titanium dust is a concentrate of the ore, not ground metal: 2026-12-04 it makes two ingots, so another mod's
+     * macerator (ingot -> dustTitanium) would make titanium out of nothing if its dust passed for ours.
+     */
+    private static final String CONCENTRATE = "dustTitanium";
+
     private OreRecipes() {
     }
 
@@ -64,7 +70,7 @@ public final class OreRecipes {
         for (String prefix : PREFIXES) {
             for (int id : ids) {
                 String name = OreDictionary.getOreName(id);
-                if (name.startsWith(prefix) && !isOwnSpelling(name)) {
+                if (name.startsWith(prefix) && !isOwnSpelling(name) && !name.equals(CONCENTRATE)) {
                     return name;
                 }
             }

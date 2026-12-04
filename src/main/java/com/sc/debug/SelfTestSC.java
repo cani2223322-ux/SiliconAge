@@ -7345,6 +7345,9 @@ public final class SelfTestSC {
         }
         check(same, "machine recipes (МШ-8): findMatch over every machine gives the same recipes before and after forgetNames(); "
                 + "isSameIngredient with names agrees with the plain one");
+        check(com.sc.init.OreRecipes.sharedName(ModItems.dust.stackOf(Material.TITANIUM)) == null
+                        && "dustCopper".equals(com.sc.init.OreRecipes.sharedName(ModItems.dust.stackOf(Material.COPPER))),
+                "titanium concentrate: another mod's titanium dust (a ground ingot) doesn't pass for it, copper dust still does");
         // ГН-2: an Economizer's fuel x0.85 - water electrolysis and a fuel cell never make energy out of water
         com.sc.tileentity.TileEntityGeneratorSC cell = new com.sc.tileentity.TileEntityGeneratorSC();
         cell.setGeneratorType(com.sc.energy.GeneratorType.FUEL_CELL);

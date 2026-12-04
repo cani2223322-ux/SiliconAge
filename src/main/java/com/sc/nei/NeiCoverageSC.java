@@ -154,6 +154,24 @@ public final class NeiCoverageSC {
             }
             out.add((s == null ? "NO DROP " : found == 0 && made.contains(n) ? "NO RECIPE " : "") + n + (made.contains(n) ? " (made)" : "") + pages);
         }
+        out.add("# a titanium ingot ground to SiliconAge:dustSC:5 would make titanium out of nothing (it gives two ingots; other dusts don't "
+                + "fit the Chem Reactor - OreRecipes.CONCENTRATE)");
+        for (ItemStack dust : net.minecraftforge.oredict.OreDictionary.getOres("dustTitanium")) {
+            for (ICraftingHandler h : new ArrayList<ICraftingHandler>(GuiCraftingRecipe.craftinghandlers)) {
+                try {
+                    ICraftingHandler hh = h.getRecipeHandler("item", dust);
+                    for (int i = 0; hh != null && i < hh.numRecipes(); i++) {
+                        String in = "";
+                        for (codechicken.nei.PositionedStack ps : hh.getIngredientStacks(i)) {
+                            in += " " + line(ps.items[0]) + " x" + ps.items[0].stackSize;
+                        }
+                        out.add(line(dust) + ": " + hh.getRecipeName() + " -" + in);
+                    }
+                } catch (Throwable e) {
+                    out.add(line(dust) + ": " + h.getClass().getName() + " " + e);
+                }
+            }
+        }
         out.add("# every registered fluid, as the Fluid Filter names it");
         for (net.minecraftforge.fluids.Fluid f : net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids().values()) {
             out.add(f.getName() + " | " + com.sc.conduit.FluidFilterSC.displayName(f.getName()) + " | " + com.sc.conduit.FluidFilterSC.modName(f)
