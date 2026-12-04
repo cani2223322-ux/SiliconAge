@@ -38,15 +38,16 @@ import net.minecraft.world.World;
  * controller in the middle row of a wall; inside, 3 x 1 x 3 places for the ore machines (TileEntityFactorySC.scan).
  * "factoryAdv" - the same parts of the Improved Ore Processing Plant, 7 x 3 x 7 (TileEntityFactoryAdvSC); "factoryElec" - the Electronics
  * Plant's (TileEntityFactoryElecSC): VENT is its casing with a window, and it has one part more - RADIATOR «Радиатор чистой комнаты»;
- * "factoryElecAdv" - the same parts of the Improved Electronics Plant, 7 x 3 x 7 (TileEntityFactoryElecAdvSC).
+ * "factoryElecAdv" - the same parts of the Improved Electronics Plant, 7 x 3 x 7 (TileEntityFactoryElecAdvSC);
+ * "factoryChem" - the Chemical Plant's, 5 x 3 x 5 (TileEntityFactoryChemSC), without the radiator.
  */
 public class BlockFactorySC extends Block {
 
     public static final int CASING = 0, VENT = 1, CONTROLLER = 2, ITEM_HATCH = 3, FLUID_HATCH = 4, SOCKET = 5, RADIATOR = 6;
     public static final String[] NAMES = {"casing", "vent", "controller", "itemHatch", "fluidHatch", "socket", "radiator"};
     /** The plants (kind). */
-    public static final int ORES = 0, ORES_ADV = 1, ELECTRONICS = 2, ELECTRONICS_ADV = 3;
-    private static final String[] KEYS = {"factory", "factoryAdv", "factoryElec", "factoryElecAdv"};
+    public static final int ORES = 0, ORES_ADV = 1, ELECTRONICS = 2, ELECTRONICS_ADV = 3, CHEMISTRY = 4;
+    private static final String[] KEYS = {"factory", "factoryAdv", "factoryElec", "factoryElecAdv", "factoryChem"};
 
     @SideOnly(Side.CLIENT)
     private IIcon casing, vent, socket, radiator, ctlOff, ctlOn, ctlWarn;
@@ -76,7 +77,7 @@ public class BlockFactorySC extends Block {
 
     /** How many parts it has. */
     public int metas() {
-        return kind >= ELECTRONICS ? RADIATOR + 1 : SOCKET + 1;
+        return kind == ELECTRONICS || kind == ELECTRONICS_ADV ? RADIATOR + 1 : SOCKET + 1;
     }
 
     /** What its sockets take. */
@@ -96,7 +97,8 @@ public class BlockFactorySC extends Block {
     @Override
     public TileEntity createTileEntity(World world, int meta) {
         if (meta == CONTROLLER) {
-            return kind == ELECTRONICS_ADV ? new com.sc.tileentity.TileEntityFactoryElecAdvSC() : kind == ELECTRONICS ? new com.sc.tileentity.TileEntityFactoryElecSC()
+            return kind == CHEMISTRY ? new com.sc.tileentity.TileEntityFactoryChemSC()
+                    : kind == ELECTRONICS_ADV ? new com.sc.tileentity.TileEntityFactoryElecAdvSC() : kind == ELECTRONICS ? new com.sc.tileentity.TileEntityFactoryElecSC()
                     : kind == ORES_ADV ? new com.sc.tileentity.TileEntityFactoryAdvSC() : new TileEntityFactorySC();
         }
         if (meta == SOCKET) {
@@ -128,7 +130,7 @@ public class BlockFactorySC extends Block {
         casing = r.registerIcon(p + "casing");
         vent = r.registerIcon(p + "vent");
         socket = r.registerIcon(p + "socket");
-        radiator = kind >= ELECTRONICS ? r.registerIcon(p + "radiator") : casing;
+        radiator = metas() > RADIATOR ? r.registerIcon(p + "radiator") : casing;
         ctlOff = r.registerIcon(p + "controller_off");
         ctlOn = r.registerIcon(p + "controller_on");
         ctlWarn = r.registerIcon(p + "controller_warn");

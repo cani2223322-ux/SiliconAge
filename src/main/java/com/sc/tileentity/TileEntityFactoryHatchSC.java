@@ -20,7 +20,7 @@ import net.minecraftforge.fluids.IFluidHandler;
  * The item hatch: what is put in goes to the plant's inputs (slots 0-8), what is taken comes from its outputs (9-20) - a pipe's own mode
  * (put in / pull out) decides; the fluid hatch: filling goes to the input tank (only what the machines inside use), draining takes the
  * output tank. Its mode (MODE_AUTO both ways, MODE_IN put only, MODE_OUT take only) is set on the controller's «Люки» tab; the face shows it.
- * NBT "scFactoryHatch" {m}.
+ * The Chemical Plant has many tanks to drain: `fluid` - the one this hatch gives (0 - all, to another plant's hatch). NBT "scFactoryHatch" {m, f}.
  */
 public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements ISidedInventory, IFluidHandler {
 
@@ -28,7 +28,7 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     private static final int[] NONE = new int[0];
     private static final FluidTankInfo[] NO_TANKS = new FluidTankInfo[0];
 
-    private int mode;
+    private int mode, fluid;
 
     public int mode() {
         return mode;
@@ -43,6 +43,15 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
                 worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
             }
         }
+    }
+
+    public int fluid() {
+        return fluid;
+    }
+
+    public void setFluid(int f) {
+        fluid = f;
+        markDirty();
     }
 
     public boolean isItemHatch() {
@@ -176,17 +185,14 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     @Override
     public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain) {
         TileEntityFactorySC c = fluidController();
-        if (c == null || !canOut() || resource == null) {
-            return null;
-        }
-        FluidStack has = c.outTank().getFluid();
-        return has != null && has.isFluidEqual(resource) ? c.outTank().drain(resource.amount, doDrain) : null;
+        return c == null || !canOut() || resource == null ? null : c.give(this, resource, doDrain);
     }
 
     @Override
     public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain) {
         TileEntityFactorySC c = fluidController();
-        return c == null || !canOut() ? null : c.outTank().drain(maxDrain, doDrain);
+        FluidStack has = c == null || !canOut() ? null : c.given(this);
+        return has == null ? null : c.give(this, new FluidStack(has, maxDrain), doDrain);
     }
 
     @Override
@@ -212,6 +218,7 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     public void readFromNBT(NBTTagCompound nbt) {
         super.readFromNBT(nbt);
         mode = Math.max(0, Math.min(2, nbt.getCompoundTag("scFactoryHatch").getInteger("m")));
+        fluid = Math.max(0, nbt.getCompoundTag("scFactoryHatch").getInteger("f"));
     }
 
     @Override
@@ -219,6 +226,7 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
         super.writeToNBT(nbt);
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("m", mode);
+        t.setInteger("f", fluid);
         nbt.setTag("scFactoryHatch", t);
     }
 

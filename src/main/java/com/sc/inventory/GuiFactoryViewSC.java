@@ -181,18 +181,20 @@ abstract class GuiFactoryViewSC {
         rect(x + 24, y + h + 7, 98, 1, GuiHoloSC.CYAN_DIM);
         if (box.stageJob[s] != null) {
             rect(x + 24, y + h + 6, (int) (98 * p), 3, GuiHoloSC.CYAN);
-            small(box.stageJob[s], x + 5, y + h + 2);
+            piece(s, x + 5, y + h + 2);
             product(s, x + 129, y + h + 2);
-            hover(x + 4, y + h + 1, 14, 14, box.stageJob[s].getDisplayName());
         }
         int lx = 184, lw = RIGHT - lx;
         String count = ": " + n + (n > 0 ? ", " + Lang.tr(K + "busy.short", box.stageBusy[s]) : "");
         gui.fit((Minecraft.getMinecraft().fontRenderer.getStringWidth(names(s) + count) > lw ? name(s) : names(s)) + count,
                 lx, SY + 32, lw, run ? GuiHoloSC.OK : GuiHoloSC.LABEL);
-        int ly = lines(box.stageJob[s] != null ? Lang.tr(K + "now.short", box.stageJob[s].getDisplayName()) : Lang.tr(K + "idle"),
+        int ly = lines(box.stageJob[s] != null ? Lang.tr(K + "now.short", jobName(s)) : Lang.tr(K + "idle"),
                 lx, SY + 43, lw, SY + 52, GuiHoloSC.VALUE) + 1;
-        gui.fit(Lang.tr(K + "queue", box.stageWait[s]), lx, ly, lw, slow ? GuiHoloSC.WARN : GuiHoloSC.LABEL);
-        ly = facts(s, lx, ly + 10, lw);
+        if (queues()) {
+            gui.fit(Lang.tr(K + "queue", box.stageWait[s]), lx, ly, lw, slow ? GuiHoloSC.WARN : GuiHoloSC.LABEL);
+            ly += 10;
+        }
+        ly = facts(s, lx, ly, lw);
         String advice = advice(s, n, dry, slow, run);
         lines(advice, lx, ly, lw, SY + 94, adviceWarns(s, n) || dry || slow ? GuiHoloSC.WARN : GuiHoloSC.OK);
         corner();
@@ -267,7 +269,7 @@ abstract class GuiFactoryViewSC {
         tip.add(names(s) + ": " + box.stageCount[s]);
         tip.add(idle != null ? idle : Lang.tr(K + "busy", box.stageBusy[s], box.stageCount[s]));
         if (box.stageJob[s] != null) {
-            tip.add(Lang.tr(K + "now", box.stageJob[s].getDisplayName(), box.stageProgress[s]));
+            tip.add(Lang.tr(K + "now", jobName(s), box.stageProgress[s]));
         }
         if (slow(s)) {
             tip.add(Lang.tr(K + "slow.help"));
@@ -291,6 +293,21 @@ abstract class GuiFactoryViewSC {
 
     /** The close-up's bottom right. */
     abstract void corner();
+
+    /** What the machine works on: its name, its picture at (x, y). */
+    String jobName(int s) {
+        return box.stageJob[s].getDisplayName();
+    }
+
+    void piece(int s, int x, int y) {
+        small(box.stageJob[s], x, y);
+        hover(x - 1, y - 1, 14, 14, jobName(s));
+    }
+
+    /** Pieces wait for the machines. */
+    boolean queues() {
+        return true;
+    }
 
     /** What the machine makes of its piece, at (x, y). */
     void product(int s, int x, int y) {
@@ -334,6 +351,11 @@ abstract class GuiFactoryViewSC {
     }
 
     boolean hatchTanks() {
+        return false;
+    }
+
+    /** Hatch row r has a button of its own instead of its wall. */
+    boolean hatchButton(int r) {
         return false;
     }
 

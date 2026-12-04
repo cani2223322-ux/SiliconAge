@@ -241,6 +241,45 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return HATCH_SLOTS;
     }
 
+    /** Kinds of machines the plant's checklist names (0 - its own list), how many of one there are, whether it is needed. */
+    public int kinds() {
+        return 0;
+    }
+
+    public MachineType kind(int kind) {
+        return null;
+    }
+
+    public int machines(int kind) {
+        return 0;
+    }
+
+    public boolean required(int kind) {
+        return true;
+    }
+
+    /** A store of its own: input slots by what they are for (0 - the ordinary store), tools in a row. */
+    public int inputs() {
+        return 0;
+    }
+
+    public int tools() {
+        return 0;
+    }
+
+    /** A plant's own button of the screen. */
+    public void own(int what) {
+    }
+
+    /** What a fluid hatch gives a pipe; `give` - of the fluid asked for. */
+    FluidStack given(TileEntityFactoryHatchSC hatch) {
+        return outTank.getFluid();
+    }
+
+    FluidStack give(TileEntityFactoryHatchSC hatch, FluidStack want, boolean doDrain) {
+        return want.isFluidEqual(outTank.getFluid()) ? outTank.drain(want.amount, doDrain) : null;
+    }
+
     /** What the screen needs besides (TileEntityFactoryAdvSC), by index; the client gets a copy. */
     public int[] extra() {
         return NO_SLOTS;
@@ -573,12 +612,12 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return hatches.size();
     }
 
-    /** Hatch i: x, y, z, kind (0 items, 1 fluids), mode. */
+    /** Hatch i: x, y, z, kind (0 items, 1 fluids), mode, the fluid chosen. */
     public int[] hatch(int i) {
         int[] h = hatches.get(i);
         TileEntity te = worldObj == null ? null : worldObj.getTileEntity(h[0], h[1], h[2]);
-        int mode = te instanceof TileEntityFactoryHatchSC ? ((TileEntityFactoryHatchSC) te).mode() : 0;
-        return new int[]{h[0], h[1], h[2], h[3], mode};
+        TileEntityFactoryHatchSC hatch = te instanceof TileEntityFactoryHatchSC ? (TileEntityFactoryHatchSC) te : null;
+        return new int[]{h[0], h[1], h[2], h[3], hatch == null ? 0 : hatch.mode(), hatch == null ? 0 : hatch.fluid()};
     }
 
     public void setHatchMode(int i, int mode) {
@@ -1451,29 +1490,26 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         }
     }
 
-    /** The Ejector module: the output tank into the tanks and pipes touching the fluid hatches. */
+    /** The Ejector module: what the fluid hatches give into the tanks and pipes touching them. */
     private void pushFluids() {
         for (int[] h : hatches) {
-            FluidStack held = outTank.getFluid();
-            if (held == null || held.amount <= 0) {
-                return;
-            }
             TileEntity hte = worldObj.getTileEntity(h[0], h[1], h[2]);
             if (h[3] == 0 || !(hte instanceof TileEntityFactoryHatchSC)
                     || ((TileEntityFactoryHatchSC) hte).mode() == TileEntityFactoryHatchSC.MODE_IN) {
                 continue;
             }
             for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
-                TileEntity te = outside(h, d);
-                held = outTank.getFluid();
-                if (held == null || !(te instanceof IFluidHandler) || !((IFluidHandler) te).canFill(d.getOpposite(), held.getFluid())) {
+                FluidStack held = given((TileEntityFactoryHatchSC) hte);
+                TileEntity te = held == null || held.amount <= 0 ? null : outside(h, d);
+                if (!(te instanceof IFluidHandler) || !((IFluidHandler) te).canFill(d.getOpposite(), held.getFluid())) {
                     continue;
                 }
                 FluidStack offer = held.copy();
                 offer.amount = Math.min(FLUID_MOVE, held.amount);
                 int most = offer.amount, took = Math.min(most, ((IFluidHandler) te).fill(d.getOpposite(), offer, true));
                 if (took > 0) {
-                    outTank.drain(took, true);
+                    offer.amount = took;
+                    give((TileEntityFactoryHatchSC) hte, offer, true);
                     markDirty();
                 }
             }

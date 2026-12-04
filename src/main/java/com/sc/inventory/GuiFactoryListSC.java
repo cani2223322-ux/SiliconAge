@@ -42,7 +42,14 @@ abstract class GuiFactoryListSC {
         this.nameW = nameW;
     }
 
-    abstract ItemStack icon(int l);
+    ItemStack icon(int l) {
+        return null;
+    }
+
+    /** The product at (x, y), the row's top left; a row with no speed has its name in the middle. */
+    void product(int l, int x, int y) {
+        view.gui.item(icon(l), x, y + (h - 16) / 2);
+    }
 
     abstract String name(int l);
 
@@ -104,7 +111,7 @@ abstract class GuiFactoryListSC {
     }
 
     /** The line's switch: green with the knob at the right - on. */
-    private static final class Switch extends GuiButton {
+    static final class Switch extends GuiButton {
         boolean on;
 
         Switch(int id, int x, int y) {
@@ -133,15 +140,22 @@ abstract class GuiFactoryListSC {
         int stateX = NAME_X + nameW + 3, stateW = ORDER_X - 5 - stateX;
         for (int l = 0; l < lines; l++) {
             int y = ROW_Y + l * step;
-            view.gui.item(icon(l), 33, y + (h - 16) / 2);
-            view.gui.fit(name(l), NAME_X, y + 1, nameW, bright(l) ? GuiHoloSC.VALUE : GuiHoloSC.IDLE);
-            view.gui.fit(speed(l), NAME_X, y + h / 2, nameW, GuiHoloSC.LABEL);
+            String speed = speed(l);
+            product(l, 33, y);
+            view.gui.fit(name(l), NAME_X, speed == null ? y + (h - 8) / 2 : y + 1, nameW, bright(l) ? GuiHoloSC.VALUE : GuiHoloSC.IDLE);
+            if (speed != null) {
+                view.gui.fit(speed, NAME_X, y + h / 2, nameW, GuiHoloSC.LABEL);
+            }
             view.gui.fit(state(l), stateX, y + (h - 8) / 2, stateW, colour(l));
             view.hover(stateX, y + 2, stateW, 14, help(l));
             order(l, ORDER_X, y + 1);
-            view.hover(ORDER_X, y + 1, 60, h - 2, Lang.tr(L + "order.help"));
+            view.hover(ORDER_X, y + 1, 60, h - 2, orderHelp());
             view.hover(ROW_X + 2, y + 2, stateX - ROW_X - 5, h - 4, about(l));
         }
+    }
+
+    String orderHelp() {
+        return Lang.tr(L + "order.help");
     }
 
     void order(int l, int x, int y) {

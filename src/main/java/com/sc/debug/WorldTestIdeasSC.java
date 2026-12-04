@@ -35,6 +35,7 @@ public final class WorldTestIdeasSC {
         bus.register(new WorldTestFactoryAdvSC());
         bus.register(new WorldTestFactoryElecSC());
         bus.register(new WorldTestFactoryElecAdvSC());
+        bus.register(new WorldTestFactoryChemSC());
         bus.register(new WorldTestFactorySC());            // the Ore Processing Plant (2026-12-03)
     }
 }

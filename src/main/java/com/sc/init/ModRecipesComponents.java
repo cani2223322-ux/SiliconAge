@@ -230,6 +230,18 @@ public final class ModRecipesComponents {
         radiator(block);
         factoryParts(block);
         registerFactoryElecAdv(casing);
+        registerFactoryChem(plain);
+    }
+
+    /** The Chemical Plant: the ordinary plant's casing in lead and glass; the controller - round a Chemical Reactor. */
+    private static void registerFactoryChem(ItemStack plain) {
+        com.sc.block.BlockFactorySC block = ModBlocks.factoryChem;
+        OreRecipes.shaped(new ItemStack(block, 8, com.sc.block.BlockFactorySC.CASING), "LGL", "GCG", "LGL",
+                'L', ingot(Material.LEAD), 'G', new ItemStack(net.minecraft.init.Blocks.glass), 'C', plain);
+        OreRecipes.shaped(new ItemStack(block, 1, com.sc.block.BlockFactorySC.CONTROLLER), "TMT", "KRK", "TET",
+                'T', silicon(SiliconMaterial.TRANSISTOR), 'M', silicon(SiliconMaterial.MEMORY_CHIP), 'K', silicon(SiliconMaterial.CONTROLLER),
+                'R', com.sc.block.BlockMachineSC.stackOf(MachineType.CHEM_REACTOR, 1), 'E', comp("energyCellHV"));
+        factoryParts(block);
     }
 
     private static void radiator(com.sc.block.BlockFactorySC block) {

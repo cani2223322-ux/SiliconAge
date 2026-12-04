@@ -19,7 +19,7 @@ import net.minecraftforge.fluids.FluidStack;
  * The Ore Processing Plant controller's screen, server side: its inputs (3 x 3), outputs (4 x 3), filter (9) and module (4) slots and the player's
  * inventory; the tabs move the plant's slots off the window where a tab doesn't show them (client only - setTab). Everything else goes
  * by IntSyncSC (see the V_* indexes). Buttons (sendEnchantPacket - a byte): BTN_MODE, BTN_UNLOAD, BTN_SORT, BTN_POWER,
- * BTN_TAKE + stage, BTN_HATCH + i x 3 + mode, BTN_LINE + line x LINE_BTNS + what (the improved plant's lines).
+ * BTN_TAKE + stage, BTN_OWN + what (the Chemical Plant's), BTN_HATCH + i x 3 + mode, BTN_LINE + line x LINE_BTNS + what (the improved plant's lines).
  * <p>
  * The improved plant (TileEntityFactoryAdvSC) has the same screen: its coal and halite slots stand in the filters' row; the Electronics
  * Plants (TileEntityFactoryElecSC) - their own store.
@@ -33,7 +33,7 @@ public class ContainerFactorySC extends Container {
     public static final int INV_X = (W - 162) / 2 + 1, INV_Y = 178, HOTBAR_Y = 236;
     public static final int TAB_CHAIN = 0, TAB_STORE = 1, TAB_HATCHES = 2, TAB_MODULES = 3, TAB_BUILD = 4, TABS = 5;
 
-    public static final int BTN_MODE = 0, BTN_UNLOAD = 1, BTN_SORT = 2, BTN_POWER = 3, BTN_TAKE = 4, BTN_HATCH = 40, BTN_LINE = 80, LINE_BTNS = 5;
+    public static final int BTN_MODE = 0, BTN_UNLOAD = 1, BTN_SORT = 2, BTN_POWER = 3, BTN_TAKE = 4, BTN_OWN = 24, BTN_HATCH = 40, BTN_LINE = 80, LINE_BTNS = 5;
     /** A line's buttons: the switch, then the order's changes. */
     private static final int[] ORDER_BY = {0, -16, 16, -64, 64};
 
@@ -58,7 +58,7 @@ public class ContainerFactorySC extends Container {
     public final ItemStack[] byKinds = new ItemStack[TileEntityFactorySC.BY_SHOWN];
     public final int[] stageCount, stageBusy, stageProgress, stageWait;
     public final ItemStack[] stageJob;
-    public final int[][] hatches = new int[TileEntityFactorySC.HATCHES_SHOWN][5];
+    public final int[][] hatches = new int[TileEntityFactorySC.HATCHES_SHOWN][6];
 
     public ContainerFactorySC(InventoryPlayer playerInv, TileEntityFactorySC te) {
         this.te = te;
@@ -73,7 +73,7 @@ public class ContainerFactorySC extends Container {
         sync = new IntSyncSC(extra + te.extra().length);
         values = new int[extra + te.extra().length];
         for (int i = 0; i < TileEntityFactorySC.IN_SLOTS; i++) {
-            addSlotToContainer(te instanceof TileEntityFactoryElecSC ? new SlotModule(te, i, slotX(i), slotY(i))
+            addSlotToContainer(te.inputs() > 0 ? new SlotModule(te, i, slotX(i), slotY(i))
                     : new Slot(te, i, slotX(i), slotY(i)));
         }
         for (int i = 0; i < TileEntityFactorySC.OUT_SLOTS; i++) {
@@ -102,27 +102,26 @@ public class ContainerFactorySC extends Container {
         setTab(TAB_CHAIN);
     }
 
-    /** The Electronics Plant: inputs 3 x 2, tools 4 x 2, outputs 4 x 2 (the improved one's - 4 x 2, 7 x 2, 4 x 2); the other slots aren't used. */
+    /** A plant with a store of its own: inputs 3 x 2 or 4 x 2, tools in two rows, outputs 4 x 2; the other slots aren't used. */
     private static final int ELEC_Y = 52, TOOL_X = 84, ELEC_OUT_X = 234, OFF = -5000;
 
     private int elecX(int i) {
-        TileEntityFactoryElecSC elec = (TileEntityFactoryElecSC) te;
-        int across = elec.inputs() / 2;
-        return i < elec.inputs() ? IN_X + (3 - across) * 2 + i % across * 18
+        int across = te.inputs() / 2;
+        return i < te.inputs() ? IN_X + (3 - across) * 2 + i % across * 18
                 : i >= TileEntityFactorySC.FIRST_OUT && i < TileEntityFactorySC.FIRST_OUT + TileEntityFactoryElecSC.OUTS
                 ? ELEC_OUT_X + (i - TileEntityFactorySC.FIRST_OUT) % 4 * 18
-                : i >= TileEntityFactoryElecSC.FIRST_TOOL 
-                ? TOOL_X + (across - 3) * 9 + (i - TileEntityFactoryElecSC.FIRST_TOOL) % elec.tools() * 18 : OFF;
+                : i >= TileEntityFactoryElecSC.FIRST_TOOL
+                ? TOOL_X + (across - 3) * 9 + (i - TileEntityFactoryElecSC.FIRST_TOOL) % te.tools() * 18 : OFF;
     }
 
     private int elecY(int i) {
-        return ELEC_Y + 18 * (i < TileEntityFactorySC.IN_SLOTS ? i / (((TileEntityFactoryElecSC) te).inputs() / 2) : i < TileEntityFactorySC.FIRST_FILTER ? (i - TileEntityFactorySC.FIRST_OUT) / 4
-                : (i - TileEntityFactoryElecSC.FIRST_TOOL) / ((TileEntityFactoryElecSC) te).tools());
+        return ELEC_Y + 18 * (i < TileEntityFactorySC.IN_SLOTS ? i / (te.inputs() / 2) : i < TileEntityFactorySC.FIRST_FILTER ? (i - TileEntityFactorySC.FIRST_OUT) / 4
+                : (i - TileEntityFactoryElecSC.FIRST_TOOL) / Math.max(1, te.tools()));
     }
 
     /** Where the plant's slot i sits on the window (inputs 3 x 3, outputs 4 x 3, filters in a row, modules 2 x 2). */
     public int slotX(int i) {
-        if (te instanceof TileEntityFactoryElecSC && !module(i)) {
+        if (te.inputs() > 0 && !module(i)) {
             return elecX(i);
         }
         if (i < TileEntityFactorySC.IN_SLOTS) {
@@ -141,7 +140,7 @@ public class ContainerFactorySC extends Container {
     }
 
     public int slotY(int i) {
-        if (te instanceof TileEntityFactoryElecSC && !module(i)) {
+        if (te.inputs() > 0 && !module(i)) {
             return elecY(i);
         }
         if (i < TileEntityFactorySC.IN_SLOTS) {
@@ -193,6 +192,8 @@ public class ContainerFactorySC extends Container {
             te.toggleOff();
         } else if (id >= BTN_TAKE && id < BTN_TAKE + te.stages()) {
             te.take(id - BTN_TAKE, player);
+        } else if (id >= BTN_OWN && id < BTN_HATCH) {
+            te.own(id - BTN_OWN);
         } else if (id >= BTN_HATCH && id < BTN_HATCH + TileEntityFactorySC.HATCHES_SHOWN * 3) {
             te.setHatchMode((id - BTN_HATCH) / 3, (id - BTN_HATCH) % 3);
         } else if (id >= BTN_LINE && te instanceof FactoryLinesSC) {
@@ -227,7 +228,7 @@ public class ContainerFactorySC extends Container {
             if (!mergeItemStack(s, TileEntityFactorySC.FIRST_UPGRADE, TileEntityFactorySC.SLOTS, false)) {
                 return null;
             }
-        } else if (!into(s, TileEntityFactorySC.SLOTS, plant) & !(te instanceof TileEntityFactoryElecSC ? into(s, 0, TileEntityFactorySC.IN_SLOTS)
+        } else if (!into(s, TileEntityFactorySC.SLOTS, plant) & !(te.inputs() > 0 ? into(s, 0, TileEntityFactorySC.IN_SLOTS)
                 : mergeItemStack(s, 0, TileEntityFactorySC.IN_SLOTS, false))) {
             return null;
         }
@@ -294,7 +295,7 @@ public class ContainerFactorySC extends Container {
             v[b] = h[0];
             v[b + 1] = h[1];
             v[b + 2] = h[2];
-            v[b + 3] = h[3] | h[4] << 1;
+            v[b + 3] = h[3] | h[4] << 1 | h[5] << 3;
         }
         for (int k = 0; k < extra - cells; k++) {
             int packed = 0;
@@ -362,7 +363,8 @@ public class ContainerFactorySC extends Container {
             hatches[i][1] = sync.value(b + 1);
             hatches[i][2] = sync.value(b + 2);
             hatches[i][3] = sync.value(b + 3) & 1;
-            hatches[i][4] = sync.value(b + 3) >> 1;
+            hatches[i][4] = sync.value(b + 3) >> 1 & 3;
+            hatches[i][5] = sync.value(b + 3) >> 3;
         } else if (id < cells) {
             int s = (id - V_STAGE) / STAGE_INTS, b = V_STAGE + s * STAGE_INTS;
             stageCount[s] = sync.value(b);

@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """The Electronics Plant (2026-12-04): gen_factory_tex.py's parts as clean-room panels - white plates with a cyan seam, a window with
 the machines' silhouettes behind it, a radiator (fins on copper pipes), the controller with a wafer on its screen. Then the Improved
-Electronics Plant's - the same parts on dark plates with gold tracks of a circuit board.
+Electronics Plant's - the same parts on dark plates with gold tracks of a circuit board, and the Chemical Plant's (factoryChem_) - sea-green
+plates with a yellow pipe, no radiator, flasks on the controller's screen.
 
 Writes textures/blocks factoryElec_ (and factoryElecAdv_) casing, _vent (the window), _radiator, _socket, _controller_off/on/warn, _itemHatch_auto/in/out,
 _fluidHatch_auto/in/out (32 x 32).
@@ -34,6 +35,18 @@ def board():
         g.rect(im, x, y0, x, y1, gold)
         g.rect(im, x - 1, pad - 1, x + 1, pad + 1, gold)
         g.put(im, x, pad, dark)
+    return im
+
+
+def pipe():
+    im = g.plate(1)
+    light, mid, dark = (250, 214, 92), (222, 172, 48), (140, 100, 24)
+    g.rect(im, 3, 14, 28, 14, light)
+    g.rect(im, 3, 15, 28, 16, mid)
+    g.rect(im, 3, 17, 28, 17, dark)
+    for x in (8, 22):                                       # its flanges
+        g.rect(im, x, 12, x + 1, 19, mid)
+        g.rect(im, x + 2, 12, x + 2, 19, dark)
     return im
 
 
@@ -90,10 +103,27 @@ def controller(state):
     return im
 
 
-def write(key, plate):
-    out = {'casing': plate, 'vent': window(), 'radiator': radiator(), 'socket': g.socket()}
+def flasks(state):
+    im = g.plate(4)
+    g.frame_window(im, 6, 5, 25, 22)
+    g.rect(im, 6, 5, 25, 22, {'off': (14, 18, 24), 'on': (8, 26, 30), 'warn': (40, 28, 8)}[state])
+    for i, c in enumerate(((190, 140, 245), (214, 92, 36), (166, 226, 178), (190, 220, 60))):
+        x = 8 + i * 4
+        g.rect(im, x, 7, x + 2, 20, (34, 60, 64) if state != 'off' else (30, 36, 42))
+        if state != 'off':
+            g.rect(im, x, 10 + (i * 5) % 7, x + 2, 20, c if state == 'on' else (255, 196, 70))
+    for i, c in enumerate(((90, 240, 120), (255, 190, 60), (230, 60, 60))):
+        lit = state == 'on' and i == 0 or state == 'warn' and i == 1
+        g.rect(im, 10 + i * 5, 26, 11 + i * 5, 26, c if lit else g.shade(c, 0.45))
+    return im
+
+
+def write(key, plate, screen=controller, sinks=True):
+    out = {'casing': plate, 'vent': window(), 'socket': g.socket()}
+    if sinks:
+        out['radiator'] = radiator()
     for st in ('off', 'on', 'warn'):
-        out['controller_' + st] = controller(st)
+        out['controller_' + st] = screen(st)
     for m in ('auto', 'in', 'out'):
         out['itemHatch_' + m] = g.item_hatch(m)
         out['fluidHatch_' + m] = g.fluid_hatch(m)
@@ -107,6 +137,9 @@ def main():
     g.BASE, g.LIGHT, g.DARK, g.EDGE = (58, 74, 92), (104, 124, 146), (34, 44, 58), (20, 26, 36)
     g.RIVET, g.RIVET_SH = (232, 186, 84), (120, 88, 30)
     write('factoryElecAdv', board())
+    g.BASE, g.LIGHT, g.DARK, g.EDGE = (66, 112, 104), (112, 164, 152), (40, 72, 68), (22, 42, 40)
+    g.RIVET, g.RIVET_SH = (206, 226, 214), (30, 54, 50)
+    write('factoryChem', pipe(), flasks, False)
 
 
 if __name__ == '__main__':

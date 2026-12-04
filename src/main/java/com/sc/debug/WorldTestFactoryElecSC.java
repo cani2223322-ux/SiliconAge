@@ -62,6 +62,7 @@ public class WorldTestFactoryElecSC {
         done = done == 0 && c.ordered() ? ticks : done;
         pauses += c.debugState().contains("cooling") ? 1 : 0;
         if (ticks == 2400) {
+            c.fillInput(new FluidStack(FluidRegistry.WATER, 7000), true);        // two ingots with spoilt wafers take more than a tank
             radiator(w, 3);
             radiator(w, 4);
             c.scanForTest();

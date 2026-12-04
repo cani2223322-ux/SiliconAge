@@ -253,7 +253,8 @@ public final class GuiTankGaugeSC {
         if (f == FluidRegistry.LAVA) {
             return 0xFFFF6010;
         }
-        int c = f.getColor();
+        Integer own = com.sc.init.ModFluids.COLORS.get(f.getName());         // our fluids carry their colour in the texture
+        int c = own != null ? own : f.getColor();
         return (c & 0xFFFFFF) == 0xFFFFFF ? 0xFF9098A8 : 0xFF000000 | c;
     }
 
