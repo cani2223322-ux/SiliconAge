@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.sc.Reference;
 import com.sc.SCMod;
+import com.sc.energy.Tier;
 import com.sc.handler.GuiHandlerSC;
 import com.sc.init.ModCreativeTab;
 import com.sc.tileentity.FactoryLinkSC;
@@ -35,26 +36,30 @@ import net.minecraft.world.World;
  * ITEM_HATCH «Люк предметов», FLUID_HATCH «Люк жидкостей» (TileEntityFactoryHatchSC - windows into the controller's slots / tanks).
  * SOCKET «Розетка завода» (TileEntityFactorySocketSC) - the energy comes in there only. Every part opens the controller's screen on a click. A 5 x 3 x 5 box of parts, the
  * controller in the middle row of a wall; inside, 3 x 1 x 3 places for the ore machines (TileEntityFactorySC.scan).
- * "factoryAdv" - the same parts of the Improved Ore Processing Plant, 7 x 3 x 7 (TileEntityFactoryAdvSC).
+ * "factoryAdv" - the same parts of the Improved Ore Processing Plant, 7 x 3 x 7 (TileEntityFactoryAdvSC); "factoryElec" - the Electronics
+ * Plant's (TileEntityFactoryElecSC): VENT is its casing with a window, and it has one part more - RADIATOR «Радиатор чистой комнаты».
  */
 public class BlockFactorySC extends Block {
 
-    public static final int CASING = 0, VENT = 1, CONTROLLER = 2, ITEM_HATCH = 3, FLUID_HATCH = 4, SOCKET = 5, METAS = 6;
-    public static final String[] NAMES = {"casing", "vent", "controller", "itemHatch", "fluidHatch", "socket"};
+    public static final int CASING = 0, VENT = 1, CONTROLLER = 2, ITEM_HATCH = 3, FLUID_HATCH = 4, SOCKET = 5, RADIATOR = 6;
+    public static final String[] NAMES = {"casing", "vent", "controller", "itemHatch", "fluidHatch", "socket", "radiator"};
+    /** The plants (kind). */
+    public static final int ORES = 0, ORES_ADV = 1, ELECTRONICS = 2;
+    private static final String[] KEYS = {"factory", "factoryAdv", "factoryElec"};
 
     @SideOnly(Side.CLIENT)
-    private IIcon casing, vent, socket, ctlOff, ctlOn, ctlWarn;
+    private IIcon casing, vent, socket, radiator, ctlOff, ctlOn, ctlWarn;
     @SideOnly(Side.CLIENT)
     private IIcon[] itemHatch, fluidHatch;
 
-    public final boolean advanced;
+    public final int kind;
     /** The registry name; the textures', names' and tooltips' key. */
     public final String key;
 
-    public BlockFactorySC(boolean advanced) {
+    public BlockFactorySC(int kind) {
         super(Material.iron);
-        this.advanced = advanced;
-        key = advanced ? "factoryAdv" : "factory";
+        this.kind = kind;
+        key = KEYS[kind];
         setBlockName(Reference.ASSETS + "." + key);
         setBlockTextureName(Reference.ASSETS + ":" + key);
         setCreativeTab(ModCreativeTab.TAB);
@@ -65,7 +70,17 @@ public class BlockFactorySC extends Block {
     }
 
     public static String nameOf(int meta) {
-        return NAMES[meta >= 0 && meta < METAS ? meta : 0];
+        return NAMES[meta >= 0 && meta < NAMES.length ? meta : 0];
+    }
+
+    /** How many parts it has. */
+    public int metas() {
+        return kind == ELECTRONICS ? RADIATOR + 1 : SOCKET + 1;
+    }
+
+    /** What its sockets take. */
+    public Tier tier() {
+        return kind == ORES ? Tier.MV : Tier.HV;
     }
 
     public static boolean isHatch(int meta) {
@@ -80,7 +95,8 @@ public class BlockFactorySC extends Block {
     @Override
     public TileEntity createTileEntity(World world, int meta) {
         if (meta == CONTROLLER) {
-            return advanced ? new com.sc.tileentity.TileEntityFactoryAdvSC() : new TileEntityFactorySC();
+            return kind == ELECTRONICS ? new com.sc.tileentity.TileEntityFactoryElecSC()
+                    : kind == ORES_ADV ? new com.sc.tileentity.TileEntityFactoryAdvSC() : new TileEntityFactorySC();
         }
         if (meta == SOCKET) {
             return new TileEntityFactorySocketSC();
@@ -90,14 +106,14 @@ public class BlockFactorySC extends Block {
 
     @Override
     public int damageDropped(int meta) {
-        return meta >= 0 && meta < METAS ? meta : 0;
+        return meta >= 0 && meta < metas() ? meta : 0;
     }
 
     @Override
     @SideOnly(Side.CLIENT)
     @SuppressWarnings({"rawtypes", "unchecked"})
     public void getSubBlocks(Item item, CreativeTabs tab, List list) {
-        for (int m = 0; m < METAS; m++) {
+        for (int m = 0; m < metas(); m++) {
             list.add(new ItemStack(item, 1, m));
         }
     }
@@ -111,6 +127,7 @@ public class BlockFactorySC extends Block {
         casing = r.registerIcon(p + "casing");
         vent = r.registerIcon(p + "vent");
         socket = r.registerIcon(p + "socket");
+        radiator = kind == ELECTRONICS ? r.registerIcon(p + "radiator") : casing;
         ctlOff = r.registerIcon(p + "controller_off");
         ctlOn = r.registerIcon(p + "controller_on");
         ctlWarn = r.registerIcon(p + "controller_warn");
@@ -139,6 +156,8 @@ public class BlockFactorySC extends Block {
                 return fluidHatch[0];
             case SOCKET:
                 return socket;
+            case RADIATOR:
+                return radiator;
             default:
                 return casing;
         }

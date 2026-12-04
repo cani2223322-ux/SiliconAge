@@ -37,6 +37,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Улучшенный завод переработки (HV): новый мультиблок больше обычного, 7x3x7 из усиленных корпусов, внутри 5x5 мест под машины. Пять линий: руды, магний из магнезита, алюминий из боксита, сталь и титан из ильменита. У каждой линии выключатель и заказ — сколько сделать; меню показывает путь материала по машинам, чего не хватает и хватает ли энергии. На машину можно нажать и посмотреть, как она работает. Дробление даёт на 20% больше.
 - Утилизационный бак: новый блок. Любая жидкость или газ, вылитые ведром или подведённые трубой, исчезают. Без энергии, места всегда хватает; крафт — ведро и 8 булыжников.
 - Посольство: Интендант продаёт транзисторы (8 за 4 Кредит-чипа) и контроллеры (1 за 8) и скупает намного больше: ещё 19 ванильных товаров, медь, олово, свинец, серебро и материалы других модов (IC2, AE2, Thermal, EnderIO, Galacticraft, Thaumcraft и других). Если мода нет, его материалов нет и в списке.
+- Завод электроники (HV): коробка 5x3x5 из корпусов чистой комнаты, внутри восемь машин. Слиток кремния заходит, кристаллы (Die) выходят: девять операций подряд, брака вдвое меньше, чем у отдельных машин. Семь баков для жидкостей и газов, инструменты с запасными, заказ, радиаторы против перегрева. Контроллер крафтится из транзисторов, чипов памяти и чипа контроллера.
 
 ### English
 
@@ -70,6 +71,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Improved Processing Plant (HV): a new multiblock larger than the ordinary one, 7x3x7 of reinforced casings with 5x5 places for machines. Five lines: ores, magnesium of magnesite, aluminium of bauxite, steel, and titanium of ilmenite. Every line has a switch and an order — how many to make; the screen shows the material's way through the machines, what is missing and whether the energy is enough. Click a machine to watch it work. Crushing gives 20% more.
 - Disposal Tank: a new block. Any fluid or gas poured in with a bucket or brought by a pipe is gone. No energy, never full; crafted of a bucket and 8 cobblestone.
 - Embassy: the Quartermaster sells transistors (8 for 4 Credit Chips) and controllers (1 for 8) and buys far more: 19 more vanilla goods, copper, tin, lead, silver and other mods' materials (IC2, AE2, Thermal, EnderIO, Galacticraft, Thaumcraft and others). A mod that isn't installed has nothing in the list.
+- Electronics Plant (HV): a 5x3x5 box of clean room casings with eight machines inside. Silicon ingots in, dies out: nine operations in a row with half the defects of the machines alone. Seven tanks for fluids and gases, tools with spares, orders, radiators against overheating. Its controller is crafted of transistors, memory chips and a controller chip.
 
 ## 0.2.6-beta — 2026-12-01
 

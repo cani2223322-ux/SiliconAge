@@ -39,7 +39,8 @@ public class TileEntityFactorySocketSC extends TileEntityEnergyBase implements F
     @Override
     public Tier inputTier() {
         TileEntityFactorySC c = link.bound();
-        return c != null ? c.inputTier() : worldObj != null && getBlockType() == com.sc.init.ModBlocks.factoryAdv ? Tier.HV : super.inputTier();
+        return c != null ? c.inputTier() : worldObj != null && getBlockType() instanceof com.sc.block.BlockFactorySC
+                ? ((com.sc.block.BlockFactorySC) getBlockType()).tier() : super.inputTier();
     }
 
     @Override

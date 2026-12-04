@@ -186,14 +186,15 @@ abstract class GuiFactoryViewSC {
             hover(x + 4, y + h + 1, 14, 14, box.stageJob[s].getDisplayName());
         }
         int lx = 184, lw = RIGHT - lx;
-        gui.fit(names(s) + ": " + n + (n > 0 ? ", " + Lang.tr(K + "busy.short", box.stageBusy[s]) : ""),
+        String count = ": " + n + (n > 0 ? ", " + Lang.tr(K + "busy.short", box.stageBusy[s]) : "");
+        gui.fit((Minecraft.getMinecraft().fontRenderer.getStringWidth(names(s) + count) > lw ? name(s) : names(s)) + count,
                 lx, SY + 32, lw, run ? GuiHoloSC.OK : GuiHoloSC.LABEL);
         int ly = lines(box.stageJob[s] != null ? Lang.tr(K + "now.short", box.stageJob[s].getDisplayName()) : Lang.tr(K + "idle"),
                 lx, SY + 43, lw, SY + 52, GuiHoloSC.VALUE) + 1;
         gui.fit(Lang.tr(K + "queue", box.stageWait[s]), lx, ly, lw, slow ? GuiHoloSC.WARN : GuiHoloSC.LABEL);
-        gui.fit(own(s), lx, ly + 10, lw, GuiHoloSC.LABEL);
+        ly = facts(s, lx, ly + 10, lw);
         String advice = advice(s, n, dry, slow, run);
-        lines(advice, lx, ly + 20, lw, SY + 94, adviceWarns(s, n) || dry || slow ? GuiHoloSC.WARN : GuiHoloSC.OK);
+        lines(advice, lx, ly, lw, SY + 94, adviceWarns(s, n) || dry || slow ? GuiHoloSC.WARN : GuiHoloSC.OK);
         corner();
     }
 
@@ -278,6 +279,12 @@ abstract class GuiFactoryViewSC {
     /** The line of this stage alone. */
     abstract String own(int s);
 
+    /** This stage's own lines at (x, y). @return the y under them */
+    int facts(int s, int x, int y, int w) {
+        gui.fit(own(s), x, y, w, GuiHoloSC.LABEL);
+        return y + 10;
+    }
+
     abstract String advice(int s, int n, boolean dry, boolean slow, boolean run);
 
     abstract boolean adviceWarns(int s, int n);
@@ -311,6 +318,23 @@ abstract class GuiFactoryViewSC {
     }
 
     void refresh(boolean shown) {
+    }
+
+    /** Its own «Склад» and tanks on «Люки»: under the slots at the window's corner (x, y), then over them. @return it has them */
+    void storeBack(int x, int y) {
+    }
+
+    boolean store() {
+        return false;
+    }
+
+    void hatchesBack(int x, int y) {
+        GuiTankGaugeSC.drawCompact(Minecraft.getMinecraft(), x + 18, y + SY + 10, 14, 70, te.inTank().getFluid(), te.tankCapacity(), false);
+        GuiTankGaugeSC.drawCompact(Minecraft.getMinecraft(), x + 48, y + SY + 10, 14, 70, te.outTank().getFluid(), te.tankCapacity(), false);
+    }
+
+    boolean hatchTanks() {
+        return false;
     }
 
     boolean action(GuiButton b) {

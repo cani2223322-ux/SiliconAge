@@ -53,7 +53,8 @@ import net.minecraftforge.oredict.OreDictionary;
  * Transformer - the voltage the sockets take, Energy Storage, Tank Extension, Ejector / Puller - the inventories and tanks
  * touching the hatches.
  * <p>
- * The Improved Ore Processing Plant is this one with a bigger box and its own work inside - TileEntityFactoryAdvSC.
+ * The Improved Ore Processing Plant is this one with a bigger box and its own work inside - TileEntityFactoryAdvSC; the Electronics
+ * Plant - TileEntityFactoryElecSC.
  */
 public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedInventory {
 
@@ -76,7 +77,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** The screen's cells: what stands there (BAD - it is wrong). */
     public static final int C_AIR = 0, C_CASING = 1, C_VENT = 2, C_CONTROLLER = 3, C_ITEM_HATCH = 4, C_FLUID_HATCH = 5, C_CRUSHER = 6,
             C_WASHER = 7, C_CENTRIFUGE = 8, C_FURNACE = 9, C_INDUCTION = 10, C_WRONG = 11, C_SOCKET = 12,
-            C_KILN = 13, C_CELL = 14, C_REACTOR = 15, C_BLAST = 16, C_DISPOSAL = 17, BAD = 32;
+            C_KILN = 13, C_CELL = 14, C_REACTOR = 15, C_BLAST = 16, C_DISPOSAL = 17, C_RADIATOR = 18, BAD = 32;
     /** Why it isn't formed (bits). */
     public static final int P_FRAME = 1, P_INSIDE = 2, P_CRUSHER = 4;
     /** The hatches the screen lists at most. */
@@ -154,7 +155,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** Once a second, EU/t: what the busy machines ask for, what the sockets bring. */
     int needShown, incomeShown;
     private long needSum, incomeSum;
-    private int slowStage = -1, secondsLeft = -1, secondsRunning;
+    int slowStage = -1;
+    private int secondsLeft = -1, secondsRunning;
     /** Pieces waiting for each stage (the crushing's - with the ore still in the inputs), once a second. */
     final int[] queued;
     /** What by-products came out: one of each kind, `stackSize` - how many. */
@@ -173,6 +175,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         /** The improved plant: the job's second ingredient and its node. */
         ItemStack with;
         int node;
+        /** The electronics plant: how hot the machine is, its radiators (2 - it doesn't heat), paused to cool down, was paused in this job. */
+        int heat, sinks;
+        boolean cooling, overheated;
     }
 
     /** Items between stages: `done` - the last stage they went through (-1: none yet, STAGES: only to the outputs). */
@@ -726,8 +731,11 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                     noEnergy = true;
                     continue;
                 }
-                removeEnergy(s.eu);
                 worked = true;
+                if (!runs(s)) {
+                    continue;
+                }
+                removeEnergy(s.eu);
                 if (++s.progress >= s.total) {
                     finish(s);
                 }
@@ -752,6 +760,11 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             look = newLook;
             worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
         }
+    }
+
+    /** A busy machine works this tick. */
+    boolean runs(Station s) {
+        return true;
     }
 
     /** Every socket's buffer into the controller's. */
@@ -1096,7 +1109,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     }
 
     /** What the screen's cell shows for a machine. */
-    private int machineCode(MachineType t) {
+    int machineCode(MachineType t) {
         int k = groupOf(t);
         return k < 0 ? C_WRONG | BAD : t == MachineType.INDUCTION_FURNACE ? C_INDUCTION : CODES[k];
     }
@@ -1107,6 +1120,21 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     public static int codeOf(int group) {
         return CODES[group];
+    }
+
+    /** The machine a cell's code stands for (null - none). */
+    public MachineType machineAt(int code) {
+        for (int k = 0; k < CODES.length; k++) {
+            if (CODES[k] == code) {
+                return TYPES[k];
+            }
+        }
+        return code == C_INDUCTION ? MachineType.INDUCTION_FURNACE : null;
+    }
+
+    /** The machines it can't do without stand inside. */
+    boolean equipped(int[] count) {
+        return count[ST_CRUSH] > 0;
     }
 
     /** A job whose machine is gone: its piece goes back into the chain. */
@@ -1201,7 +1229,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                 }
             }
         }
-        if (count[ST_CRUSH] == 0) {
+        if (!equipped(count)) {
             problems |= P_CRUSHER;
         }
         boolean was = formed;
@@ -1226,6 +1254,10 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                 keep.with = o.with;
                 keep.recipe = o.recipe;
                 keep.node = o.node;
+                keep.heat = o.heat;
+                keep.sinks = o.sinks;
+                keep.cooling = o.cooling;
+                keep.overheated = o.overheated;
                 keep.progress = o.progress;
                 keep.total = o.total;
                 keep.eu = o.eu;
@@ -1288,6 +1320,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                         return C_FLUID_HATCH;
                     case BlockFactorySC.SOCKET:
                         return C_SOCKET;
+                    case BlockFactorySC.RADIATOR:
+                        return C_RADIATOR;
                     default:
                         return C_CONTROLLER | BAD;           // a second controller in the wall
                 }
@@ -1473,6 +1507,11 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             markDirty();
         }
         return n;
+    }
+
+    /** Its tanks for pipes and gauges. */
+    public FluidTankInfo[] tankInfo() {
+        return new FluidTankInfo[]{inTank.getInfo(), outTank.getInfo()};
     }
 
     public boolean acceptsFluid(Fluid f) {
@@ -1790,7 +1829,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         StringBuilder b = new StringBuilder();
         for (Station st : stations) {
             b.append(st.type).append(':').append(st.job == null ? "-" : st.job.getDisplayName() + "x" + st.job.stackSize).append(' ')
-                    .append(st.progress).append('/').append(st.total).append(" eu").append(st.eu).append("; ");
+                    .append(st.progress).append('/').append(st.total).append(" eu").append(st.eu)
+                    .append(st.cooling ? " cooling; " : "; ");
         }
         b.append("work:");
         for (Work w : work) {

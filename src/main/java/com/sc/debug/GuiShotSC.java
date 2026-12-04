@@ -41,6 +41,8 @@ public final class GuiShotSC {
     /** -Dsc.guishot=adv: the improved plant; its box and the controller's place. */
     private static final boolean ADV = "adv".equals(System.getProperty("sc.guishot"));
     private static final int S = ADV ? 6 : 4, MID = S / 2;
+    /** -Dsc.guishot=elec: the Electronics Plant. */
+    private static final boolean ELEC = "elec".equals(System.getProperty("sc.guishot"));
 
     private boolean opened;
     private int menuTicks, server, client;
@@ -68,6 +70,8 @@ public final class GuiShotSC {
             w.setWorldTime(6000);
             p.playerNetServerHandler.setPlayerLocation(X + 2.5, Y, Z - 4.5, 0F, 5F);
             build(w);
+        } else if (server == 40 && ELEC) {
+            feedElec(c);
         } else if (server == 40 && ADV) {
             feedAdv(c);
         } else if (server == 40) {
@@ -84,13 +88,13 @@ public final class GuiShotSC {
             c.fillInput(new FluidStack(FluidRegistry.WATER, 12000), true);
         } else if (server == 900) {
             open(p);
-        } else if (server == 1100 && !ADV) {
+        } else if (server == 1100 && !ADV && !ELEC) {
             w.setBlockToAir(X + 4, Y + 2, Z);
-        } else if (server == 1140 && !ADV) {
+        } else if (server == 1140 && !ADV && !ELEC) {
             open(p);
         }
         if (c != null && server > 40) {
-            c.setEnergyStoredClient(ADV ? 260000 : 26000);
+            c.setEnergyStoredClient(ADV || ELEC ? 260000 : 26000);
             c.fillInput(new FluidStack(FluidRegistry.WATER, 1000), true);
         }
     }
@@ -99,16 +103,20 @@ public final class GuiShotSC {
         p.openGui(SCMod.instance, GuiHandlerSC.FACTORY_GUI_ID, p.worldObj, X + MID, Y + 1, Z);
     }
 
+    private static BlockFactorySC wall() {
+        return ADV ? ModBlocks.factoryAdv : ELEC ? ModBlocks.factoryElec : ModBlocks.factory;
+    }
+
     private static void build(World w) {
         for (int x = X; x <= X + S; x++) {
             for (int y = Y; y <= Y + 2; y++) {
                 for (int z = Z; z <= Z + S; z++) {
                     boolean shell = x == X || x == X + S || y == Y || y == Y + 2 || z == Z || z == Z + S;
-                    w.setBlock(x, y, z, shell ? ADV ? ModBlocks.factoryAdv : ModBlocks.factory : Blocks.air, 0, 3);
+                    w.setBlock(x, y, z, shell ? wall() : Blocks.air, 0, 3);
                 }
             }
         }
-        BlockFactorySC wall = ADV ? ModBlocks.factoryAdv : ModBlocks.factory;
+        BlockFactorySC wall = wall();
         w.setBlock(X + MID, Y + 1, Z, wall, BlockFactorySC.CONTROLLER, 3);
         w.setBlock(X + MID - 1, Y + 1, Z, wall, BlockFactorySC.ITEM_HATCH, 3);
         w.setBlock(X + MID + 1, Y + 1, Z, wall, BlockFactorySC.FLUID_HATCH, 3);
@@ -126,6 +134,18 @@ public final class GuiShotSC {
             }
             machine(w, MachineType.ELECTRIC_FURNACE, 1, 3);
             w.setBlock(X + 5, Y + 1, Z + 3, ModBlocks.disposalTank, 0, 3);
+            ((TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z)).setFacing(2);
+            return;
+        }
+        if (ELEC) {
+            for (int k = 0; k < com.sc.tileentity.TileEntityFactoryElecSC.KINDS; k++) {
+                machine(w, com.sc.tileentity.TileEntityFactoryElecSC.kind(k), 1 + k % 3, 1 + k / 3);
+            }
+            w.setBlock(X + 1, Y + 2, Z + 1, wall, BlockFactorySC.RADIATOR, 3);
+            w.setBlock(X + 3, Y + 2, Z + 3, wall, BlockFactorySC.RADIATOR, 3);
+            w.setBlock(X + 1, Y + 1, Z, wall, BlockFactorySC.ITEM_HATCH, 3);
+            w.setBlock(X, Y + 1, Z, wall, BlockFactorySC.RADIATOR, 3);
+            w.setBlock(X + 4, Y + 1, Z, wall, BlockFactorySC.VENT, 3);
             ((TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z)).setFacing(2);
             return;
         }
@@ -151,6 +171,50 @@ public final class GuiShotSC {
         com.sc.tileentity.TileEntityFactoryAdvSC a = (com.sc.tileentity.TileEntityFactoryAdvSC) c;
         a.changeOrder(com.sc.tileentity.TileEntityFactoryAdvSC.TITANIUM, 64);
         a.toggleLine(com.sc.tileentity.TileEntityFactoryAdvSC.STEEL);
+    }
+
+    private static void feedElec(TileEntityFactorySC c) {
+        net.minecraftforge.fluids.Fluid[] all = {FluidRegistry.WATER, com.sc.init.ModFluids.oxygen, com.sc.init.ModFluids.photoresist, com.sc.init.ModFluids.argon,
+                com.sc.init.ModFluids.developer, com.sc.init.ModFluids.hf, com.sc.init.ModFluids.ph3};
+        for (int i = 0; i < all.length; i++) {
+            c.fillInput(new FluidStack(all[i], 14000 - i * 2000), true);
+        }
+        c.setInventorySlotContents(0, com.sc.init.ModItems.siliconMaterial.stackOf(com.sc.util.SiliconMaterial.SI_INGOT));
+        c.getStackInSlot(0).stackSize = 12;
+        com.sc.util.SCToolType[] tools = {com.sc.util.SCToolType.DIAMOND_WIRE, com.sc.util.SCToolType.PHOTOMASK, com.sc.util.SCToolType.SPUTTER_TARGET_COPPER,
+                com.sc.util.SCToolType.DIAMOND_BLADE};
+        for (int i = 0; i < 8; i++) {
+            if (i != 6) {
+                c.setInventorySlotContents(TileEntityFactorySC.SLOTS + i, new ItemStack(com.sc.init.ModItems.TOOLS.get(tools[i % 4])));
+            }
+        }
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(com.sc.init.ModItems.upgrade, 3,
+                com.sc.machine.UpgradeType.OVERCLOCKER.ordinal()));
+        ((com.sc.tileentity.TileEntityFactoryElecSC) c).changeOrder(128);
+    }
+
+    /** The Electronics Plant: the tabs, then every machine close up. */
+    private void shootElec(GuiFactorySC g, int left, int top) {
+        int i = client / 20, k = client % 20;
+        if (i < 5) {
+            if (k == 2) {
+                click(g, left + 18 + i * 61, top + 26);
+            } else if (k == 14) {
+                shot = "e1-tab" + i;
+            }
+        } else if (client == 102) {
+            click(g, left + 18, top + 26);
+        } else if (client == 106) {
+            click(g, left + 218, top + 55);                                      // the stepper
+        } else if (client >= 120 && i < 15) {
+            if (k == 2) {
+                click(g, left + 20 + (i - 6) * 32, top + 50);
+            } else if (k == 12) {
+                shot = "e2-machine" + (i - 6);
+            }
+        } else if (client == 310) {
+            Minecraft.getMinecraft().shutdown();
+        }
     }
 
     /** The improved plant: the list, the schemes, machines close up, the store, the build. */
@@ -213,7 +277,7 @@ public final class GuiShotSC {
         }
         mc.gameSettings.pauseOnLostFocus = false;
         client = mc.currentScreen instanceof GuiFactorySC ? client + 1 : client;
-        boolean broken = server > 1110 && !ADV;
+        boolean broken = server > 1110 && !ADV && !ELEC;
         if (server == 860) {
             shot = "0-world";
         }
@@ -228,8 +292,12 @@ public final class GuiShotSC {
         }
         GuiFactorySC g = (GuiFactorySC) mc.currentScreen;
         int left = (g.width - ContainerFactorySC.W) / 2, top = (g.height - ContainerFactorySC.H) / 2;
-        if (ADV) {
-            shootAdv(g, left, top);
+        if (ADV || ELEC) {
+            if (ADV) {
+                shootAdv(g, left, top);
+            } else {
+                shootElec(g, left, top);
+            }
             return;
         }
         String[] names = {"1-chain", "2-store", "3-hatches", "4-modules", "5-build"};

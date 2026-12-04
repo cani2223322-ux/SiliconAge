@@ -22,7 +22,7 @@ public class ItemBlockFactorySC extends ItemBlock {
 
     public ItemBlockFactorySC(Block block) {
         super(block);
-        bonus = Math.round((((BlockFactorySC) block).advanced ? com.sc.tileentity.TileEntityFactoryAdvSC.BONUS_ADV
+        bonus = Math.round((((BlockFactorySC) block).kind == BlockFactorySC.ORES_ADV ? com.sc.tileentity.TileEntityFactoryAdvSC.BONUS_ADV
                 : com.sc.tileentity.TileEntityFactorySC.BONUS) * 100);
         tip = "sc.tooltip." + ((BlockFactorySC) block).key + ".";
         setHasSubtypes(true);
@@ -31,7 +31,7 @@ public class ItemBlockFactorySC extends ItemBlock {
 
     @Override
     public int getMetadata(int damage) {
-        return damage >= 0 && damage < BlockFactorySC.METAS ? damage : 0;
+        return damage >= 0 && damage < ((BlockFactorySC) field_150939_a).metas() ? damage : 0;
     }
 
     @Override

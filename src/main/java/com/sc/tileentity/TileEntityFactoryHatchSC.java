@@ -203,7 +203,7 @@ public class TileEntityFactoryHatchSC extends TileEntityFactoryPartSC implements
     @Override
     public FluidTankInfo[] getTankInfo(ForgeDirection from) {
         TileEntityFactorySC c = fluidController();
-        return c == null ? NO_TANKS : new FluidTankInfo[]{c.inTank().getInfo(), c.outTank().getInfo()};
+        return c == null ? NO_TANKS : c.tankInfo();
     }
 
     // ------------------------------------------------------------------ the mode: saved, and sent to the client for the face

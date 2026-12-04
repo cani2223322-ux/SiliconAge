@@ -33,6 +33,7 @@ public final class WorldTestIdeasSC {
         bus.register(new WorldTestIc2ReloadSC());          // our tiles stay in IC2's net through chunk reloads (2026-12-02)
         bus.register(new WorldTestHeveaSC());              // the hevea, its cuts, the cup, the Plantation Controller (2026-12-02)
         bus.register(new WorldTestFactoryAdvSC());
+        bus.register(new WorldTestFactoryElecSC());
         bus.register(new WorldTestFactorySC());            // the Ore Processing Plant (2026-12-03)
     }
 }

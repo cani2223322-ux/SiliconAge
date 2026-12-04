@@ -567,6 +567,8 @@ public final class BookContent {
                 new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}, new Object[]{}));
         list.add(plant("factoryAdv", c, ModBlocks.factoryAdv, new Object[]{},
                 new Object[]{Math.round(com.sc.tileentity.TileEntityFactoryAdvSC.BONUS_ADV * 100)}, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{}));
+        list.add(plant("factoryElec", c, ModBlocks.factoryElec, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{},
+                new Object[]{}));
         int clear = com.sc.machine.UpgradeType.CLEAR_MB_PER_EU;
         list.add(simple("sides", c, new ItemStack(ModBlocks.pipeSC), "sc.manual.machines.sideshead", "sc.manual.machines.sides")
                 .addAll(paras("sc.manual.machines.vent", new Object[]{clear})));
@@ -653,7 +655,7 @@ public final class BookContent {
         String head = Lang.tr("sc.manual." + key + ".head");
         BookEntry e = new BookEntry(key, c, icon, head);
         List<ItemStack> parts = new ArrayList<ItemStack>();
-        for (int m = 0; m < com.sc.block.BlockFactorySC.METAS; m++) {
+        for (int m = 0; m < block.metas(); m++) {
             parts.add(new ItemStack(block, 1, m));
         }
         e.about(new ItemStack(block, 1, OreDictionary.WILDCARD_VALUE)).add(BookEl.head(head, icon)).add(BookEl.items(parts))
@@ -663,6 +665,9 @@ public final class BookContent {
         crafting(e, new ItemStack(block, 1, com.sc.block.BlockFactorySC.ITEM_HATCH));
         crafting(e, new ItemStack(block, 1, com.sc.block.BlockFactorySC.FLUID_HATCH));
         crafting(e, new ItemStack(block, 1, com.sc.block.BlockFactorySC.SOCKET));
+        if (block.metas() > com.sc.block.BlockFactorySC.RADIATOR) {
+            crafting(e, new ItemStack(block, 1, com.sc.block.BlockFactorySC.RADIATOR));
+        }
         return e;
     }
 
