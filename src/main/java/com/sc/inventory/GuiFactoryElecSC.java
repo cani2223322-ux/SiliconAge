@@ -209,7 +209,7 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
             text = worn(t) ? Lang.tr(E + "worn", Lang.tr(E + "tool." + t)) : null;
         }
         for (int t = 0; t < TANKS && text == null; t++) {
-            text = elec.low(t) ? Lang.tr(E + "low", tankName(t)) : null;
+            text = elec.low(t) ? Lang.tr(E + "low", fullName(t)) : null;
         }
         if (text == null && elec.ordered()) {
             text = Lang.tr(E + "done");
@@ -227,11 +227,16 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
     }
 
     String lack(int what) {
-        return what >= TANKS ? Lang.tr(E + "tool." + (what - TANKS)) : tankName(what);
+        return what >= TANKS ? Lang.tr(E + "tool." + (what - TANKS)) : fullName(what);
     }
 
     private String tankName(int t) {
-        return t == HF ? "HF" : Lang.tr(E + "tank." + t + (t == DOPANT ? "." + elec.info(I_DOPANT) : ""));
+        return Lang.tr(E + "tank." + t + (t == DOPANT ? "." + elec.info(I_DOPANT) : ""));
+    }
+
+    /** The fluid's own name, where there is room for it. */
+    private String fullName(int t) {
+        return new FluidStack(elec.fluid(t), 1).getLocalizedName();
     }
 
     // ------------------------------------------------------------------ a machine close up
@@ -376,7 +381,7 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
 
     private void tankTip(int t, int x, int y, int w, int h) {
         FluidStack f = elec.held(t);
-        hover(x, y, w, h, f == null ? Lang.tr(E + "empty", tankName(t)) : GuiGaugeSC.fluidLabel(f, te.tankCapacity()));
+        hover(x, y, w, h, f == null ? Lang.tr(E + "empty", fullName(t)) : GuiGaugeSC.fluidLabel(f, te.tankCapacity()));
     }
 
     @Override

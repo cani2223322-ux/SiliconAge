@@ -474,7 +474,7 @@ final class GuiFactoryChemSC extends GuiFactoryViewSC {
 
     private void tankTip(int t, int x, int y, int w, int h) {
         FluidStack f = chem.held(t);
-        hover(x, y, w, h, f == null ? Lang.tr(K + "elec.empty", fluidName(t)) : GuiGaugeSC.fluidLabel(f, te.tankCapacity()));
+        hover(x, y, w, h, f == null ? Lang.tr(K + "elec.empty", new FluidStack(com.sc.tileentity.TileEntityFactoryChemSC.fluid(t), 1).getLocalizedName()) : GuiGaugeSC.fluidLabel(f, te.tankCapacity()));
     }
 
     @Override
