@@ -145,8 +145,15 @@ public final class FluidFilterSC {
         }
     }
 
-    /** The name of the mod that registered a fluid ("Minecraft" for water and lava), or "?". */
+    /** The mod a player looks for a fluid in: ours for every fluid it makes or uses, though another mod may have registered it first. */
     public static String modName(Fluid f) {
+        cpw.mods.fml.common.ModContainer own = com.sc.init.ModFluids.isOurs(f)
+                ? cpw.mods.fml.common.Loader.instance().getIndexedModList().get(com.sc.Reference.MODID) : null;
+        return own == null ? ownerName(f) : own.getName();
+    }
+
+    /** The name of the mod that registered a fluid ("Minecraft" for water and lava), or "?". */
+    public static String ownerName(Fluid f) {
         String id = null;
         try {
             String full = f == null ? null : FluidRegistry.getDefaultFluidName(f);

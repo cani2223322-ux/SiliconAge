@@ -52,7 +52,7 @@ public class GuiFluidFilterSC extends GuiContainer {
             this.name = fluid.getName();
             this.title = FluidFilterSC.displayName(name);
             this.mod = FluidFilterSC.modName(fluid);
-            this.key = (title + "\n" + name + "\n" + mod).toLowerCase(Locale.ROOT);
+            this.key = (title + "\n" + name + "\n" + mod + "\n" + FluidFilterSC.ownerName(fluid)).toLowerCase(Locale.ROOT);
         }
     }
 

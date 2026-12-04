@@ -154,6 +154,11 @@ public final class NeiCoverageSC {
             }
             out.add((s == null ? "NO DROP " : found == 0 && made.contains(n) ? "NO RECIPE " : "") + n + (made.contains(n) ? " (made)" : "") + pages);
         }
+        out.add("# every registered fluid, as the Fluid Filter names it");
+        for (net.minecraftforge.fluids.Fluid f : net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids().values()) {
+            out.add(f.getName() + " | " + com.sc.conduit.FluidFilterSC.displayName(f.getName()) + " | " + com.sc.conduit.FluidFilterSC.modName(f)
+                    + " | " + f.getUnlocalizedName() + " | " + f.getClass().getName());
+        }
         return out;
     }
 

@@ -52,6 +52,12 @@ public final class ModFluids {
 
     /** Fluids this mod actually registered - only these get our icons (see register()). */
     public static final List<Fluid> OWNED = new ArrayList<Fluid>();
+    /** The names of all the mod's fluids, those another mod registered first (oxygen, argon...) too. */
+    private static final java.util.Set<String> NAMES = new java.util.HashSet<String>();
+
+    public static boolean isOurs(Fluid f) {
+        return f != null && NAMES.contains(f.getName());
+    }
     /** Base colour of each fluid's texture, ARGB, keyed by fluid name. */
     public static final Map<String, Integer> COLORS = new HashMap<String, Integer>();
 
@@ -123,6 +129,7 @@ public final class ModFluids {
     }
 
     private static Fluid register(String name, boolean gaseous) {
+        NAMES.add(name);
         Fluid fluid = new Fluid(name).setGaseous(gaseous);
         if (FluidRegistry.registerFluid(fluid)) {
             OWNED.add(fluid);
