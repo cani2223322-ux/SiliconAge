@@ -1109,11 +1109,6 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         return capsule == null ? null : new ItemStack(capsule);
     }
 
-    /**
-     * One tick of the compressor: it swallows up to MATTER_ABSORB_PER_TICK items from its inputs
-     * into the counter (free, while it's switched on and has a tick's energy), and with MATTER_PER_CAPSULE of mass, room in
-     * the outputs and the energy, it presses a capsule over compressTicks() ticks.
-     */
     /** The water pump: mB of water a working tick at no overclocker (x1/0.7 per overclocker, as a recipe's speed). */
     public static final int PUMP_RATE = 100;
     /** Water sources the pump has to touch (an endless source, as the vanilla rule). */
@@ -1132,12 +1127,14 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
             if (!world.blockExists(bx, by, bz)) {
                 continue;
             }
-            net.minecraft.block.Block b = world.getBlock(bx, by, bz);
-            if ((b == net.minecraft.init.Blocks.water || b == net.minecraft.init.Blocks.flowing_water) && world.getBlockMetadata(bx, by, bz) == 0) {
-                n++;
-            }
+            n += isWaterSource(world, bx, by, bz) ? 1 : 0;
         }
         return n;
+    }
+
+    public static boolean isWaterSource(net.minecraft.world.World world, int x, int y, int z) {
+        net.minecraft.block.Block b = world.getBlock(x, y, z);
+        return (b == net.minecraft.init.Blocks.water || b == net.minecraft.init.Blocks.flowing_water) && world.getBlockMetadata(x, y, z) == 0;
     }
 
     /** How many water sources the pump touched at its last check (the screen shows it). */
@@ -1191,6 +1188,28 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         return 4 + 2 * Math.min(UpgradeType.MAX_FARM_RANGE, upgradeCount(UpgradeType.FARM_RANGE));
     }
 
+    /** Whom the controller works for: other players' private fields and other mods' claims keep it out (2026-12-04). */
+    private final com.sc.util.OwnerSC plantOwner = new com.sc.util.OwnerSC();
+    /** The claims' answers, asked anew every sweep. */
+    private com.sc.handler.NetViewNetSC.Claims plantClaims;
+
+    public void setPlantOwner(EntityPlayer p) {
+        plantOwner.set(p);
+        plantClaims = null;
+        markDirty();
+    }
+
+    /** The controller may touch that block. */
+    public boolean mayTend(int x, int y, int z) {
+        if (TileEntityFieldGeneratorSC.refusesMachine(worldObj, plantOwner, xCoord, yCoord, zCoord, x, y, z)) {
+            return false;
+        }
+        if (plantClaims == null) {
+            plantClaims = new com.sc.handler.NetViewNetSC.Claims(worldObj, plantOwner.profile(this));
+        }
+        return !plantClaims.refused(x, y, z);
+    }
+
     private static boolean isSapling(ItemStack s) {
         return s != null && s.getItem() == net.minecraft.item.Item.getItemFromBlock(com.sc.init.ModBlocks.heveaSapling);
     }
@@ -1231,6 +1250,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
             if (++plantCursor >= cells) {
                 pickUpDrops(r);
                 plantCursor = 0;
+                plantClaims = null;
                 if (!plantWorked) {
                     plantRest = PLANT_REST;                        // nothing to do there: rest a while, no energy
                 }
@@ -1245,7 +1265,8 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
     private void plantColumn(int x, int z) {
         java.util.Random rand = worldObj.rand;
         for (int y = yCoord - PLANT_DOWN; y <= yCoord + PLANT_CUTS_UP; y++) {
-            int n = com.sc.block.BlockHeveaTapSC.harvest(worldObj, x, y, z, rand);
+            int n = worldObj.getBlock(x, y, z) != com.sc.init.ModBlocks.heveaTap || !mayTend(x, y, z) ? 0
+                    : com.sc.block.BlockHeveaTapSC.harvest(worldObj, x, y, z, rand);
             if (n > 0) {
                 insertOutput(new ItemStack(ModItems.latex, n));
                 plantLatex += n;
@@ -1263,7 +1284,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
                 return;                                            // stone, a wall: nothing to tend here
             }
         }
-        if (ground < 0) {
+        if (ground < 0 || !mayTend(x, ground + 1, z)) {
             return;
         }
         net.minecraft.block.Block above = worldObj.getBlock(x, ground + 1, z);
@@ -1320,7 +1341,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         while (!open.isEmpty() && felled < 300) {
             int[] p = open.poll();
             net.minecraft.block.Block b = worldObj.getBlock(p[0], p[1], p[2]);
-            if (b != com.sc.init.ModBlocks.heveaLog && b != com.sc.init.ModBlocks.heveaTap) {
+            if (b != com.sc.init.ModBlocks.heveaLog && b != com.sc.init.ModBlocks.heveaTap || !mayTend(p[0], p[1], p[2])) {
                 continue;
             }
             int meta = worldObj.getBlockMetadata(p[0], p[1], p[2]);
@@ -1364,7 +1385,8 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         for (Object o : worldObj.getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class, box)) {
             net.minecraft.entity.item.EntityItem e = (net.minecraft.entity.item.EntityItem) o;
             ItemStack s = e.getEntityItem();
-            if (e.isDead || s == null) {
+            if (e.isDead || s == null || !mayTend(net.minecraft.util.MathHelper.floor_double(e.posX), net.minecraft.util.MathHelper.floor_double(e.posY),
+                    net.minecraft.util.MathHelper.floor_double(e.posZ))) {
                 continue;
             }
             int before = s.stackSize;
@@ -1392,6 +1414,11 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         }
     }
 
+    /**
+     * One tick of the compressor: it swallows up to MATTER_ABSORB_PER_TICK items from its inputs
+     * into the counter (free, while it's switched on and has a tick's energy), and with MATTER_PER_CAPSULE of mass, room in
+     * the outputs and the energy, it presses a capsule over compressTicks() ticks.
+     */
     private void updateCompressor() {
         if (!powerOn || !redstoneAllows()) {
             status = powerOn ? MachineStatus.REDSTONE : MachineStatus.DISABLED;
@@ -1648,7 +1675,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         return effectiveDefect(r, overheatedThisRun);
     }
 
-    private float effectiveDefect(MachineRecipe r, boolean doubled) {
+    float effectiveDefect(MachineRecipe r, boolean doubled) {
         float chance = doubled ? Math.min(1.0F, r.defectChance * 2) : r.defectChance;
         return chance * (float) Math.pow(0.5, upgradeCount(UpgradeType.QUALITY));
     }
@@ -2297,6 +2324,8 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         heat = nbt.getInteger("Heat");
         smeltProgress[0] = nbt.getInteger("SmeltP0");
         smeltProgress[1] = nbt.getInteger("SmeltP1");
+        plantOwner.read(nbt, "PlantOwner", "PlantOwnerId");
+        plantClaims = null;
         storedXp = nbt.getDouble("StoredXp");                 // (an older float tag reads as well)
         keepWarm = nbt.getBoolean("KeepWarm");
         matter = nbt.getInteger("Matter");
@@ -2333,6 +2362,9 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         nbt.setInteger("SmeltP1", smeltProgress[1]);
         nbt.setDouble("StoredXp", storedXp);
         nbt.setBoolean("KeepWarm", keepWarm);
+        if (!plantOwner.isEmpty()) {
+            plantOwner.write(nbt, "PlantOwner", "PlantOwnerId");
+        }
         if (matter > 0) {
             nbt.setInteger("Matter", matter);
         }

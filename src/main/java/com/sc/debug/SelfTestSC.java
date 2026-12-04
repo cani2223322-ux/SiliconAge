@@ -7465,6 +7465,13 @@ public final class SelfTestSC {
         qa.writeToNBT(qaNbt);
         com.sc.tileentity.TileEntityQuarrySC qb = new com.sc.tileentity.TileEntityQuarrySC();
         qb.readFromNBT(qaNbt);
+        qb.setOwner("CANI");
+        int keptNames = qb.getTrusted().size();
+        com.sc.tileentity.TileEntityQuarrySC qd = new com.sc.tileentity.TileEntityQuarrySC();
+        qd.readFromNBT(qaNbt);
+        qd.setOwner("Bob");
+        check(keptNames == com.sc.tileentity.TileEntityQuarrySC.MAX_TRUSTED && qd.getTrusted().isEmpty(),
+                "quarry access list: the same owner keeps it (" + keptNames + "), another one starts with an empty one (" + qd.getTrusted().size() + ")");
         net.minecraft.nbt.NBTTagCompound qaCopy = new net.minecraft.nbt.NBTTagCompound();
         qa.exportSettings(qaCopy);
         com.sc.tileentity.TileEntityQuarrySC qc = new com.sc.tileentity.TileEntityQuarrySC();

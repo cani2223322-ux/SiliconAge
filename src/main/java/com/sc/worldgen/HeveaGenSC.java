@@ -26,7 +26,7 @@ public class HeveaGenSC implements IWorldGenerator {
 
     @Override
     public void generate(Random rand, int chunkX, int chunkZ, World world, IChunkProvider generator, IChunkProvider provider) {
-        if (!ConfigSC.heveaTrees || !dimensionAllowed(world.provider.dimensionId)) {
+        if (!ConfigSC.heveaTrees || !OreGenSC.generatesIn(world.provider.dimensionId, ConfigSC.heveaDimensions)) {
             return;
         }
         int x = chunkX * 16 + 8 + rand.nextInt(16), z = chunkZ * 16 + 8 + rand.nextInt(16);
@@ -63,15 +63,6 @@ public class HeveaGenSC implements IWorldGenerator {
             return 1.0 / 6;
         }
         return 1.0 / 14;
-    }
-
-    private static boolean dimensionAllowed(int dim) {
-        for (int d : ConfigSC.heveaDimensions) {
-            if (d == dim) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** The trunk's base (n x n) on grass or dirt; tall grass and flowers there are cleared away. */

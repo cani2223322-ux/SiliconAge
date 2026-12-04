@@ -37,7 +37,6 @@ final class GuiFactoryChemSC extends GuiFactoryViewSC {
     private static final int B_SWITCH = 150, B_HATCH = 160, TANK_X = 12, TANK_STEP = 30, TANK_Y = SY + 69, TANK_W = 20, TANK_H = 32, SWITCH_X = 94;
 
     private final TileEntityFactoryChemSC chem;
-    private final GuiFactoryListSC list;
     private final List<GuiFactoryListSC.Switch> switches = new ArrayList<GuiFactoryListSC.Switch>();
     private final List<GuiButton> hatches = new ArrayList<GuiButton>();
 
@@ -145,7 +144,7 @@ final class GuiFactoryChemSC extends GuiFactoryViewSC {
 
     @Override
     void buttons(int x, int y, List<GuiButton> to) {
-        list.buttons(x, y, to);
+        super.buttons(x, y, to);
         switches.clear();
         hatches.clear();
         for (int i = 0; i < SWITCHES; i++) {
@@ -160,7 +159,7 @@ final class GuiFactoryChemSC extends GuiFactoryViewSC {
 
     @Override
     void refresh(boolean shown) {
-        list.refresh(shown);
+        super.refresh(shown);
         for (int i = 0; i < switches.size(); i++) {
             switches.get(i).visible = box.tab() == ContainerFactorySC.TAB_STORE;
             switches.get(i).on = !chem.waits(i);
@@ -193,27 +192,8 @@ final class GuiFactoryChemSC extends GuiFactoryViewSC {
     }
 
     @Override
-    void back() {
-        if (whole()) {
-            list.line = -1;
-        } else {
-            super.back();
-        }
-    }
-
-    @Override
-    boolean click(int x, int y) {
-        return list.clickable() && super.click(x, y);
-    }
-
-    @Override
     int[] taken() {
         return new int[0];
-    }
-
-    @Override
-    void background(int x, int y) {
-        list.background(x, y);
     }
 
     // ------------------------------------------------------------------ a line's scheme
@@ -463,11 +443,6 @@ final class GuiFactoryChemSC extends GuiFactoryViewSC {
             }
         }
         return y;
-    }
-
-    @Override
-    String own(int s) {
-        return "";
     }
 
     @Override

@@ -72,8 +72,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     /** What runs out first (INFO_LEFT_OF). */
     public static final int LEFT_ORE = 0, LEFT_HALITE = 1, LEFT_COAL = 2, LEFT_MAGNESITE = 3;
 
-    private static final int ENERGY = 400000, GAS = 2000, TICL4_INGOT = 500, QUEUE = 16, BACKLOG = 64, SLOW_QUEUE = 8, STUCK = 32, SLOTS_PER_KIND = 3,
-            ORDER_MAX = 9984;
+    private static final int ENERGY = 400000, GAS = 2000, TICL4_INGOT = 500, QUEUE = 16, BACKLOG = 64, SLOW_QUEUE = 8, STUCK = 32, SLOTS_PER_KIND = 3;
     private static final int[] HATCH = new int[REAGENTS + IN_SLOTS + OUT_SLOTS];
 
     static {
@@ -84,8 +83,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     // ------------------------------------------------------------------ state
 
-    private final boolean[] on = {true, true, true, false, true};
-    private final int[] order = new int[LINES], made = new int[LINES];
+    private final LineOrdersSC orders = new LineOrdersSC(true, true, true, false, true);
+    private final boolean[] on = orders.on;
+    private final int[] order = orders.order, made = orders.made;
     private int chlorine, ticl4;
 
     /** Every second: the line works now (asked for - or titanium needs it - and equipped). */
@@ -108,6 +108,11 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     @Override
     public boolean advanced() {
         return true;
+    }
+
+    @Override
+    public com.sc.block.BlockFactorySC wall() {
+        return ModBlocks.factoryAdv;
     }
 
     @Override
@@ -333,7 +338,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     /** It has an order and the order is done. */
     private boolean ordered(int line) {
-        return order[line] > 0 && made[line] >= order[line];
+        return orders.done(line);
     }
 
     /** The kind a line lacks (-1: none). */
@@ -669,26 +674,16 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     @Override
     public void toggleLine(int line) {
-        if (line < 0 || line >= LINES) {
-            return;
+        if (orders.toggle(line)) {
+            changed();
         }
-        if (ordered(line)) {                                     // a done order is taken off with the switch
-            order[line] = 0;
-            made[line] = 0;
-        }
-        on[line] = !on[line];
-        changed();
     }
 
-    /** The order grows or shrinks by `by`; none left - made without end. */
     @Override
     public void changeOrder(int line, int by) {
-        if (line < 0 || line >= LINES) {
-            return;
+        if (orders.change(line, by)) {
+            changed();
         }
-        order[line] = Math.max(0, Math.min(ORDER_MAX, order[line] + by));
-        made[line] = order[line] == 0 ? 0 : made[line];
-        changed();
     }
 
     private void changed() {
@@ -872,12 +867,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
             return;
         }
         NBTTagCompound t = nbt.getCompoundTag("scFactoryAdv");
-        int[] o = t.getIntArray("order"), m = t.getIntArray("made");
-        for (int l = 0; l < LINES; l++) {
-            on[l] = (t.getInteger("on") >> l & 1) != 0;
-            order[l] = l < o.length ? Math.max(0, Math.min(ORDER_MAX, o[l])) : 0;
-            made[l] = l < m.length ? m[l] : 0;
-        }
+        orders.read(t);
         chlorine = Math.max(0, t.getInteger("cl"));
         ticl4 = Math.max(0, t.getInteger("ti"));
     }
@@ -886,13 +876,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     public void writeToNBT(NBTTagCompound nbt) {
         super.writeToNBT(nbt);
         NBTTagCompound t = new NBTTagCompound();
-        int bits = 0;
-        for (int l = 0; l < LINES; l++) {
-            bits |= on[l] ? 1 << l : 0;
-        }
-        t.setInteger("on", bits);
-        t.setIntArray("order", order.clone());
-        t.setIntArray("made", made.clone());
+        orders.write(t);
         t.setInteger("cl", chlorine);
         t.setInteger("ti", ticl4);
         nbt.setTag("scFactoryAdv", t);

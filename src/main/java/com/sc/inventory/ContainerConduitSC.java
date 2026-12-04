@@ -29,9 +29,8 @@ public class ContainerConduitSC extends Container {
     private final TileEntityConduitBundleSC bundle;
     private final ForgeDirection side;
 
-    /** Container slot numbers of the connector slots, and where the screen shows them. */
-    public static final int SLOT_OUT_FILTER = 0, SLOT_SPEED = 1, SLOT_IN_FILTER = 2, SLOT_FLUID_OUT = 3, SLOT_FLUID_IN = 4,
-            CONNECTOR_SLOTS = 5;
+    /** The connector slots: how many, and where the screen shows them. */
+    public static final int CONNECTOR_SLOTS = 5;
     /** The pipe's fluid filters sit where the tube's item filters do - only one conduit's tab shows at a time. */
     public static final int[][] SLOT_POS = {{9, 83}, {29, 83}, {61, 83}, {9, 83}, {61, 83}};
     /** The conduit each connector slot belongs to. */

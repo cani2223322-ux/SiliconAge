@@ -38,6 +38,8 @@ abstract class GuiFactoryViewSC {
     private boolean in;
     /** The frame's part of a tick (GuiFactorySC). */
     float partial;
+    /** The improved plants' list of lines (null - the plant has one picture). */
+    GuiFactoryListSC list;
     /** What each stage makes of its piece (null - passes it on). */
     final ItemStack[] made;
 
@@ -86,11 +88,18 @@ abstract class GuiFactoryViewSC {
     }
 
     void back() {
-        in = false;
+        if (list != null && whole()) {
+            list.line = -1;
+        } else {
+            in = false;
+        }
     }
 
     /** A click at (x, y) of the window. @return something was picked */
     boolean click(int x, int y) {
+        if (list != null && !list.clickable()) {
+            return false;
+        }
         int[] row = row();
         int step = TILES_W / row.length;
         for (int i = 0; i < row.length; i++) {
@@ -279,7 +288,9 @@ abstract class GuiFactoryViewSC {
     }
 
     /** The line of this stage alone. */
-    abstract String own(int s);
+    String own(int s) {
+        return "";
+    }
 
     /** This stage's own lines at (x, y). @return the y under them */
     int facts(int s, int x, int y, int w) {
@@ -323,18 +334,27 @@ abstract class GuiFactoryViewSC {
 
     /** The bottom left button's caption (null - no button). */
     String backText() {
-        return close() ? Lang.tr(K + "back") : null;
+        return list != null ? list.backText() : close() ? Lang.tr(K + "back") : null;
     }
 
     /** Its own buttons on the window at (x, y); action - a click on one of them. */
     void buttons(int x, int y, List<GuiButton> to) {
+        if (list != null) {
+            list.buttons(x, y, to);
+        }
     }
 
     /** Under the buttons; (x, y) - the window's corner. */
     void background(int x, int y) {
+        if (list != null) {
+            list.background(x, y);
+        }
     }
 
     void refresh(boolean shown) {
+        if (list != null) {
+            list.refresh(shown);
+        }
     }
 
     /** Its own «Склад» and tanks on «Люки»: under the slots at the window's corner (x, y), then over them. @return it has them */
@@ -360,7 +380,7 @@ abstract class GuiFactoryViewSC {
     }
 
     boolean action(GuiButton b) {
-        return false;
+        return list != null && list.action(b);
     }
 
     // ------------------------------------------------------------------ pieces
@@ -369,6 +389,12 @@ abstract class GuiFactoryViewSC {
         if (box.secondsLeft >= 0) {
             gui.fit(Lang.tr(K + "left") + " " + GuiFactorySC.duration(box.secondsLeft), x, SY + 104, w, GuiHoloSC.LABEL);
         }
+    }
+
+    /** A piece with its name. */
+    void source(ItemStack s, int x, int y) {
+        gui.item(s, x, y);
+        hover(x, y, 16, 16, s.getDisplayName());
     }
 
     void small(ItemStack s, float x, int y) {

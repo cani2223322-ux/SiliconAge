@@ -3,8 +3,6 @@ package com.sc.energy;
 import com.sc.Reference;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Optional;
-import ic2.api.energy.event.EnergyTileLoadEvent;
-import ic2.api.energy.event.EnergyTileUnloadEvent;
 import ic2.api.energy.tile.IEnergySink;
 import ic2.api.energy.tile.IEnergySource;
 import net.minecraft.item.ItemStack;
@@ -569,16 +567,12 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
 
     @Optional.Method(modid = Reference.IC2_MODID)
     private void postIc2LoadEvent() {
-        MinecraftForge.EVENT_BUS.post(new EnergyTileLoadEvent(this));
-        Ic2LoadQueueSC.joined(this);
+        Ic2LoadQueueSC.Ic2Net.join(this);
     }
 
     @Optional.Method(modid = Reference.IC2_MODID)
     private void postIc2UnloadEvent() {
-        Ic2LoadQueueSC.left(this);
-        if (!Ic2LoadQueueSC.Ic2Net.holdsOther(this)) {   // a newer copy of this tile holds the place: it stays in the net
-            MinecraftForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this));
-        }
+        Ic2LoadQueueSC.Ic2Net.leave(this);
     }
 
     // ---- IC2 IEnergySink / IEnergySource (+ inherited IEnergyAcceptor / IEnergyEmitter) ----

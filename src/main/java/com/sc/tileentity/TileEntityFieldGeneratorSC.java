@@ -1498,6 +1498,20 @@ public class TileEntityFieldGeneratorSC extends TileEntityEnergyBase implements 
         return null;
     }
 
+    /**
+     * A private field covering the block refuses a machine standing at (mx, my, mz) and working for `owner`. With no owner (placed before
+     * machines had one, or by automation) only the fields the machine itself stands in let it work.
+     */
+    public static boolean refusesMachine(World world, com.sc.util.OwnerSC owner, int mx, int my, int mz, int x, int y, int z) {
+        for (TileEntityFieldGeneratorSC f : activeFieldsIn(world)) {
+            if (f.has(F_PRIVATE) && f.fieldContains(x + 0.5, y + 0.5, z + 0.5)
+                    && !(owner.isEmpty() ? f.fieldContains(mx + 0.5, my + 0.5, mz + 0.5) : f.allowedName(owner.name()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** A "no spawning" field covering the point that would push this mob out, or null - every such field is asked. */
     public static TileEntityFieldGeneratorSC noSpawnFor(World world, Entity e, double x, double y, double z) {
         for (TileEntityFieldGeneratorSC f : activeFieldsIn(world)) {

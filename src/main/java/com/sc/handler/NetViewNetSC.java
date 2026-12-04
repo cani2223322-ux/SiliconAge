@@ -128,21 +128,26 @@ public final class NetViewNetSC {
      * for the scan. The FakePlayer is a {@link ProbePlayerSC}: break loggers, quest and stats mods can tell the probe
      * from a real break and skip it.
      */
-    private static final class Claims {
+    public static final class Claims {
         final World w;
         final EntityPlayer fake;
         final java.util.Map<Long, Boolean> chunks = new java.util.HashMap<Long, Boolean>();
 
         Claims(World w, EntityPlayer p) {
+            this(w, p.getGameProfile());
+        }
+
+        /** Asked on behalf of `as` (null - nobody is asked for: nothing refuses). */
+        public Claims(World w, com.mojang.authlib.GameProfile as) {
             this.w = w;
             EntityPlayer f = null;
-            if (w instanceof net.minecraft.world.WorldServer) {
-                f = new ProbePlayerSC((net.minecraft.world.WorldServer) w, p.getGameProfile());
+            if (as != null && w instanceof net.minecraft.world.WorldServer) {
+                f = new ProbePlayerSC((net.minecraft.world.WorldServer) w, as);
             }
             this.fake = f;
         }
 
-        boolean refused(int x, int y, int z) {
+        public boolean refused(int x, int y, int z) {
             if (fake == null || !w.blockExists(x, y, z)) {
                 return false;
             }

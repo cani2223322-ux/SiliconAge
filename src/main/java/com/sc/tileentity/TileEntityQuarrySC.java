@@ -2221,7 +2221,11 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         return owner;
     }
 
+    /** A new owner starts with an empty access list: the one before could have left himself on it. */
     public void setOwner(String name) {
+        if (!owner.equalsIgnoreCase(name == null ? "" : name)) {
+            trusted.clear();
+        }
         owner = name == null ? "" : name;
         ownerId = "";
         ownerProfile = null;

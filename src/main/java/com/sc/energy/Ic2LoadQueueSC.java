@@ -120,6 +120,20 @@ public final class Ic2LoadQueueSC {
         private Ic2Net() {
         }
 
+        /** The tile joins the net. */
+        public static void join(TileEntity te) {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ic2.api.energy.event.EnergyTileLoadEvent((ic2.api.energy.tile.IEnergyTile) te));
+            joined(te);
+        }
+
+        /** The tile leaves the net - unless a newer copy of it holds its place there. */
+        public static void leave(TileEntity te) {
+            left(te);
+            if (!holdsOther(te)) {
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ic2.api.energy.event.EnergyTileUnloadEvent((ic2.api.energy.tile.IEnergyTile) te));
+            }
+        }
+
         /** What the net holds at the tile's place (null: nothing). */
         static TileEntity held(TileEntity te) {
             return ic2.api.energy.EnergyNet.instance == null ? null

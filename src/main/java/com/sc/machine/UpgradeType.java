@@ -107,8 +107,10 @@ public enum UpgradeType {
         this.textureName = textureName;
     }
 
+    /** values() makes a copy every time, and byMeta is asked for every upgrade of every machine each tick. */
+    private static final UpgradeType[] ALL = values();
+
     public static UpgradeType byMeta(int meta) {
-        UpgradeType[] v = values();
-        return v[meta >= 0 && meta < v.length ? meta : 0];
+        return ALL[meta >= 0 && meta < ALL.length ? meta : 0];
     }
 }

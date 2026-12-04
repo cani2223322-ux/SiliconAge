@@ -15,7 +15,6 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
@@ -176,9 +175,7 @@ public class BlockHeveaTapSC extends Block {
         }
         int n = harvest(world, x, y, z, world.rand);
         if (n <= 0) {
-            ChatComponentTranslation msg = new ChatComponentTranslation("sc.hevea.msg.dry");
-            msg.getChatStyle().setColor(EnumChatFormatting.GRAY);
-            player.addChatComponentMessage(msg);
+            com.sc.util.PlayerMsgSC.tell(player, EnumChatFormatting.GRAY, "sc.hevea.msg.dry");
             return true;
         }
         ForgeDirection d = ForgeDirection.getOrientation(s);

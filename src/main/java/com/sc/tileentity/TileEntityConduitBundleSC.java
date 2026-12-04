@@ -20,8 +20,6 @@ import com.sc.util.PipeType;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Optional;
-import ic2.api.energy.event.EnergyTileLoadEvent;
-import ic2.api.energy.event.EnergyTileUnloadEvent;
 import ic2.api.energy.tile.IEnergyConductor;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ISidedInventory;
@@ -1400,16 +1398,12 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
 
     @Optional.Method(modid = Reference.IC2_MODID)
     private void postIc2LoadEvent() {
-        MinecraftForge.EVENT_BUS.post(new EnergyTileLoadEvent(this));
-        com.sc.energy.Ic2LoadQueueSC.joined(this);
+        com.sc.energy.Ic2LoadQueueSC.Ic2Net.join(this);
     }
 
     @Optional.Method(modid = Reference.IC2_MODID)
     private void postIc2UnloadEvent() {
-        com.sc.energy.Ic2LoadQueueSC.left(this);
-        if (!com.sc.energy.Ic2LoadQueueSC.Ic2Net.holdsOther(this)) {   // a newer copy of this bundle holds the place
-            MinecraftForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this));
-        }
+        com.sc.energy.Ic2LoadQueueSC.Ic2Net.leave(this);
     }
 
     // IC2 2.2.828's energy net never burns a conductor: it stores getConductorBreakdownEnergy()

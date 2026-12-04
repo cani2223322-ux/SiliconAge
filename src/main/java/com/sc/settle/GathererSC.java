@@ -77,8 +77,8 @@ public final class GathererSC {
     public static final int SPOT_TRIES = 200, SPOT_FROM = 8, SPOT_DEPTH = 3;
     /** ПД-5: no player within NEAR this long - the Gatherer goes home at once (leaves); the call for help at most this often. */
     public static final int ALONE_TICKS = 400, CALL_TICKS = 200;
-    /** ПД-5: the rescue - the attackers dead or this far for SAFE_TICKS. */
-    public static final int SAFE_REACH = 24, SAFE_TICKS = 100;
+    /** ПД-5: the rescue - the attackers dead or gone for so long. */
+    public static final int SAFE_TICKS = 100;
     /** ПД-5: a hostile this near makes it run home. */
     public static final int DANGER = 12;
     /**
@@ -427,7 +427,7 @@ public final class GathererSC {
 
     /**
      * ATTACKED: МБ-1 А - saved only when every attacker was killed (onDeath counts them) and SAFE_TICKS passed since the last; one gone
-     * without being killed (despawned, unloaded) - no rescue: the Gatherer just goes home. (SAFE_REACH - the old "far enough" - no more.)
+     * without being killed (despawned, unloaded) - no rescue: the Gatherer just goes home.
      */
     private static void rescueWatch(WorldServer w, SettlementRegistrySC r, SettlementRegistrySC.Settlement s, Outing o, EntityGathererSC g, long now) {
         if (g.gatherState() != EntityGathererSC.ATTACKED) {

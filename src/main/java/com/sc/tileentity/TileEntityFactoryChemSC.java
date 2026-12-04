@@ -12,7 +12,6 @@ import com.sc.init.ModItems;
 import com.sc.machine.MachineRecipe;
 import com.sc.machine.MachineType;
 import com.sc.machine.RecipeRegistry;
-import com.sc.machine.UpgradeType;
 import com.sc.util.Material;
 import com.sc.util.OreEntry;
 
@@ -38,7 +37,7 @@ import net.minecraftforge.fluids.FluidTankInfo;
  * A fluid hatch against another plant's one gives it all it takes, water too; for a pipe one fluid is chosen (TileEntityFactoryHatchSC.fluid).
  * NBT "scFactoryChem".
  */
-public class TileEntityFactoryChemSC extends TileEntityFactorySC implements FactoryLinesSC {
+public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements FactoryLinesSC {
 
     /** The fluids: water, the lines' products (line + 1), the by-products; after TANKS - what only the machines inside use. */
     public static final int WATER = 0, OXYGEN = 1, ARGON = 2, RESIST = 3, DEVELOPER = 4, HF = 5, BCL3 = 6, HCL = 7, LYE = 8, CHLORINE = 9, TANKS = 10,
@@ -53,7 +52,6 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
             NODE_FLUID = {OXYGEN, LYE, HYDROGEN, FLUORINE, DEVELOPER, HF, BCL3, HCL, OIL, RESIST};
     /** What makes a fluid (both by-products of the brine - one operation). */
     private static final int[] MAKER = {-1, AIR, AIR, REFINE, DEVELOP, ACID, DOPE, BURN, BRINE, BRINE, SALT, LITHIUM, COAL};
-    private static final int C_KIND = C_RADIATOR + 1;
 
     /** The by-products with a switch: these tanks, then the plates. */
     private static final int[] SPILLS = {OXYGEN, ARGON, LYE, CHLORINE};
@@ -91,11 +89,15 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     private final int[] second = new int[LINES], running = new int[LINES];
     /** When each operation began last: of equally wanted ones the longest idle goes first. */
     private final int[] began = new int[NODES], wanted = new int[NODES];
-    private int head, begun;
+    /** How empty each line's stock is in quarters, 0..3 (4 - it needs nothing). */
+    private final int[] empty = new int[LINES];
+    private final java.util.Map<Integer, Integer> known = new java.util.HashMap<Integer, Integer>();
+    private static ItemStack[] samples;
+    private int head, begun, capacity;
     private boolean jam;
 
     public TileEntityFactoryChemSC() {
-        super(Tier.HV, SIDE, NODES, MACHINES.length, SLOTS);
+        super(Tier.HV, SIDE, MACHINES, NODE_KIND, SLOTS);
         info[I_WAIT] = 1 << PLATES;
     }
 
@@ -126,64 +128,6 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     @Override
     public int info(int line, int what) {
         return info[FIRST_LINE + line * LINE_INFOS + what];
-    }
-
-    // ------------------------------------------------------------------ the machines
-
-    @Override
-    public int kinds() {
-        return MACHINES.length;
-    }
-
-    @Override
-    public MachineType kind(int kind) {
-        return MACHINES[kind];
-    }
-
-    @Override
-    public int machines(int kind) {
-        return count(C_KIND + kind);
-    }
-
-    public MachineType machineOf(int node) {
-        return MACHINES[NODE_KIND[node]];
-    }
-
-    @Override
-    int groupOf(MachineType t) {
-        return java.util.Arrays.asList(MACHINES).indexOf(t);
-    }
-
-    @Override
-    int machineCode(MachineType t) {
-        int k = groupOf(t);
-        return k < 0 ? C_WRONG | BAD : C_KIND + k;
-    }
-
-    @Override
-    public MachineType machineAt(int code) {
-        int k = code - C_KIND;
-        return k >= 0 && k < MACHINES.length ? MACHINES[k] : null;
-    }
-
-    @Override
-    boolean equipped(int[] count) {
-        for (int n : count) {
-            if (n == 0) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public int stageCount(int node) {
-        return stageCount[NODE_KIND[node]];
-    }
-
-    @Override
-    int nodeOf(Station s) {
-        return s.node;
     }
 
     // ------------------------------------------------------------------ the fluids and the materials
@@ -235,18 +179,28 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     }
 
     public static ItemStack sample(int material) {
-        return material == M_HALITE ? new ItemStack(ModBlocks.oreSC, 1, OreEntry.HALITE.meta()) : material == M_COAL ? new ItemStack(Items.coal)
-                : material == M_LITHIUM ? ModItems.crushedOre.stackOf(Material.LITHIUM) : ModItems.dust.stackOf(Material.PLATINUM);
+        if (samples == null) {
+            samples = new ItemStack[]{new ItemStack(ModBlocks.oreSC, 1, OreEntry.HALITE.meta()), new ItemStack(Items.coal),
+                    ModItems.crushedOre.stackOf(Material.LITHIUM), ModItems.dust.stackOf(Material.PLATINUM)};
+        }
+        return samples[material].copy();
     }
 
     /** -1: no material of the plant's. */
-    private static int material(ItemStack s) {
-        for (int m = 0; m < MATERIALS && s != null; m++) {
-            if (MachineRecipe.isSameIngredient(s, sample(m))) {
-                return m;
-            }
+    private int material(ItemStack s) {
+        if (s == null) {
+            return -1;
         }
-        return -1;
+        int key = net.minecraft.item.Item.getIdFromItem(s.getItem()) << 16 | s.getItemDamage() & 0xFFFF;
+        Integer m = known.get(key);
+        if (m == null) {
+            m = -1;
+            for (int i = 0; i < MATERIALS && m < 0; i++) {
+                m = MachineRecipe.isSameIngredient(s, sample(i)) ? i : -1;
+            }
+            known.put(key, m);
+        }
+        return m;
     }
 
     public int stock(int material) {
@@ -336,15 +290,18 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     private void giveNeighbours() {
         for (int i = 0; i < hatchCount(); i++) {
             int[] h = hatch(i);
-            TileEntity mine = worldObj.getTileEntity(h[0], h[1], h[2]);
+            TileEntityFactoryHatchSC mine = h[3] == 0 || h[4] == TileEntityFactoryHatchSC.MODE_IN ? null : hatchTile(h);
+            if (mine == null) {
+                continue;
+            }
             for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
                 int x = h[0] + d.offsetX, y = h[1] + d.offsetY, z = h[2] + d.offsetZ;
-                TileEntity te = h[3] == 0 || h[4] == TileEntityFactoryHatchSC.MODE_IN || !worldObj.blockExists(x, y, z) ? null : worldObj.getTileEntity(x, y, z);
-                if (!(te instanceof TileEntityFactoryHatchSC) || !(mine instanceof TileEntityFactoryHatchSC)) {
+                TileEntity te = worldObj.blockExists(x, y, z) ? worldObj.getTileEntity(x, y, z) : null;
+                if (!(te instanceof TileEntityFactoryHatchSC)) {
                     continue;
                 }
                 TileEntityFactorySC other = ((TileEntityFactoryHatchSC) te).link().controller();
-                int only = ((TileEntityFactoryHatchSC) mine).fluid();
+                int only = mine.fluid();
                 for (int f = 0; f < TANKS && other != null && !(other instanceof TileEntityFactoryChemSC); f++) {
                     int n = Math.min(GIVE, info[f] - (f == WATER ? OWN_WATER : 0));
                     if (n > 0 && (only == 0 || only == f)) {
@@ -388,9 +345,9 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
             markDirty();
         } else if (what >= OWN_HATCH && what - OWN_HATCH < hatchCount()) {
             int[] h = hatch(what - OWN_HATCH);
-            TileEntity te = worldObj.getTileEntity(h[0], h[1], h[2]);
-            if (h[3] != 0 && te instanceof TileEntityFactoryHatchSC) {
-                ((TileEntityFactoryHatchSC) te).setFluid((((TileEntityFactoryHatchSC) te).fluid() + 1) % TANKS);
+            TileEntityFactoryHatchSC hatch = hatchTile(h);
+            if (h[3] != 0 && hatch != null) {
+                hatch.setFluid((hatch.fluid() + 1) % TANKS);
             }
         }
     }
@@ -424,7 +381,6 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     @Override
     void insertOutput(ItemStack s) {
         merge(s, FIRST_OUT, FIRST_OUT + OUTS, OUTS);
-        markDirty();
     }
 
     /** The plates go out; no room - they wait, or are thrown away. */
@@ -454,14 +410,10 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     }
 
     @Override
-    public List<ItemStack> dropsOnBreak() {
-        for (Station s : stations) {
-            s.job = carries(s.node) ? s.job : null;
+    void drops(Station s, List<ItemStack> to) {
+        if (carries(s.node)) {
+            super.drops(s, to);
         }
-        for (Station s : loadedJobs) {
-            s.job = carries(s.node) ? s.job : null;
-        }
-        return super.dropsOnBreak();
     }
 
     /** A machine is gone: what it took comes back. */
@@ -491,6 +443,7 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     // ------------------------------------------------------------------ the work
 
     private void foresee() {
+        capacity = tankCapacity();
         System.arraycopy(info, 0, soon, 0, FLUIDS);
         for (Station s : stations) {
             if (s.job != null) {
@@ -516,7 +469,7 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     /** An operation's next portion of fluid f fits into its tank. */
     private boolean room(int node, int f) {
         int k = flows[node][2] == f ? 2 : 3;
-        return flows[node][k] != f || soon[f] + flow(node, k).amount <= tankCapacity();
+        return flows[node][k] != f || soon[f] + flow(node, k).amount <= capacity;
     }
 
     /** The line's stock isn't full and what comes next fits. */
@@ -529,8 +482,8 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     private int want(int node) {
         int best = 4;
         for (int l = 0; l < LINES; l++) {
-            if (needs(l) && serves(node, MAKER[l + 1])) {
-                best = Math.min(best, soon[l + 1] * 4 / (target[l] * BUCKET));
+            if (empty[l] < best && serves(node, MAKER[l + 1])) {
+                best = empty[l];
             }
         }
         return best;
@@ -588,14 +541,20 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
     /** The fluids an operation would take are being saved up for one that waits longer (it takes two, and the others would snatch one). */
     private boolean saved(int node) {
         for (int o = 0; o < NODES; o++) {
-            if (wanted[o] > wanted[node] || began[o] >= began[node] || (state(o) & 255) < L_QUEUE || enough(o, false)) {
-                continue;
+            if (wanted[o] <= wanted[node] && began[o] < began[node] && recipe(o) != null && rivals(node, o) && !enough(o, false)
+                    && (state(o) & 255) >= L_QUEUE) {
+                return true;
             }
-            for (int k = 0; k < 4; k++) {
-                int f = flows[node][k / 2], of = flows[o][k % 2];
-                if (f > WATER && f == of && info[f] - flow(node, k / 2).amount < flow(o, k % 2).amount) {
-                    return true;
-                }
+        }
+        return false;
+    }
+
+    /** They take the same fluid, and after `node` there is too little of it for `o`. */
+    private boolean rivals(int node, int o) {
+        for (int k = 0; k < 4; k++) {
+            int f = flows[node][k / 2];
+            if (f > WATER && f == flows[o][k % 2] && info[f] - flow(node, k / 2).amount < flow(o, k % 2).amount) {
+                return true;
             }
         }
         return false;
@@ -603,6 +562,9 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
 
     private void lookAhead() {
         foresee();
+        for (int l = 0; l < LINES; l++) {
+            empty[l] = needs(l) ? soon[l + 1] * 4 / (target[l] * BUCKET) : 4;
+        }
         for (int node = 0; node < NODES; node++) {
             wanted[node] = want(node);
         }
@@ -662,9 +624,7 @@ public class TileEntityFactoryChemSC extends TileEntityFactorySC implements Fact
         MachineRecipe r = recipe(st.node);
         st.job = null;
         st.progress = 0;
-        TileEntity te = worldObj.getTileEntity(st.x, st.y, st.z);
-        int quality = te instanceof TileEntityMachineSC ? ((TileEntityMachineSC) te).upgradeCount(UpgradeType.QUALITY) : 0;
-        if (r != null && RAND.nextFloat() >= r.defectChance * (float) Math.pow(0.5, quality)) {
+        if (r != null && RAND.nextFloat() >= defect(st, r, false)) {
             store(r.fluidOutputA);
             store(r.fluidOutputB);
             for (ItemStack o : r.outputs) {

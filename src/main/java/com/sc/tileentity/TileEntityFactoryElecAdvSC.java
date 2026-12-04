@@ -60,8 +60,10 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
     private static final int[] DIES_FOR = {1, 1, 2, 4, 1, 0}, COPPER_FOR = {0, 1, 2, 3, 0, 3};
     private static final int[] HATCH = hatch(TOOLS_ADV, INPUTS);
 
-    private final boolean[] on = {true, true, true, true, false, false};
-    private final int[] order = new int[LINES], made = new int[LINES], stuck = new int[LINES], second = new int[LINES], running = new int[LINES];
+    private final LineOrdersSC orders = new LineOrdersSC(true, true, true, true, false, false);
+    private final boolean[] on = orders.on;
+    private final int[] order = orders.order, made = orders.made;
+    private final int[] stuck = new int[LINES], second = new int[LINES], running = new int[LINES];
     private final int[][] ring = new int[LINES][RATE_SECONDS];
     private final MachineRecipe[] recipes = new MachineRecipe[ALL];
     private final Map<Integer, Integer> known = new HashMap<Integer, Integer>();
@@ -300,11 +302,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
         for (int l = 0; l < LINES; l++) {
             kept += on[l] && !same(product(l), s) && !has(product(l)) ? 1 : 0;
         }
-        int before = s.stackSize;
         merge(s, FIRST_OUT, FIRST_OUT + OUTS, sorting ? OUTS : Math.max(has ? 0 : 1, free - kept));
-        if (s.stackSize != before) {
-            markDirty();
-        }
     }
 
     /** The outputs hold it (null - the scrap). */
@@ -377,7 +375,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
 
     /** It has an order and the order is done. */
     private boolean ordered(int l) {
-        return order[l] > 0 && made[l] >= order[l];
+        return orders.done(l);
     }
 
     /** One more piece of a line is wanted. */
@@ -405,25 +403,16 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
 
     @Override
     public void toggleLine(int l) {
-        if (l < 0 || l >= LINES) {
-            return;
+        if (orders.toggle(l)) {
+            changed();
         }
-        if (ordered(l)) {                                        // a done order is taken off with the switch
-            order[l] = 0;
-            made[l] = 0;
-        }
-        on[l] = !on[l];
-        changed();
     }
 
     @Override
     public void changeOrder(int l, int by) {
-        if (l < 0 || l >= LINES) {
-            return;
+        if (orders.change(l, by)) {
+            changed();
         }
-        order[l] = Math.max(0, Math.min(ORDER_MAX, order[l] + by));
-        made[l] = order[l] == 0 ? 0 : made[l];
-        changed();
     }
 
     private void changed() {
@@ -557,16 +546,11 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
     }
 
     @Override
-    public List<ItemStack> dropsOnBreak() {
-        int packages = stageBusy(PROCESSOR);
-        for (Station s : loadedJobs) {
-            packages += s.job != null && s.node == PROCESSOR ? 1 : 0;
+    void drops(Station s, List<ItemStack> to) {
+        super.drops(s, to);
+        if (s.node == PROCESSOR) {
+            to.add(sample(M_PACKAGE).copy());
         }
-        List<ItemStack> all = super.dropsOnBreak();
-        for (int i = 0; i < packages; i++) {
-            all.add(sample(M_PACKAGE).copy());
-        }
-        return all;
     }
 
     /** The chips' recipes are worked out whole, whatever number of dies they take. */
@@ -729,12 +713,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
             return;
         }
         NBTTagCompound t = nbt.getCompoundTag("scFactoryElecAdv");
-        int[] o = t.getIntArray("order"), m = t.getIntArray("made");
-        for (int l = 0; l < LINES; l++) {
-            on[l] = (t.getInteger("on") >> l & 1) != 0;
-            order[l] = l < o.length ? Math.max(0, Math.min(ORDER_MAX, o[l])) : 0;
-            made[l] = l < m.length ? m[l] : 0;
-        }
+        orders.read(t);
         info[P_OPEN] = Math.max(0, Math.min(PER_COMPOUND, t.getInteger("open")));
     }
 
@@ -742,13 +721,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
     public void writeToNBT(NBTTagCompound nbt) {
         super.writeToNBT(nbt);
         NBTTagCompound t = new NBTTagCompound();
-        int bits = 0;
-        for (int l = 0; l < LINES; l++) {
-            bits |= on[l] ? 1 << l : 0;
-        }
-        t.setInteger("on", bits);
-        t.setIntArray("order", order.clone());
-        t.setIntArray("made", made.clone());
+        orders.write(t);
         t.setInteger("open", info[P_OPEN]);
         nbt.setTag("scFactoryElecAdv", t);
     }

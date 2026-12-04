@@ -37,7 +37,7 @@ import net.minecraftforge.fluids.FluidTankInfo;
  * The Improved Electronics Plant (TileEntityFactoryElecAdvSC) goes on from the dies: the kinds of machines, the operations and the tools are
  * each plant's own (the constructor).
  */
-public class TileEntityFactoryElecSC extends TileEntityFactorySC {
+public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
 
     /** The operations, in order; OUT - the outputs. */
     public static final int SAW = 0, OXIDIZE = 1, RESIST = 2, EXPOSE = 3, ETCH = 4, IMPLANT = 5, ANNEAL = 6, SPUTTER = 7, DICE = 8, NODES = 9;
@@ -45,10 +45,8 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     /** The kinds of machines. */
     public static final MachineType[] MACHINES = {MachineType.WIRE_SAW, MachineType.OXIDATION_FURNACE, MachineType.PHOTORESIST_COATER, MachineType.STEPPER,
             MachineType.ETCHING_BATH, MachineType.ION_IMPLANTER, MachineType.SPUTTERER, MachineType.DICING_SAW};
-    public static final int KINDS = 8;
+    public static final int KINDS = MACHINES.length;
     private static final int[] NODE_KIND = {0, 1, 2, 3, 4, 5, 1, 6, 7};
-    /** The cells: a kind's machine (after the last one - the better stepper). */
-    private static final int C_KIND = C_RADIATOR + 1;
 
     /** The tools: wire, photomask, target, blade - in use, then the spare ones. */
     public static final int TOOLS = 4, FIRST_TOOL = SLOTS, INGOTS = 6, OUTS = 8;
@@ -71,9 +69,11 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     private static final float DEFECTS = 0.5F;
     private static final Random RAND = new Random();
 
-    /** This plant's kinds of machines; the kind and the tool of each operation; how many tools and input slots it has. */
-    private final MachineType[] kinds;
-    private final int[] nodeKind, nodeTool;
+    /** What each piece is, by operation (shared: not to be changed). */
+    private static ItemStack[] pieces;
+
+    /** The tool of each operation; how many tools and input slots it has. */
+    private final int[] nodeTool;
     private final int tools, ins;
     final int[] info;
     private final int[] ring = new int[RATE_SECONDS];
@@ -84,9 +84,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     }
 
     TileEntityFactoryElecSC(int side, MachineType[] kinds, int[] nodeKind, int[] nodeTool, int tools, int ins, int infos) {
-        super(Tier.HV, side, nodeKind.length, kinds.length, SLOTS + tools * 2);
-        this.kinds = kinds;
-        this.nodeKind = nodeKind;
+        super(Tier.HV, side, kinds, nodeKind, SLOTS + tools * 2);
         this.nodeTool = nodeTool;
         this.tools = tools;
         this.ins = ins;
@@ -102,17 +100,13 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
         return all;
     }
 
-    /** How many tools, input slots and kinds of machines it has. */
+    /** How many tools and input slots it has. */
     public int tools() {
         return tools;
     }
 
     public int inputs() {
         return ins;
-    }
-
-    public int kinds() {
-        return kinds.length;
     }
 
     @Override
@@ -141,68 +135,29 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
 
     // ------------------------------------------------------------------ the machines
 
-    public MachineType machineOf(int node) {
-        return kinds[nodeKind[node]];
-    }
-
     public int kindOf(int node) {
         return nodeKind[node];
     }
 
+    /** The better stepper is a stepper too; its cell's code comes after the last kind's. */
     @Override
     int groupOf(MachineType t) {
-        for (int k = 0; k < kinds.length; k++) {
-            if (kinds[k] == t || t == MachineType.STEPPER_EV && kinds[k] == MachineType.STEPPER) {
-                return k;
-            }
-        }
-        return -1;
+        return super.groupOf(t == MachineType.STEPPER_EV ? MachineType.STEPPER : t);
     }
 
     @Override
     int machineCode(MachineType t) {
-        int k = groupOf(t);
-        return k < 0 ? C_WRONG | BAD : C_KIND + (t == MachineType.STEPPER_EV ? kinds.length : k);
+        return t == MachineType.STEPPER_EV ? C_KIND + kinds.length : super.machineCode(t);
     }
 
     @Override
     public MachineType machineAt(int code) {
-        int k = code - C_KIND;
-        return k == kinds.length ? MachineType.STEPPER_EV : k >= 0 && k < kinds.length ? kinds[k] : null;
+        return code == C_KIND + kinds.length ? MachineType.STEPPER_EV : super.machineAt(code);
     }
 
-    /** Machines of a kind in the box (the screen's count). */
+    @Override
     public int machines(int kind) {
-        return count(C_KIND + kind) + (kinds[kind] == MachineType.STEPPER ? count(C_KIND + kinds.length) : 0);
-    }
-
-    public MachineType kind(int kind) {
-        return kinds[kind];
-    }
-
-    /** Without this kind the plant doesn't form. */
-    public boolean required(int kind) {
-        return true;
-    }
-
-    @Override
-    boolean equipped(int[] count) {
-        for (int k = 0; k < count.length; k++) {
-            if (count[k] == 0 && required(k)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public int stageCount(int node) {
-        return stageCount[nodeKind[node]];
-    }
-
-    @Override
-    int nodeOf(Station s) {
-        return s.node;
+        return super.machines(kind) + (kinds[kind] == MachineType.STEPPER ? count(C_KIND + kinds.length) : 0);
     }
 
     // ------------------------------------------------------------------ the pieces and the recipes
@@ -214,7 +169,14 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     }
 
     private static ItemStack piece(int node) {
-        return ModItems.siliconMaterial.stackOf(SiliconMaterial.values()[SiliconMaterial.SI_INGOT.ordinal() + node]);
+        if (pieces == null) {
+            ItemStack[] all = new ItemStack[NODES + 1];
+            for (int i = 0; i < all.length; i++) {
+                all[i] = ModItems.siliconMaterial.stackOf(SiliconMaterial.values()[SiliconMaterial.SI_INGOT.ordinal() + i]);
+            }
+            pieces = all;
+        }
+        return pieces[node];
     }
 
     @Override
@@ -472,7 +434,6 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     @Override
     void insertOutput(ItemStack s) {
         merge(s, FIRST_OUT, FIRST_OUT + OUTS, OUTS);
-        markDirty();
     }
 
     @Override
@@ -600,10 +561,9 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
         return true;
     }
 
-    private float defect(Station s, MachineRecipe r, boolean overheated) {
-        net.minecraft.tileentity.TileEntity te = worldObj.getTileEntity(s.x, s.y, s.z);
-        int quality = te instanceof TileEntityMachineSC ? ((TileEntityMachineSC) te).upgradeCount(UpgradeType.QUALITY) : 0;
-        return Math.min(1F, r.defectChance * (overheated ? 2 : 1)) * DEFECTS * (float) Math.pow(0.5, quality);
+    @Override
+    float defect(Station s, MachineRecipe r, boolean overheated) {
+        return super.defect(s, r, overheated) * DEFECTS;
     }
 
     @Override
@@ -648,8 +608,8 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
         int radiators = count(C_RADIATOR), need = 0, hot = 0;
         for (Station s : stations) {
             if (s.type.heatCapable) {
-                net.minecraft.tileentity.TileEntity te = worldObj.getTileEntity(s.x, s.y, s.z);
-                int own = te instanceof TileEntityMachineSC ? Math.min(SINKS, ((TileEntityMachineSC) te).upgradeCount(UpgradeType.HEAT_SINK)) : 0;
+                TileEntityMachineSC m = tile(s);
+                int own = m == null ? 0 : Math.min(SINKS, m.upgradeCount(UpgradeType.HEAT_SINK));
                 int given = Math.min(SINKS - own, radiators);
                 radiators -= given;
                 need += SINKS - own;
@@ -714,8 +674,8 @@ public class TileEntityFactoryElecSC extends TileEntityFactorySC {
     int ticks(int node) {
         Station s = machine(node);
         MachineRecipe r = s == null ? null : recipe(s.type, node);
-        net.minecraft.tileentity.TileEntity te = r == null ? null : worldObj.getTileEntity(s.x, s.y, s.z);
-        return te instanceof TileEntityMachineSC ? share(((TileEntityMachineSC) te).effectiveTicks(r, upgradeCount(UpgradeType.OVERCLOCKER)), r) : 0;
+        TileEntityMachineSC m = r == null ? null : tile(s);
+        return m == null ? 0 : share(m.effectiveTicks(r, upgradeCount(UpgradeType.OVERCLOCKER)), r);
     }
 
     private void queue(int node, ItemStack s) {

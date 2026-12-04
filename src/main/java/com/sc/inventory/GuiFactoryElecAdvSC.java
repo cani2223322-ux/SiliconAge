@@ -40,7 +40,6 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
     }
 
     private final TileEntityFactoryElecAdvSC adv;
-    private final GuiFactoryListSC list;
 
     GuiFactoryElecAdvSC(GuiFactorySC gui, ContainerFactorySC box, TileEntityFactoryElecAdvSC te) {
         super(gui, box, te);
@@ -130,29 +129,10 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
         return whole() && list.line >= 0 ? Lang.tr(C + "all") : list.backText();
     }
 
-    @Override
-    void back() {
-        if (whole()) {
-            list.line = -1;
-        } else {
-            super.back();
-        }
-    }
-
-    @Override
-    boolean click(int x, int y) {
-        return list.clickable() && super.click(x, y);
-    }
-
     /** In the scheme - every machine of the line. */
     @Override
     int[] taken() {
         return close() ? super.taken() : row();
-    }
-
-    @Override
-    void background(int x, int y) {
-        list.background(x, y);
     }
 
     // ------------------------------------------------------------------ a line's scheme

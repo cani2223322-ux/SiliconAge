@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.World;
@@ -66,10 +65,8 @@ public class BlockWaterIntakeSC extends Block {
             TileEntityWaterIntakeSC intake = (TileEntityWaterIntakeSC) te;
             int sources = intake.getSources();
             boolean works = sources >= TileEntityMachineSC.PUMP_SOURCES;
-            ChatComponentTranslation msg = new ChatComponentTranslation(works ? "sc.intake.msg.ok" : "sc.intake.msg.dry",
+            com.sc.util.PlayerMsgSC.tell(player, works ? EnumChatFormatting.AQUA : EnumChatFormatting.GOLD, works ? "sc.intake.msg.ok" : "sc.intake.msg.dry",
                     sources, TileEntityMachineSC.PUMP_SOURCES, intake.getWater(), TileEntityWaterIntakeSC.TANK, TileEntityWaterIntakeSC.RATE);
-            msg.getChatStyle().setColor(works ? EnumChatFormatting.AQUA : EnumChatFormatting.GOLD);
-            player.addChatComponentMessage(msg);
         }
         return true;
     }

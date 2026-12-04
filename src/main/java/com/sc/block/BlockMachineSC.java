@@ -198,6 +198,9 @@ public class BlockMachineSC extends Block {
         // placed switched off: nothing can overvolt it before its upgrades are in and it's switched on
         if (te instanceof TileEntityMachineSC) {
             ((TileEntityMachineSC) te).setPowerOn(false);
+            if (((TileEntityMachineSC) te).getMachineType() == MachineType.PLANTATION && placer instanceof net.minecraft.entity.player.EntityPlayer) {
+                ((TileEntityMachineSC) te).setPlantOwner((net.minecraft.entity.player.EntityPlayer) placer);
+            }
             if (stack.hasTagCompound()) {
                 ((TileEntityMachineSC) te).setRedstoneMode(stack.getTagCompound().getInteger(TileEntityMachineSC.ITEM_REDSTONE_KEY));
             }

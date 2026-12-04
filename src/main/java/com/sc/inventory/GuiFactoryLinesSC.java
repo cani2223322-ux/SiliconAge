@@ -2,8 +2,6 @@ package com.sc.inventory;
 
 import static com.sc.tileentity.TileEntityFactoryAdvSC.*;
 
-import java.util.List;
-
 import com.sc.block.BlockMachineSC;
 import com.sc.init.ModBlocks;
 import com.sc.init.ModFluids;
@@ -16,7 +14,6 @@ import com.sc.tileentity.TileEntityFactorySC;
 import com.sc.util.Material;
 import com.sc.util.OreEntry;
 
-import net.minecraft.client.gui.GuiButton;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.Fluid;
@@ -41,7 +38,6 @@ final class GuiFactoryLinesSC extends GuiFactoryViewSC {
     private final ItemStack[] ores = {ore(OreEntry.CHALCOPYRITE), ore(OreEntry.MAGNESITE), ore(OreEntry.BAUXITE), new ItemStack(Items.coal), ore(OreEntry.ILMENITE)},
             metals = {ingot(Material.COPPER), ingot(Material.MAGNESIUM), ingot(Material.ALUMINIUM), ingot(Material.STEEL), ingot(Material.TITANIUM)};
     private final ItemStack halite = ore(OreEntry.HALITE), disposal = new ItemStack(ModBlocks.disposalTank);
-    private final GuiFactoryListSC list;
 
     GuiFactoryLinesSC(GuiFactorySC gui, ContainerFactorySC box, TileEntityFactoryAdvSC te) {
         super(gui, box, te);
@@ -105,44 +101,10 @@ final class GuiFactoryLinesSC extends GuiFactoryViewSC {
         }
     }
 
-    @Override
-    void buttons(int x, int y, List<GuiButton> to) {
-        list.buttons(x, y, to);
-    }
-
-    @Override
-    void refresh(boolean shown) {
-        list.refresh(shown);
-    }
-
-    @Override
-    boolean action(GuiButton b) {
-        return list.action(b);
-    }
-
-    @Override
-    String backText() {
-        return list.backText();
-    }
-
-    @Override
-    void back() {
-        if (whole()) {
-            list.line = -1;
-        } else {
-            super.back();
-        }
-    }
-
     /** In the scheme - every machine of the line. */
     @Override
     int[] taken() {
         return close() ? super.taken() : row();
-    }
-
-    @Override
-    boolean click(int x, int y) {
-        return list.clickable() && super.click(x, y);
     }
 
     @Override
@@ -153,11 +115,6 @@ final class GuiFactoryLinesSC extends GuiFactoryViewSC {
             list.draw();
             list.power(adv.info(P_NEED), adv.info(P_INCOME));
         }
-    }
-
-    @Override
-    void background(int x, int y) {
-        list.background(x, y);
     }
 
     private int state(int l) {
@@ -295,11 +252,6 @@ final class GuiFactoryLinesSC extends GuiFactoryViewSC {
             part(com.sc.block.BlockFactorySC.FLUID_HATCH, 162, c - 2);
         }
         hover(162, c - 2, 16, 16, Lang.tr(L + (tank ? "lye.gone" : "lye.out")));
-    }
-
-    private void source(ItemStack s, int x, int y) {
-        gui.item(s, x, y);
-        hover(x, y, 16, 16, s.getDisplayName());
     }
 
     private boolean flows() {

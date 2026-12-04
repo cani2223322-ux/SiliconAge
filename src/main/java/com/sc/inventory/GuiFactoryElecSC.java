@@ -129,11 +129,6 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
         hover(235, SY + 106, 72, 10, Lang.tr(E + "lost.help"));
     }
 
-    void source(ItemStack s, int x, int y) {
-        gui.item(s, x, y);
-        hover(x, y, 16, 16, s.getDisplayName());
-    }
-
     void wafer(int s, int x, int y) {
         small(pieces[s], x, y);
         hover(x, y, 12, 12, pieces[s].getDisplayName());
@@ -330,11 +325,6 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
             y += 9;
         }
         return y;
-    }
-
-    @Override
-    String own(int s) {
-        return "";
     }
 
     @Override

@@ -1095,8 +1095,7 @@ public class GuiMachineSC extends GuiContainer {
         }
         net.minecraftforge.common.util.ForgeDirection d = net.minecraftforge.common.util.ForgeDirection.getOrientation(f);
         int bx = machine.xCoord + d.offsetX, by = machine.yCoord + d.offsetY, bz = machine.zCoord + d.offsetZ;
-        net.minecraft.block.Block b = w.getBlock(bx, by, bz);
-        if ((b == net.minecraft.init.Blocks.water || b == net.minecraft.init.Blocks.flowing_water) && w.getBlockMetadata(bx, by, bz) == 0) {
+        if (TileEntityMachineSC.isWaterSource(w, bx, by, bz)) {
             return 1;
         }
         net.minecraft.tileentity.TileEntity te = w.getTileEntity(bx, by, bz);

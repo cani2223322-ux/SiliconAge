@@ -49,6 +49,7 @@ public class WorldTestHeveaSC {
         }
         if (ticks == 60) {
             plantationStart(w);
+            protection(w);
         }
         if (m != null && ticks > 60 && ticks < 1200) {
             m.setEnergyStoredClient(m.getMaxEnergyStored());
@@ -174,6 +175,76 @@ public class WorldTestHeveaSC {
         m.setInventorySlotContents(0, new ItemStack(ModBlocks.heveaSapling, 8));
         m.setInventorySlotContents(1, new ItemStack(Items.dye, 32, 15));
         m.setEnergyStoredClient(m.getMaxEnergyStored());
+    }
+
+    /** Another player's private field and another mod's claim keep a controller out; one without an owner works inside its own field only. */
+    private static void protection(World w) {
+        int px = PX + 60;
+        w.setBlock(px, Y, Z, BlockMachineSC.blockFor(MachineType.PLANTATION), BlockMachineSC.metaFor(MachineType.PLANTATION), 3);
+        TileEntityMachineSC c = (TileEntityMachineSC) w.getTileEntity(px, Y, Z);
+        w.setBlock(px + 4, Y, Z, ModBlocks.fieldGeneratorSC);
+        com.sc.tileentity.TileEntityFieldGeneratorSC f = (com.sc.tileentity.TileEntityFieldGeneratorSC) w.getTileEntity(px + 4, Y, Z);
+        String said;
+        boolean ok = false;
+        try {
+            f.setOwner("Neighbour");
+            set(f, "active", Boolean.TRUE);
+            set(f, "master", Boolean.TRUE);
+            set(f, "flags", Integer.valueOf(com.sc.tileentity.TileEntityFieldGeneratorSC.F_PRIVATE));
+            java.lang.reflect.Field all = com.sc.tileentity.TileEntityFieldGeneratorSC.class.getDeclaredField("ACTIVE");
+            all.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            java.util.Set<Object> active = (java.util.Set<Object>) all.get(null);
+            active.add(f);
+            int far = px + 4;
+            while (f.fieldContains(far + 0.5, Y + 0.5, Z + 0.5)) {
+                far++;
+            }
+            boolean inside = f.fieldContains(px + 0.5, Y + 0.5, Z + 0.5), noOwner = c.mayTend(px + 4, Y, Z);
+            owner(c, "Stranger");
+            boolean stranger = c.mayTend(px + 4, Y, Z), outside = c.mayTend(far + 1, Y, Z);
+            owner(c, "neighbour");
+            boolean own = c.mayTend(px + 4, Y, Z);
+            active.remove(f);
+            Claim claim = new Claim();
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(claim);
+            owner(c, "Stranger");
+            boolean claimed = c.mayTend(px + 4, Y, Z);
+            owner(c, "Friend");
+            boolean friend = c.mayTend(px + 4, Y, Z);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(claim);
+            ok = noOwner == inside && !stranger && outside && own && !claimed && friend;
+            said = "without an owner " + noOwner + " (it stands in the field: " + inside + "), a stranger's " + stranger + ", outside the field " + outside
+                    + ", the field owner's " + own + "; in another mod's claim a stranger's " + claimed + ", a friend's " + friend;
+        } catch (Exception e) {
+            said = e.toString();
+        }
+        w.setBlockToAir(px, Y, Z);
+        w.setBlockToAir(px + 4, Y, Z);
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " plantation protection: " + said);
+    }
+
+    private static void set(Object o, String field, Object v) throws Exception {
+        java.lang.reflect.Field f = com.sc.tileentity.TileEntityFieldGeneratorSC.class.getDeclaredField(field);
+        f.setAccessible(true);
+        f.set(o, v);
+    }
+
+    private static void owner(TileEntityMachineSC c, String name) {
+        net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();
+        c.writeToNBT(t);
+        t.setString("PlantOwner", name);
+        c.readFromNBT(t);
+    }
+
+    /** Another mod's claim: a stranger may break nothing. */
+    public static class Claim {
+        @SubscribeEvent
+        public void onBreak(net.minecraftforge.event.world.BlockEvent.BreakEvent e) {
+            if ("Stranger".equals(e.getPlayer().getCommandSenderName())) {
+                e.setCanceled(true);
+            }
+        }
     }
 
     private void plantationCheck(World w) {
