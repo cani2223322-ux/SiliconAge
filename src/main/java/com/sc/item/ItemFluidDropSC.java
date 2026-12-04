@@ -45,7 +45,10 @@ public class ItemFluidDropSC extends Item {
         setUnlocalizedName(Reference.ASSETS + ".fluidDrop");
     }
 
-    /** Every fluid a machine recipe or generator uses, alphabetically (built once recipes exist). */
+    /**
+     * Every fluid a machine recipe or generator uses, alphabetically. Kept once the game has loaded: other mods ask for the items while
+     * the recipes are still being registered, and the list kept then missed TiCl4, HF and a dozen others for good (2026-12-04).
+     */
     public static List<String> names() {
         if (names == null || names.isEmpty()) {
             java.util.Set<String> set = new java.util.TreeSet<String>();
@@ -71,7 +74,10 @@ public class ItemFluidDropSC extends Item {
                 }
             }
             List<String> list = new ArrayList<String>(set);
-            names = set.isEmpty() ? list : Collections.unmodifiableList(list);
+            if (set.isEmpty() || !cpw.mods.fml.common.Loader.instance().hasReachedState(cpw.mods.fml.common.LoaderState.AVAILABLE)) {
+                return list;
+            }
+            names = Collections.unmodifiableList(list);
         }
         return names;
     }

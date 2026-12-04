@@ -65,6 +65,7 @@ public final class PackCheckSC {
             World w = srv != null && srv.worldServers.length > 0 ? srv.worldServers[0] : mc.theWorld;
             write(new File(dir, "recipe-conflicts.txt"), RecipeConflictsSC.run(w));
             if (Loader.isModLoaded("NotEnoughItems")) {
+                write(new File(dir, "nei-fluids.txt"), com.sc.nei.NeiCoverageSC.fluids());
                 write(new File(dir, "nei-coverage.txt"), com.sc.nei.NeiCoverageSC.run());
             }
             write(new File(dir, "done.txt"), java.util.Collections.singletonList("ok, NEI handlers " + h));

@@ -119,6 +119,44 @@ public final class NeiCoverageSC {
         return out;
     }
 
+    /** Every fluid a machine makes or takes: a click on its tank must find the machines that make it. */
+    public static List<String> fluids() {
+        Set<String> made = new java.util.TreeSet<String>(), all = new java.util.TreeSet<String>();
+        for (com.sc.machine.MachineType t : com.sc.machine.MachineType.values()) {
+            for (com.sc.machine.MachineRecipe r : com.sc.machine.RecipeRegistry.recipesFor(t)) {
+                net.minecraftforge.fluids.FluidStack[] f = {r.fluidOutputA, r.fluidOutputB, r.fluidInputA, r.fluidInputB};
+                for (int i = 0; i < 4; i++) {
+                    if (f[i] != null) {
+                        all.add(f[i].getFluid().getName());
+                        if (i < 2) {
+                            made.add(f[i].getFluid().getName());
+                        }
+                    }
+                }
+            }
+        }
+        List<String> out = new ArrayList<String>();
+        out.add("# fluids " + all.size() + ", drops " + com.sc.item.ItemFluidDropSC.names().size());
+        for (String n : all) {
+            ItemStack s = com.sc.item.ItemFluidDropSC.stackOf(net.minecraftforge.fluids.FluidRegistry.getFluid(n));
+            String pages = "";
+            int found = 0;
+            for (ICraftingHandler h : new ArrayList<ICraftingHandler>(GuiCraftingRecipe.craftinghandlers)) {
+                try {
+                    ICraftingHandler hh = s == null ? null : h.getRecipeHandler("item", s);
+                    if (hh != null && hh.numRecipes() > 0) {
+                        found += hh.numRecipes();
+                        pages += " " + hh.getRecipeName() + " " + hh.numRecipes();
+                    }
+                } catch (Throwable e) {
+                    pages += " " + h.getClass().getSimpleName() + ": " + e;
+                }
+            }
+            out.add((s == null ? "NO DROP " : found == 0 && made.contains(n) ? "NO RECIPE " : "") + n + (made.contains(n) ? " (made)" : "") + pages);
+        }
+        return out;
+    }
+
     private static String line(ItemStack s) {
         String name;
         try {
