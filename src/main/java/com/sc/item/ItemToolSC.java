@@ -41,7 +41,10 @@ public class ItemToolSC extends Item {
         if (!works.isEmpty()) {
             list.add("\u00a77" + com.sc.manual.Lang.tr("sc.tool.tooltip.worksin", works));
         }
-        list.add("\u00a77" + com.sc.manual.Lang.tr("sc.tool.tooltip.wear", type.durability));
+        // 2026-12-06: a worn tool says what is left - the bare total read as if the machine never wore it
+        list.add("\u00a77" + (stack.getItemDamage() > 0
+                ? com.sc.manual.Lang.tr("sc.tool.tooltip.left", type.durability - stack.getItemDamage(), type.durability)
+                : com.sc.manual.Lang.tr("sc.tool.tooltip.wear", type.durability)));
         pasteLine(stack, list);
         String made = MadeInSC.madeIn(stack);
         com.sc.util.TooltipSC.more(list, null, com.sc.manual.Lang.trOr(key + ".howto",
