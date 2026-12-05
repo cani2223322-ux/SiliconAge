@@ -276,6 +276,7 @@ public class SCMod {
         com.sc.tileentity.TileEntityMachineSC.clearSmeltCache();   // МШ-8: furnace answers are taken afresh for this world (MineTweaker scripts and the like)
         com.sc.machine.MachineRecipe.forgetNames();                // МШ-8 (audit 2026-10-20): the recipes' ingredient names too
         event.registerServerCommand(new com.sc.debug.CommandEnergySC());
+        event.registerServerCommand(new com.sc.debug.CommandUpdatesSC());   // /scupdates start | stop: which blocks re-send most (FPS)
         if (event.getServer().isDedicatedServer()) {
             com.sc.util.UpdateCheckSC.start();               // operators hear about a newer version as they log in
         }
