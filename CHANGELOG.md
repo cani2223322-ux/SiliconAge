@@ -7,6 +7,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### Русский
 
+- Новая машина (в разработке): Животноводческий контроллер (LV) — загон 9×9 вокруг себя (модулем площади 13×13 и 17×17), режимы «Овцы», «Коровы», «Свиньи», «Куры», лимит стада 2–40, сдвиг зоны, слоты корма, ножниц и выхода. Пока готов только экран: работа с животными будет следующей.
 - Липкий поршень можно скрафтить с латексом вместо слизи: латекс над обычным поршнем.
 - Интендант в посольстве продаёт чипы памяти: 2 штуки за 6 Кредит-чипов, до 4 сделок в день, с уровня «Чужак».
 - Дробилка принимает из труб и воронок всё, на что у неё есть рецепт, - алмазы и кварц Незера тоже (раньше только из рук). Чтобы карьер не молол их, поставьте фильтр на трубу.
@@ -58,6 +59,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### English
 
+- New machine (in development): the Livestock Controller (LV) — a 9×9 pen round it (13×13 and 17×17 with Area modules), modes Sheep, Cows, Pigs, Chickens, a herd limit of 2–40, a movable zone, feed, shears and output slots. Only the screen is done so far: the work with the animals comes next.
 - A sticky piston can be crafted with latex instead of slime: latex over a plain piston.
 - The embassy's Quartermaster sells memory chips: 2 for 6 Credit Chips, up to 4 deals a day, from Stranger.
 - The Crusher takes everything it has a recipe for from tubes and hoppers - diamonds and nether quartz too (they were hand-only). To keep a quarry's ones out, put a filter on the tube.

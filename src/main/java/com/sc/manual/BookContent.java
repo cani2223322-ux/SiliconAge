@@ -563,6 +563,21 @@ public final class BookContent {
         crafting(hv, new ItemStack(ModItems.heveaTap));
         crafting(hv, new ItemStack(ModBlocks.latexCup));
         list.add(hv);
+        // the Livestock Controller (2026-12-05): a pen round it - sheep, cows, pigs, chickens
+        ItemStack herd = new ItemStack(ModBlocks.livestock);
+        BookEntry ls = new BookEntry("livestock", c, herd, herd.getDisplayName());
+        ls.about(herd).add(BookEl.head(herd.getDisplayName(), herd)).addAll(paras("sc.manual.livestock",
+                new Object[]{com.sc.tileentity.TileEntityLivestockSC.BASE_SIZE, com.sc.tileentity.TileEntityLivestockSC.BASE_SIZE,
+                        com.sc.tileentity.TileEntityLivestockSC.BASE_SIZE + 4, com.sc.tileentity.TileEntityLivestockSC.BASE_SIZE + 4,
+                        com.sc.tileentity.TileEntityLivestockSC.BASE_SIZE + 8, com.sc.tileentity.TileEntityLivestockSC.BASE_SIZE + 8,
+                        com.sc.tileentity.TileEntityLivestockSC.ZONE_DY,
+                        com.sc.tileentity.TileEntityLivestockSC.MAX_OFFSET, com.sc.tileentity.TileEntityLivestockSC.MAX_OFFSET_Y},
+                new Object[]{com.sc.tileentity.TileEntityLivestockSC.MIN_LIMIT, com.sc.tileentity.TileEntityLivestockSC.MAX_LIMIT,
+                        com.sc.tileentity.TileEntityLivestockSC.DEFAULT_LIMIT},
+                new Object[]{com.sc.tileentity.TileEntityLivestockSC.SHEAR_EU, com.sc.tileentity.TileEntityLivestockSC.BREED_EU,
+                        com.sc.tileentity.TileEntityLivestockSC.SLAUGHTER_EU}));
+        crafting(ls, herd);
+        list.add(ls);
         list.add(plant("factory", c, ModBlocks.factory, new Object[]{}, new Object[]{},
                 new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}, new Object[]{}));
         list.add(plant("factoryAdv", c, ModBlocks.factoryAdv, new Object[]{},

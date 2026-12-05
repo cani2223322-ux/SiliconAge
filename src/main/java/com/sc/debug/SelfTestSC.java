@@ -5622,6 +5622,24 @@ public final class SelfTestSC {
         craft3(o, new String[]{"L", "P"}, 'L', new ItemStack(ModItems.latex), 'P', new ItemStack(net.minecraft.init.Blocks.piston));
         check(o[0] != null && o[0].getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.sticky_piston) && o[0].stackSize == 1,
                 "latex over a piston crafts a sticky piston (no slime)");
+        // the Livestock Controller (2026-12-05): settings packed for the screen, limit / offset bounds, the feed per mode
+        com.sc.tileentity.TileEntityLivestockSC ls = new com.sc.tileentity.TileEntityLivestockSC(), lc = new com.sc.tileentity.TileEntityLivestockSC();
+        ls.setMode(com.sc.tileentity.TileEntityLivestockSC.MODE_CHICKENS);
+        ls.changeLimit(100);
+        for (int k = 0; k < 20; k++) {
+            ls.changeOffset(0, -1);
+            ls.changeOffset(1, 1);
+        }
+        ls.changeOffset(2, 3);
+        lc.setSettingsClient(ls.settingsFlags());
+        ItemStack wheat = new ItemStack(net.minecraft.init.Items.wheat), seeds = new ItemStack(net.minecraft.init.Items.wheat_seeds),
+                carrot = new ItemStack(net.minecraft.init.Items.carrot);
+        check(lc.getMode() == 3 && lc.getLimit() == 40 && lc.getOffset(0) == -8 && lc.getOffset(1) == 4 && lc.getOffset(2) == 3
+                        && com.sc.tileentity.TileEntityLivestockSC.feeds(0, wheat) && !com.sc.tileentity.TileEntityLivestockSC.feeds(2, wheat)
+                        && com.sc.tileentity.TileEntityLivestockSC.feeds(2, carrot) && com.sc.tileentity.TileEntityLivestockSC.feeds(3, seeds)
+                        && !com.sc.tileentity.TileEntityLivestockSC.feeds(3, wheat) && ls.zoneSize() == 9
+                        && ls.canInsertItem(0, seeds, 1) && !ls.canInsertItem(0, wheat, 1) && ls.isItemValidForSlot(0, wheat),
+                "livestock controller: settings sync, limit 2..40, offsets ±8 / ±4, feed per mode (tubes only the mode's), zone 9");
 
         // the capacitor round a QV cell, the remotes round an EV cell / a Bridge Remote and an XV core: charge carried (capped)
         ItemStack qv = new ItemStack(ModItems.battery, 1, 4), ev = new ItemStack(ModItems.battery, 1, 3), xv = new ItemStack(ModItems.battery, 1, 5),

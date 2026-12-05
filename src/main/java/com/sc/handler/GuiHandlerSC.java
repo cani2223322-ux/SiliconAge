@@ -44,6 +44,8 @@ public class GuiHandlerSC implements IGuiHandler {
     public static final int FLUID_FILTER_GUI_ID = 23;
     /** The Ore Processing Plant's controller (2026-12-03). */
     public static final int FACTORY_GUI_ID = 24;
+    /** The Livestock Controller (2026-12-05). */
+    public static final int LIVESTOCK_GUI_ID = 25;
 
     /** The Tuner of a trade screen: the entity `id`, alive and within ContainerTradeSC.REACH of the player. */
     private static com.sc.settle.npc.EntityTunerSC tuner(EntityPlayer player, World world, int id) {
@@ -75,6 +77,9 @@ public class GuiHandlerSC implements IGuiHandler {
             return t == null ? null : new com.sc.inventory.ContainerTradeSC(player, t);
         }
         TileEntity te = world.getTileEntity(x, y, z);
+        if (id == LIVESTOCK_GUI_ID && te instanceof com.sc.tileentity.TileEntityLivestockSC) {
+            return new com.sc.inventory.ContainerLivestockSC(player.inventory, (com.sc.tileentity.TileEntityLivestockSC) te);
+        }
         if (id == FACTORY_GUI_ID && te instanceof com.sc.tileentity.TileEntityFactorySC) {
             return new com.sc.inventory.ContainerFactorySC(player.inventory, (com.sc.tileentity.TileEntityFactorySC) te);
         }
@@ -131,6 +136,9 @@ public class GuiHandlerSC implements IGuiHandler {
             return t == null ? null : new com.sc.settle.client.GuiTradeSC(player, t);
         }
         TileEntity te = world.getTileEntity(x, y, z);
+        if (id == LIVESTOCK_GUI_ID && te instanceof com.sc.tileentity.TileEntityLivestockSC) {
+            return new com.sc.inventory.GuiLivestockSC(player.inventory, (com.sc.tileentity.TileEntityLivestockSC) te);
+        }
         if (id == FACTORY_GUI_ID && te instanceof com.sc.tileentity.TileEntityFactorySC) {
             return new com.sc.inventory.GuiFactorySC(player.inventory, (com.sc.tileentity.TileEntityFactorySC) te);
         }

@@ -53,6 +53,9 @@ public final class GuiShotSC {
             {"compat", "0"}, {"compat", "300"}, {"compat", "600"}, {"cables", "99999"}, {"explosions", "99999"}, {"ores", "0"},
             {"quarry", "0"}, {"quarry", "250"}, {"keys", "0"}};
 
+    /** -Dsc.guishot=livestock: the Livestock Controller (2026-12-05) - the block in the world, its screen in each mode. */
+    private static final boolean LIVESTOCK = "livestock".equals(System.getProperty("sc.guishot"));
+
     private boolean opened;
     private int menuTicks, server, client;
     private String shot;
@@ -74,6 +77,10 @@ public final class GuiShotSC {
         World w = p.worldObj;
         server++;
         if (BOOK) {
+            return;
+        }
+        if (LIVESTOCK) {
+            livestockServer(p, w);
             return;
         }
         TileEntityFactorySC c = server > 20 && w.getTileEntity(X + MID, Y + 1, Z) instanceof TileEntityFactorySC
@@ -435,6 +442,10 @@ public final class GuiShotSC {
             }
             return;
         }
+        if (LIVESTOCK) {
+            livestockClient(mc);
+            return;
+        }
         client = mc.currentScreen instanceof GuiFactorySC ? client + 1 : client;
         boolean broken = server > 1110 && !ADV && !ELEC;
         if (server == (CHIPS ? 1660 : 860)) {
@@ -527,6 +538,77 @@ public final class GuiShotSC {
                     Integer.parseInt(BOOK_SHOTS[i][1]), "pageScroll");
         } else if (k == 20) {
             shot = "b" + (i < 10 ? "0" : "") + i + "-" + BOOK_SHOTS[i][0];
+        }
+    }
+
+    /** The livestock mode, server side: the controller facing the player, a few sheep, cows, pigs and chickens in its zone, feed. */
+    private void livestockServer(EntityPlayerMP p, World w) {
+        int lx = X + 2, lz = Z;
+        if (server == 20) {
+            w.setWorldTime(6000);
+            p.playerNetServerHandler.setPlayerLocation(X + 2.5, Y, Z - 3.5, 0F, 20F);
+            w.setBlock(lx, Y, lz, ModBlocks.livestock, 0, 3);
+            com.sc.tileentity.TileEntityLivestockSC t = (com.sc.tileentity.TileEntityLivestockSC) w.getTileEntity(lx, Y, lz);
+            t.setFacing(net.minecraftforge.common.util.ForgeDirection.NORTH);
+            t.setInventorySlotContents(0, new ItemStack(net.minecraft.init.Items.wheat, 48));
+            t.setInventorySlotContents(1, new ItemStack(net.minecraft.init.Items.wheat, 20));
+            t.setInventorySlotContents(3, new ItemStack(net.minecraft.init.Items.carrot, 16));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityLivestockSC.SHEARS_SLOT, new ItemStack(net.minecraft.init.Items.shears));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityLivestockSC.FIRST_OUT, new ItemStack(Blocks.wool, 23));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityLivestockSC.FIRST_OUT + 1, new ItemStack(net.minecraft.init.Items.beef, 7));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityLivestockSC.FIRST_OUT + 2, new ItemStack(net.minecraft.init.Items.leather, 4));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityLivestockSC.FIRST_UPGRADE_SLOT, new ItemStack(com.sc.init.ModItems.upgrade, 1,
+                    com.sc.machine.UpgradeType.FARM_RANGE.ordinal()));
+            t.setPowerOn(true);
+            net.minecraft.entity.passive.EntityAnimal[] herd = {new net.minecraft.entity.passive.EntitySheep(w), new net.minecraft.entity.passive.EntitySheep(w),
+                    new net.minecraft.entity.passive.EntitySheep(w), new net.minecraft.entity.passive.EntitySheep(w), new net.minecraft.entity.passive.EntityCow(w),
+                    new net.minecraft.entity.passive.EntityPig(w), new net.minecraft.entity.passive.EntityChicken(w)};
+            for (int k = 0; k < herd.length; k++) {
+                herd[k].setLocationAndAngles(lx - 3 + k, Y, lz + 3 + (k % 2), 180F, 0F);
+                w.spawnEntityInWorld(herd[k]);
+            }
+        }
+        if (server > 20 && w.getTileEntity(lx, Y, lz) instanceof com.sc.tileentity.TileEntityLivestockSC) {
+            ((com.sc.tileentity.TileEntityLivestockSC) w.getTileEntity(lx, Y, lz)).setEnergyStoredClient(2600);
+        }
+        if (server == 160) {
+            p.openGui(SCMod.instance, GuiHandlerSC.LIVESTOCK_GUI_ID, w, lx, Y, lz);
+        }
+    }
+
+    /** The livestock mode, client side: the world, then the screen in each mode (real clicks on its buttons), then quit. */
+    private void livestockClient(Minecraft mc) {
+        if (server == 140) {
+            shot = "l0-world";
+        }
+        if (!(mc.currentScreen instanceof com.sc.inventory.GuiLivestockSC)) {
+            return;
+        }
+        GuiScreen g = mc.currentScreen;
+        int left = (g.width - com.sc.inventory.GuiBigSC.W) / 2, top = (g.height - com.sc.inventory.GuiBigSC.H) / 2;
+        client++;
+        if (client == 2 || client == 4) {
+            click(g, left + 200, top + 74);                                  // offset X +, twice
+        } else if (client == 6) {
+            click(g, left + 200, top + 51);                                  // limit +
+        } else if (client == 20) {
+            shot = "l1-sheep";
+        } else if (client == 22) {
+            click(g, left + 12 + 49 + 10, top + 39);                         // «Коровы»
+        } else if (client == 60) {
+            shot = "l2-cows";
+        } else if (client == 62) {
+            click(g, left + 12 + 98 + 10, top + 39);                         // «Свиньи»
+        } else if (client == 64) {
+            click(g, left + 178, top + 109);                                 // «Показать»
+        } else if (client == 100) {
+            shot = "l3-pigs";
+        } else if (client == 102) {
+            click(g, left + 12 + 147 + 10, top + 39);                        // «Куры»
+        } else if (client == 140) {
+            shot = "l4-chickens";
+        } else if (client == 160) {
+            mc.shutdown();
         }
     }
 

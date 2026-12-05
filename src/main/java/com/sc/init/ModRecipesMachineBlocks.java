@@ -63,6 +63,11 @@ public final class ModRecipesMachineBlocks {
         machine(MachineType.WATER_PUMP, i, c, new ItemStack(Items.bucket), new ItemStack(Blocks.piston));
         // the Plantation Controller: shears and a hoe - it plants, feeds and gathers (2026-12-02)
         machine(MachineType.PLANTATION, i, c, new ItemStack(Items.iron_hoe), new ItemStack(Items.shears));
+        // the Livestock Controller (2026-12-05): shears and wheat round steel, two copper coils, a transistor, the LV cable
+        OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.livestock), new Object[]{
+                "HWH", "KSK", "WTC", 'H', new ItemStack(Items.shears), 'W', new ItemStack(Items.wheat), 'S', "ingotSteel",
+                'K', new ItemStack(ModItems.component("copperCoil")), 'T', ModItems.siliconMaterial.stackOf(SiliconMaterial.TRANSISTOR),
+                'C', c});
         // the water intake: no energy, vanilla parts only - the first boiler's water before there is any power
         OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.waterIntake), new Object[]{
                 "ISI", "IBI", "III", 'I', i, 'S', new ItemStack(Blocks.glass), 'B', new ItemStack(Items.bucket)});
