@@ -50,6 +50,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Заводы электроники и химический завод: бак „HF“ теперь подписан как плавиковая кислота.
 - Безопасность: контроллер плантации больше не работает в чужих приватах (наши силовые поля и приваты других модов). Контроллеры, поставленные раньше, работают как прежде в том поле, где стоят сами; чтобы они работали в других своих полях — переставьте их.
 - Безопасность: у карьера, который поставил новый хозяин, список доступа начинается пустым — раньше в нём оставались друзья прежнего.
+- Книга мода: новая статья «Достижения» в главе «Справка» — все достижения страницы Silicon Age с иконками и тем, что нужно сделать; в «Совместимости» — Applied Energistics 2 и как кабели мода ведут себя в сети IC2; в «Кабелях» — что значит предупреждение «Линия … выше входа»; во «Взрывах» — журнал взрывов в логе сервера; в атласе руд — свечение кристаллов; в модулях карьера — как удержание чанков держит следующий чанк и где его выключить.
 
 ### English
 
@@ -96,6 +97,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Electronics and Chemical Plants: an empty tank's tooltip and the hints show the fluid's full name.
 - Security: the Plantation Controller no longer works inside other players' protected land (our force fields and other mods' claims). Controllers placed earlier go on working in the field they stand in; to let one work in your other fields, place it again.
 - Security: a quarry placed by a new owner starts with an empty access list - the previous owner's friends used to stay on it.
+- The handbook: a new "Achievements" article in the Reference chapter - every achievement of the Silicon Age page with its icon and what it asks; Compatibility got Applied Energistics 2 and how the mod's cables behave on IC2's net; Cables - what the "Line … above input" warning means; Explosions - the server log of blasts; the ore atlas - the crystals' glow; the quarry modules - how chunk keeping holds the next chunk and where to switch it off.
 
 ## 0.2.6-beta — 2026-12-01
 

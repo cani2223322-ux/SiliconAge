@@ -39,6 +39,7 @@ final class BookReferenceSC {
         list.add(keys(c));
         list.add(compat(c));
         list.add(multiplayer(c));
+        list.add(achievements(c));
         list.add(fluids(c));
         list.add(modules(c));
     }
@@ -79,6 +80,7 @@ final class BookReferenceSC {
         e.add(BookEl.head("Not Enough Items")).addAll(BookContent.paras("sc.book.compat.nei"));
         e.add(BookEl.head("WAILA")).addAll(BookContent.paras("sc.book.compat.waila"));
         e.add(BookEl.head("Galacticraft")).addAll(BookContent.paras("sc.book.compat.gc", new Object[]{com.sc.util.ArmorGasSC.OXYGEN_PER_SECOND}));
+        e.add(BookEl.head("Applied Energistics 2")).addAll(BookContent.paras("sc.book.compat.ae2"));
         // the Energy Converter: which energies this game has (the same checks the block makes)
         ItemStack conv = new ItemStack(ModBlocks.energyConverter);
         e.add(BookEl.head(Lang.tr("sc.book.compat.convhead"), conv)).addAll(BookContent.paras("sc.book.compat.conv",
@@ -113,6 +115,21 @@ final class BookReferenceSC {
         e.add(BookEl.link("bridge.remote", Lang.tr("sc.book.bridge_remote.title")));
         e.add(BookEl.head(Lang.tr("sc.book.mp.otherhead"))).addAll(BookContent.paras("sc.book.mp.other"));
         return e;
+    }
+
+    // ------------------------------------------------------------------ the achievements
+
+    /** 2026-12-05: the "Silicon Age" achievements page - every achievement with what it asks, straight from AchievementsSC. */
+    private static BookEntry achievements(BookChapter c) {
+        List<net.minecraft.stats.Achievement> all = com.sc.achievement.AchievementsSC.all();
+        ItemStack icon = all.isEmpty() ? new ItemStack(Items.book) : all.get(0).theItemStack;
+        BookEntry e = new BookEntry("achievements", c, icon, Lang.tr("sc.book.ach.title"));
+        e.add(BookEl.title(Lang.tr("sc.book.ach.title"))).addAll(BookContent.paras("sc.book.ach", new Object[]{all.size()}));
+        BookEl t = BookEl.table(Lang.tr("sc.book.ach.t.name"), Lang.tr("sc.book.ach.t.what"));
+        for (net.minecraft.stats.Achievement a : all) {
+            t.row(a.theItemStack, Lang.tr(a.statId), Lang.tr(a.statId + ".desc"));
+        }
+        return e.add(t);
     }
 
     // ------------------------------------------------------------------ the fluids and gases

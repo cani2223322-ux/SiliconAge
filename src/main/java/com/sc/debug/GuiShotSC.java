@@ -47,6 +47,11 @@ public final class GuiShotSC {
     private static final boolean CHEM = "chem".equals(System.getProperty("sc.guishot"));
     /** -Dsc.guishot=elec: the Electronics Plant. */
     private static final boolean ELEC = CHIPS || CHEM || "elec".equals(System.getProperty("sc.guishot"));
+    /** -Dsc.guishot=book: the handbook's articles of 2026-12-05 (id, scroll in pixels; past the end - the article's end). */
+    private static final boolean BOOK = "book".equals(System.getProperty("sc.guishot"));
+    private static final String[][] BOOK_SHOTS = {{"achievements", "0"}, {"achievements", "260"}, {"achievements", "99999"},
+            {"compat", "0"}, {"compat", "300"}, {"compat", "600"}, {"cables", "99999"}, {"explosions", "99999"}, {"ores", "0"},
+            {"quarry", "0"}, {"quarry", "250"}, {"keys", "0"}};
 
     private boolean opened;
     private int menuTicks, server, client;
@@ -68,6 +73,9 @@ public final class GuiShotSC {
         EntityPlayerMP p = (EntityPlayerMP) srv.getConfigurationManager().playerEntityList.get(0);
         World w = p.worldObj;
         server++;
+        if (BOOK) {
+            return;
+        }
         TileEntityFactorySC c = server > 20 && w.getTileEntity(X + MID, Y + 1, Z) instanceof TileEntityFactorySC
                 ? (TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z) : null;
         if (server == 20) {
@@ -421,6 +429,12 @@ public final class GuiShotSC {
             return;
         }
         mc.gameSettings.pauseOnLostFocus = false;
+        if (BOOK) {
+            if (server > 60) {
+                book(mc, client++);
+            }
+            return;
+        }
         client = mc.currentScreen instanceof GuiFactorySC ? client + 1 : client;
         boolean broken = server > 1110 && !ADV && !ELEC;
         if (server == (CHIPS ? 1660 : 860)) {
@@ -494,6 +508,25 @@ public final class GuiShotSC {
             shot = "6-broken";
         } else if (client == 1050) {
             click(g, left + 200, top + ContainerFactorySC.SCREEN_Y + ContainerFactorySC.SCREEN_H - 10);      // «Подсветить в мире»
+        }
+    }
+
+    /** The book mode: each article of BOOK_SHOTS opened, scrolled and shot, 30 ticks apiece, then quit. */
+    private void book(Minecraft mc, int t) {
+        int i = t / 30, k = t % 30;
+        if (i >= BOOK_SHOTS.length) {
+            mc.shutdown();
+            return;
+        }
+        if (k == 0) {
+            com.sc.manual.BookEntry e = com.sc.manual.BookContent.byId(BOOK_SHOTS[i][0]);
+            System.out.println("[SC-GUISHOT] article " + BOOK_SHOTS[i][0] + (e == null ? " MISSING" : ""));
+            mc.displayGuiScreen(new com.sc.manual.GuiBook(e));
+        } else if (k == 5 && mc.currentScreen instanceof com.sc.manual.GuiBook) {
+            ReflectionHelper.setPrivateValue(com.sc.manual.GuiBook.class, (com.sc.manual.GuiBook) mc.currentScreen,
+                    Integer.parseInt(BOOK_SHOTS[i][1]), "pageScroll");
+        } else if (k == 20) {
+            shot = "b" + (i < 10 ? "0" : "") + i + "-" + BOOK_SHOTS[i][0];
         }
     }
 
