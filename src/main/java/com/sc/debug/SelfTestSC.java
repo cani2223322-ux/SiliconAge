@@ -5640,6 +5640,50 @@ public final class SelfTestSC {
                         && !com.sc.tileentity.TileEntityLivestockSC.feeds(3, wheat) && ls.zoneSize() == 9
                         && ls.canInsertItem(0, seeds, 1) && !ls.canInsertItem(0, wheat, 1) && ls.isItemValidForSlot(0, wheat),
                 "livestock controller: settings sync, limit 2..40, offsets ±8 / ±4, feed per mode (tubes only the mode's), zone 9");
+        // the Autofarm (2026-12-05): settings packed for the screen, the crop of each cell per mode, seeds / fertiliser slots
+        com.sc.tileentity.TileEntityAutofarmSC af = new com.sc.tileentity.TileEntityAutofarmSC(), ac = new com.sc.tileentity.TileEntityAutofarmSC();
+        af.setMode(com.sc.tileentity.TileEntityAutofarmSC.MODE_SHARES);
+        af.cropButton(com.sc.tileentity.TileEntityAutofarmSC.CROP_POTATO);
+        af.changeShare(0, 100);
+        af.changeShare(1, -100);
+        af.changeOffset(0, 5);
+        af.changeOffset(1, -9);
+        ac.setSettingsClient(af.settingsFlags());
+        ac.setOffsetsClient(af.offsetFlags());
+        boolean shares = ac.getMode() == 2 && ac.getCrop() == 2 && ac.getShare(0) == 10 && ac.getShare(1) == 0 && ac.getShare(2) == 3
+                && ac.getOffset(0) == 5 && ac.getOffset(1) == -4 && af.cropFor(0, 0, 9) == 0 && af.cropFor(8, 8, 9) == 2;  // 10 : 0 : 3
+        com.sc.tileentity.TileEntityAutofarmSC one = new com.sc.tileentity.TileEntityAutofarmSC();
+        one.cropButton(1);
+        boolean oneCrop = one.cropFor(0, 0, 9) == 1 && one.cropFor(8, 8, 9) == 1;
+        one.setMode(com.sc.tileentity.TileEntityAutofarmSC.MODE_STRIPES);
+        one.cropButton(1);                                                 // carrots out of the stripes: wheat, potatoes
+        boolean stripes = one.cropFor(0, 0, 9) == 0 && one.cropFor(0, 1, 9) == 2 && one.cropFor(5, 2, 9) == 0;
+        one.cropButton(0);
+        one.cropButton(2);                                                 // the last crop can't go out
+        boolean lastStays = one.inStripes(2) && !one.inStripes(0);
+        ItemStack bone = new ItemStack(net.minecraft.init.Items.dye, 1, 15), ink = new ItemStack(net.minecraft.init.Items.dye, 1, 0);
+        check(shares && oneCrop && stripes && lastStays && com.sc.tileentity.TileEntityAutofarmSC.isSeed(carrot)
+                        && !com.sc.tileentity.TileEntityAutofarmSC.isSeed(wheat) && com.sc.tileentity.TileEntityAutofarmSC.isFertiliser(bone)
+                        && !com.sc.tileentity.TileEntityAutofarmSC.isFertiliser(ink) && af.canInsertItem(0, seeds, 1)
+                        && af.canInsertItem(com.sc.tileentity.TileEntityAutofarmSC.FIRST_FERT, bone, 1) && !af.canInsertItem(0, bone, 1)
+                        && !af.canExtractItem(0, seeds, 1) && af.zoneSize() == 9
+                        && com.sc.tileentity.TileEntityAutofarmSC.isWaterCell(4, 0, 0) && com.sc.tileentity.TileEntityAutofarmSC.isWaterCell(6, -4, 4)
+                        && !com.sc.tileentity.TileEntityAutofarmSC.isWaterCell(6, 0, 0),
+                "autofarm: settings sync, one crop / stripes / shares per cell, seeds and fertiliser slots, water cells " + shares + oneCrop + stripes + lastStays);
+        // baddeleyite (2026-12-05, the user's word): the centrifuge gives a whole hafnium dust at 85%, no tiny pile
+        com.sc.machine.MachineRecipe bdl = com.sc.machine.RecipeRegistry.findMatch(com.sc.machine.MachineType.CENTRIFUGE,
+                new ItemStack[]{ModItems.purifiedCrushedOre.stackOf(Material.ZIRCONIUM)}, null, null);
+        if (bdl == null) {
+            bdl = com.sc.machine.RecipeRegistry.findMatch(com.sc.machine.MachineType.CENTRIFUGE,
+                    new ItemStack[]{ModItems.crushedOre.stackOf(Material.ZIRCONIUM)}, null, null);
+        }
+        boolean hf = false;
+        for (int k = 0; bdl != null && bdl.byproducts != null && k < bdl.byproducts.length; k++) {
+            ItemStack b = bdl.byproducts[k];
+            hf |= b != null && b.getItem() == ModItems.dust && b.getItemDamage() == ModItems.dust.stackOf(Material.HAFNIUM).getItemDamage()
+                    && Math.abs(bdl.byproductChances[k] - 0.85F) < 0.001F;
+        }
+        check(hf, "baddeleyite: the centrifuge gives a whole hafnium dust at 85%");
 
         // the capacitor round a QV cell, the remotes round an EV cell / a Bridge Remote and an XV core: charge carried (capped)
         ItemStack qv = new ItemStack(ModItems.battery, 1, 4), ev = new ItemStack(ModItems.battery, 1, 3), xv = new ItemStack(ModItems.battery, 1, 5),

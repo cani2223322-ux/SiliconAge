@@ -65,7 +65,8 @@ public final class ModRecipesOreProcessing {
         // 2026-12-02: niobium as a whole dust, 90% a centrifuge run (was a tiny pile at 15% - some 30 ores an ingot); tantalite
         // is its only ore, and Nb3Sn coils and NbTi cables take a lot of it
         TANTALITE(OreEntry.TANTALITE, Material.TANTALUM, Material.NIOBIUM, 0.90f),
-        BADDELEYITE(OreEntry.BADDELEYITE, Material.ZIRCONIUM, Material.HAFNIUM, 0.02f),
+        // 2026-12-05 (the user's word): hafnium as a whole dust, 85% a centrifuge run (was a tiny pile at 2% - some 450 ores an ingot)
+        BADDELEYITE(OreEntry.BADDELEYITE, Material.ZIRCONIUM, Material.HAFNIUM, 0.85f),
         // Sperrylite is PtAs2 - arsenic is its majority element, so it comes out every time. This
         // is the mod's only arsenic entry point: §18.1's AsH3 -> As decomposition and the AsH3
         // synthesis in ModRecipesComponents otherwise just feed each other in a closed loop.
@@ -73,9 +74,9 @@ public final class ModRecipesOreProcessing {
         MONAZITE(OreEntry.MONAZITE, Material.NEODYMIUM, Material.CERIUM, 0.70f, Material.LANTHANUM, 0.50f),
         SPODUMENE(OreEntry.SPODUMENE, Material.LITHIUM);
 
-        /** The trace that comes out as a whole dust here, though it has a tiny one (niobium out of tantalite). */
+        /** The trace that comes out as a whole dust here, though it has a tiny one (niobium out of tantalite, hafnium out of baddeleyite). */
         static boolean wholeTrace(OreYield yield, Material trace) {
-            return yield == TANTALITE && trace == Material.NIOBIUM;
+            return yield == TANTALITE && trace == Material.NIOBIUM || yield == BADDELEYITE && trace == Material.HAFNIUM;
         }
 
         final OreEntry ore;

@@ -300,7 +300,7 @@ public final class ModRecipesComponents {
      * TODO(§6): Chip tier III needs an "HfO2-Die" and the doc never says how to make one, so all
      * five tier III chips were unreachable. HfO2 is the real high-k gate dielectric grown on a
      * die by oxidising hafnium - the Oxidation Furnace already takes O2 for exactly this kind of
-     * step (§3 step 6). Hafnium comes from Baddeleyite's 2% trace, compacted 9 -> 1.
+     * step (§3 step 6). Hafnium comes from Baddeleyite (a whole dust, 85% a centrifuge run - 2026-12-05).
      */
     private static void registerHfO2Die() {
         RecipeRegistry.register(new MachineRecipe(MachineType.OXIDATION_FURNACE,

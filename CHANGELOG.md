@@ -7,6 +7,9 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### Русский
 
+- Новая машина: Автоферма (LV) — сама ведёт поле 9×9 вокруг себя (модулем площади 13×13 и 17×17), поле можно сдвинуть и показать рамкой. Вспахивает только траву и землю, ставит источники воды из своего бака (труба, водозаборник, насос, бак рядом или ведро), сажает пшеницу, морковь, картофель и тростник — одной культурой, полосами или по долям, собирает только созревшее и сразу сажает снова. Семена оставляет себе, урожай — в соседний сундук или трубу. Костная мука и удобрение Forestry ускоряют рост. Тростник растёт у канавок с водой, которые ферма копает сама. В чужой закрытой зоне поля не работает.
+- Бадделеитовая руда в центрифуге даёт целую гафниевую пыль с шансом 85% вместо щепотки с шансом 2%.
+- Мишени напыления стали разными по износу: алюминиевая — 32 пластины, медная — 64, вольфрамовая — 128.
 - Новая машина: Животноводческий контроллер (LV) — смотрит за загоном 9×9 вокруг себя (модулем площади 13×13 и 17×17), зону можно сдвинуть и показать зелёной рамкой. Овцы: стрижёт ножницами и разводит. Коровы, свиньи, куры: разводит, а когда стадо больше лимита (2–40) — забивает лишних взрослых (не трогает животных с именем, оставляет минимум двух, без опыта). Корм: пшеница, морковь или картошка, семена; куриные яйца собирает. Выход — в соседний сундук или трубу. В чужой закрытой зоне поля не работает.
 - Липкий поршень можно скрафтить с латексом вместо слизи: латекс над обычным поршнем.
 - Интендант в посольстве продаёт чипы памяти: 2 штуки за 6 Кредит-чипов, до 4 сделок в день, с уровня «Чужак».
@@ -59,6 +62,9 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### English
 
+- New machine: the Autofarm (LV) — runs a 9×9 field round it by itself (13×13 and 17×17 with Area modules); the field can be moved and shown with a frame. It hoes only grass and dirt, lays water sources from its tank (a pipe, a water intake, a pump, a tank beside it or a bucket), plants wheat, carrots, potatoes and sugar cane — one crop, in stripes or by shares — harvests only ripe crops and plants again at once. It keeps the seeds, the harvest goes to a chest or a tube beside it. Bone meal and Forestry's fertiliser speed the growth. Sugar cane grows by water ditches the farm digs itself. Does not work in someone else's closed field zone.
+- Baddeleyite ore in the centrifuge gives a whole hafnium dust at 85% instead of a tiny pile at 2%.
+- Sputter targets now wear differently: aluminium 32 wafers, copper 64, tungsten 128.
 - New machine: the Livestock Controller (LV) — tends a 9×9 pen round it (13×13 and 17×17 with Area modules); the zone can be moved and shown with a green frame. Sheep: shears them and breeds them. Cows, pigs, chickens: breeds them and, when the herd is over the limit (2–40), slaughters the extra adults (never named ones, always keeps two, no XP). Feed: wheat, carrots or potatoes, seeds; picks up chicken eggs. Output goes to an adjacent chest or tube. Does not work in someone else's closed field zone.
 - A sticky piston can be crafted with latex instead of slime: latex over a plain piston.
 - The embassy's Quartermaster sells memory chips: 2 for 6 Credit Chips, up to 4 deals a day, from Stranger.

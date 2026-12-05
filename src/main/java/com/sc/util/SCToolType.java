@@ -11,9 +11,10 @@ public enum SCToolType {
     DIAMOND_BLADE("diamondBlade", 64),
     SEED_CRYSTAL("seedCrystal", 200),
     PHOTOMASK("photomask", 16),
-    SPUTTER_TARGET_COPPER("sputterTargetCopper", 32),
+    // sputter targets by their metal (2026-12-05, the user's word): aluminium 32, copper 64, tungsten 128 runs
+    SPUTTER_TARGET_COPPER("sputterTargetCopper", 64),
     SPUTTER_TARGET_ALUMINIUM("sputterTargetAluminium", 32),
-    SPUTTER_TARGET_TUNGSTEN("sputterTargetTungsten", 32),
+    SPUTTER_TARGET_TUNGSTEN("sputterTargetTungsten", 128),
 
     // Rolling Machine press molds (§2: "форма - NBT-параметр"). Several products come off the
     // press from the same metal - three lead frames and a sputter target from copper, a turbine
