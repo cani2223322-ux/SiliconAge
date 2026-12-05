@@ -21,6 +21,7 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
@@ -85,7 +86,63 @@ public class WorldTestFactoryChemSC {
             c.own(PLATES);
         } else if (ticks == 3800) {
             check();
+            dismantle(w);
         }
+    }
+
+    /**
+     * A plant's controller taken off (2026-12-05, a player lost one on the server): the plain wrench in Dismantle mode puts it into the
+     * inventory, a full inventory drops it at the player's feet, a pickaxe drops it where it stood - always the controller (meta 2).
+     */
+    private void dismantle(World w) {
+        net.minecraftforge.common.util.FakePlayer p = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft((net.minecraft.world.WorldServer) w);
+        p.setPosition(X + 2.5, Y + 3, Z + 2.5);                              // on the roof (a loaded chunk)
+        p.capabilities.isCreativeMode = false;
+        java.util.Arrays.fill(p.inventory.mainInventory, null);
+        ItemStack wrench = new ItemStack(com.sc.init.ModItems.WRENCHES.get(0));
+        wrench.setTagCompound(new NBTTagCompound());
+        wrench.getTagCompound().setInteger("WrenchMode", com.sc.item.ItemWrenchSC.MODE_DISMANTLE);
+        p.inventory.mainInventory[0] = wrench;
+        p.inventory.currentItem = 0;
+        // the wrench, room in the inventory
+        wrench.getItem().onItemUseFirst(wrench, p, w, X + 2, Y + 1, Z, 2, 0.5F, 0.5F, 0.5F);
+        int got = 0;
+        for (ItemStack s : p.inventory.mainInventory) {
+            got += s != null && s.getItem() == Item.getItemFromBlock(ModBlocks.factoryChem) && s.getItemDamage() == BlockFactorySC.CONTROLLER ? s.stackSize : 0;
+        }
+        boolean gone = w.isAirBlock(X + 2, Y + 1, Z);
+        print(gone && got == 1, "chemical factory controller, the wrench: block gone " + gone + ", controllers in the inventory " + got);
+        // the wrench, a full inventory: at the player's feet
+        for (int i = 1; i < p.inventory.mainInventory.length; i++) {
+            p.inventory.mainInventory[i] = new ItemStack(Blocks.dirt, 64);
+        }
+        wrench.getItem().onItemUseFirst(wrench, p, w, EX + 2, Y + 1, Z, 2, 0.5F, 0.5F, 0.5F);
+        boolean goneE = w.isAirBlock(EX + 2, Y + 1, Z);
+        int dropped = controllersAround(w, ModBlocks.factoryElec);
+        print(goneE && dropped == 1, "electronics factory controller, the wrench, a full inventory: block gone " + goneE + ", controllers on the ground " + dropped);
+        // a pickaxe, the real breaking
+        w.setBlock(X + 2, Y + 1, Z, ModBlocks.factoryChem, BlockFactorySC.CONTROLLER, 3);
+        java.util.Arrays.fill(p.inventory.mainInventory, null);
+        p.inventory.mainInventory[0] = new ItemStack(Items.diamond_pickaxe);
+        p.theItemInWorldManager.tryHarvestBlock(X + 2, Y + 1, Z);
+        boolean goneP = w.isAirBlock(X + 2, Y + 1, Z);
+        int picked = controllersAround(w, ModBlocks.factoryChem);
+        print(goneP && picked == 1, "chemical factory controller, a pickaxe: block gone " + goneP + ", controllers on the ground " + picked);
+        java.util.Arrays.fill(p.inventory.mainInventory, null);
+        p.capabilities.isCreativeMode = true;
+    }
+
+    private static int controllersAround(World w, Block b) {
+        int n = 0;
+        net.minecraft.util.AxisAlignedBB box = net.minecraft.util.AxisAlignedBB.getBoundingBox(X - 8, Y - 4, Z - 8, EX + S + 8, Y + 6, Z + 8);
+        for (Object o : w.getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class, box)) {
+            ItemStack s = ((net.minecraft.entity.item.EntityItem) o).getEntityItem();
+            if (s != null && s.getItem() == Item.getItemFromBlock(b) && s.getItemDamage() == BlockFactorySC.CONTROLLER) {
+                n += s.stackSize;
+                ((net.minecraft.entity.item.EntityItem) o).setDead();
+            }
+        }
+        return n;
     }
 
     private static void print(boolean ok, String s) {

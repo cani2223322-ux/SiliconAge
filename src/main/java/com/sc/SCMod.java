@@ -287,6 +287,10 @@ public class SCMod {
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestLivestockSC());
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestAutofarmSC());
         }
+        if (Boolean.getBoolean("sc.worldtest.chem") && !Boolean.getBoolean("sc.worldtest")) {
+            // the Chemical Plant's world test alone, its controller taken off at the end (2026-12-05)
+            cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestFactoryChemSC());
+        }
         if (Boolean.getBoolean("sc.worldtest")) {
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestWirelessSC());
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestTokamakSC());
