@@ -919,7 +919,7 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         }
     }
 
-    /** Players see the fluid inside: re-send when it changes kind, or its level by a quarter (at most once a second). */
+    /** Players see the fluid inside: re-send when it changes kind, or its level by a quarter - at most once a second. */
     private void syncFluid() {
         if (syncCooldown > 0) {
             syncCooldown--;
@@ -929,7 +929,9 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         int amount = held == null ? 0 : held.amount;
         boolean kindChanged = name == null ? sentFluid != null : !name.equals(sentFluid);
         boolean levelChanged = Math.abs(amount - sentAmount) * 4 > tank().getCapacity();
-        if (kindChanged || (levelChanged && syncCooldown == 0)) {
+        // 2026-12-05: the kind waits for the cooldown too - a pipe passing its fluid on in the same tick it gets it reads
+        // empty / full by turns, and re-sent itself every tick: the client rebuilt its chunk section 20 times a second
+        if ((kindChanged || levelChanged) && syncCooldown == 0) {
             sentFluid = name;
             sentAmount = amount;
             syncCooldown = 20;

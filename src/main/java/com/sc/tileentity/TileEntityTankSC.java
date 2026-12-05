@@ -104,7 +104,7 @@ public class TileEntityTankSC extends TileEntity implements IFluidHandler {
         int amount = held == null ? 0 : held.amount;
         boolean kind = name == null ? sentFluid != null : !name.equals(sentFluid);
         boolean level = Math.abs(amount - sentAmount) * 64 > tank.getCapacity();
-        if (kind || (level && syncCooldown == 0)) {
+        if ((kind || level) && syncCooldown == 0) {     // the kind waits too (2026-12-05): a tank drained as it fills flickered every tick
             sentFluid = name;
             sentAmount = amount;
             syncCooldown = 10;
