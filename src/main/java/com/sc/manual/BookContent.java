@@ -578,6 +578,21 @@ public final class BookContent {
                         com.sc.tileentity.TileEntityLivestockSC.SLAUGHTER_EU}));
         crafting(ls, herd);
         list.add(ls);
+        // the Autofarm (2026-12-05): a field of wheat, carrots, potatoes round it
+        ItemStack farm = new ItemStack(ModBlocks.autofarm);
+        BookEntry af = new BookEntry("autofarm", c, farm, farm.getDisplayName());
+        af.about(farm).add(BookEl.head(farm.getDisplayName(), farm)).addAll(paras("sc.manual.autofarm",
+                new Object[]{com.sc.tileentity.TileEntityAutofarmSC.BASE_SIZE, com.sc.tileentity.TileEntityAutofarmSC.BASE_SIZE,
+                        com.sc.tileentity.TileEntityAutofarmSC.BASE_SIZE + 4, com.sc.tileentity.TileEntityAutofarmSC.BASE_SIZE + 4,
+                        com.sc.tileentity.TileEntityAutofarmSC.BASE_SIZE + 8, com.sc.tileentity.TileEntityAutofarmSC.BASE_SIZE + 8,
+                        com.sc.tileentity.TileEntityAutofarmSC.MAX_OFFSET, com.sc.tileentity.TileEntityAutofarmSC.MAX_OFFSET_Y},
+                new Object[]{com.sc.tileentity.TileEntityAutofarmSC.WATER_MB, com.sc.tileentity.TileEntityAutofarmSC.TANK},
+                new Object[]{com.sc.tileentity.TileEntityAutofarmSC.SEED_RESERVE},
+                new Object[]{com.sc.tileentity.TileEntityAutofarmSC.FORESTRY_DOSES},
+                new Object[]{com.sc.tileentity.TileEntityAutofarmSC.HOE_EU, com.sc.tileentity.TileEntityAutofarmSC.PLANT_EU,
+                        com.sc.tileentity.TileEntityAutofarmSC.HARVEST_EU, com.sc.tileentity.TileEntityAutofarmSC.FERT_EU}));
+        crafting(af, farm);
+        list.add(af);
         list.add(plant("factory", c, ModBlocks.factory, new Object[]{}, new Object[]{},
                 new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}, new Object[]{}));
         list.add(plant("factoryAdv", c, ModBlocks.factoryAdv, new Object[]{},

@@ -74,7 +74,9 @@ public class ClientProxy extends CommonProxy {
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
                 com.sc.tileentity.TileEntityQuarrySC.class, new com.sc.client.QuarryRendererSC());
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
-                com.sc.tileentity.TileEntityLivestockSC.class, new com.sc.client.LivestockRendererSC());
+                com.sc.tileentity.TileEntityLivestockSC.class, new com.sc.client.ZoneFrameRendererSC());
+        cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+                com.sc.tileentity.TileEntityAutofarmSC.class, new com.sc.client.ZoneFrameRendererSC());
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
                 com.sc.tileentity.TileEntityArmorStationSC.class, new com.sc.client.ArmorStationRendererSC());
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(

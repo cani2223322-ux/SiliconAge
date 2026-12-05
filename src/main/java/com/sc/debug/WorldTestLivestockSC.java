@@ -45,8 +45,21 @@ public class WorldTestLivestockSC {
             return;
         }
         ticks++;
+        if (ticks == 20) {
+            chunks.hold(w, X - 12, Z - 12, X + 4 * STEP + 12, Z + 12);   // loaded (with a kept world's animals) before the set-up
+        }
         if (ticks == 50) {
-            chunks.hold(w, X - 12, Z - 12, X + 4 * STEP + 12, Z + 12);
+            // a world kept from an earlier run: its animals, drops and orbs go first
+            AxisAlignedBB all = AxisAlignedBB.getBoundingBox(X - 12, Y - 4, Z - 12, X + 4 * STEP + 12, Y + 12, Z + 12);
+            for (Object o : w.getEntitiesWithinAABB(EntityAnimal.class, all)) {
+                ((net.minecraft.entity.Entity) o).setDead();
+            }
+            for (Object o : w.getEntitiesWithinAABB(EntityItem.class, all)) {
+                ((net.minecraft.entity.Entity) o).setDead();
+            }
+            for (Object o : w.getEntitiesWithinAABB(EntityXPOrb.class, all)) {
+                ((net.minecraft.entity.Entity) o).setDead();
+            }
             count(w);
             sheep = pen(w, X, TileEntityLivestockSC.MODE_SHEEP, 6);
             sheep.setInventorySlotContents(0, new ItemStack(Items.wheat, 16));

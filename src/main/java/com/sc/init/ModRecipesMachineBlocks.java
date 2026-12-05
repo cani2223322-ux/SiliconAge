@@ -68,6 +68,10 @@ public final class ModRecipesMachineBlocks {
                 "HWH", "KSK", "WTC", 'H', new ItemStack(Items.shears), 'W', new ItemStack(Items.wheat), 'S', "ingotSteel",
                 'K', new ItemStack(ModItems.component("copperCoil")), 'T', ModItems.siliconMaterial.stackOf(SiliconMaterial.TRANSISTOR),
                 'C', c});
+        // the Autofarm (2026-12-05): seeds and a hoe on top, copper coils round a water bucket, iron and the LV cable
+        OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.autofarm), new Object[]{
+                "SHS", "KBK", "ICI", 'S', new ItemStack(Items.wheat_seeds), 'H', new ItemStack(Items.iron_hoe), 'B', new ItemStack(Items.water_bucket),
+                'K', new ItemStack(ModItems.component("copperCoil")), 'I', "ingotIron", 'C', c});
         // the water intake: no energy, vanilla parts only - the first boiler's water before there is any power
         OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.waterIntake), new Object[]{
                 "ISI", "IBI", "III", 'I', i, 'S', new ItemStack(Blocks.glass), 'B', new ItemStack(Items.bucket)});

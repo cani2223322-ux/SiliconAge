@@ -23,16 +23,13 @@ import net.minecraftforge.common.util.ForgeDirection;
 /**
  * The Livestock Controller (LV, 2026-12-05). A zone BASE_SIZE x BASE_SIZE (+4 a side per Area module, up to 2: 13, 17), ±ZONE_DY
  * in height, centred on the block moved by the offsets (X/Z ±MAX_OFFSET, Y ±MAX_OFFSET_Y). Modes: sheep (shearing and breeding),
- * cows, pigs (breeding and slaughter down to the herd limit MIN_LIMIT..MAX_LIMIT).
- * <p>
- * This is the screen's first cut (the user's mockup, 2026-12-05): the block, its slots, its settings, the energy, the count of the
- * mode's animals in the zone and the status are real; the work on the animals (feeding, shearing, slaughter, the zone's laser frame)
- * comes next.
+ * cows, pigs, chickens (breeding and slaughter down to the herd limit MIN_LIMIT..MAX_LIMIT; chickens' eggs picked up). One round of
+ * work every CYCLE ticks; the output goes into the inventories beside it; «Показать» draws the zone's frame (ZoneFrameRendererSC).
  * <p>
  * Slots: FEED_SLOTS feed (wheat, carrots, potatoes), the shears, OUT_SLOTS output, UPGRADE_SLOTS modules (Area, Transformer,
  * Universal Transformer, Energy Storage).
  */
-public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISidedInventory {
+public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISidedInventory, IZoneFrameSC {
 
     /** Chickens (2026-12-05, the user's addition): seeds, breeding and slaughter; the eggs in the zone go to the output. */
     public static final int MODE_SHEEP = 0, MODE_COWS = 1, MODE_PIGS = 2, MODE_CHICKENS = 3, MODES = 4;

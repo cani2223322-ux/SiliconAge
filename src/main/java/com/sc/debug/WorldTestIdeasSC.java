@@ -38,5 +38,6 @@ public final class WorldTestIdeasSC {
         bus.register(new WorldTestFactoryChemSC());
         bus.register(new WorldTestFactorySC());            // the Ore Processing Plant (2026-12-03)
         bus.register(new WorldTestLivestockSC());          // the Livestock Controller (2026-12-05)
+        bus.register(new WorldTestAutofarmSC());           // the Autofarm (2026-12-05)
     }
 }

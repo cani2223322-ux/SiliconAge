@@ -2,7 +2,7 @@ package com.sc.client;
 
 import org.lwjgl.opengl.GL11;
 
-import com.sc.tileentity.TileEntityLivestockSC;
+import com.sc.tileentity.IZoneFrameSC;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -10,19 +10,19 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
 /**
- * The Livestock Controller's zone (2026-12-05): after «Показать» a green laser frame - the box's edges as dashes running round it,
+ * A machine's work zone (the Livestock Controller, the Autofarm, 2026-12-05): after «Показать» a green laser frame - the box's edges as dashes running round it,
  * a faint grid on the floor - for SHOW_TICKS, seen only by the player who switched it on (as the quarry's area lines).
  */
-public class LivestockRendererSC extends TileEntitySpecialRenderer {
+public class ZoneFrameRendererSC extends TileEntitySpecialRenderer {
 
     private static final int GREEN = 0x5AE66E;
 
     @Override
     public void renderTileEntityAt(TileEntity te, double x, double y, double z, float partial) {
-        if (!(te instanceof TileEntityLivestockSC) || !((TileEntityLivestockSC) te).frameFor(Minecraft.getMinecraft().thePlayer)) {
+        if (!(te instanceof IZoneFrameSC) || !((IZoneFrameSC) te).frameFor(Minecraft.getMinecraft().thePlayer)) {
             return;
         }
-        int[] a = ((TileEntityLivestockSC) te).shownZone();
+        int[] a = ((IZoneFrameSC) te).shownZone();
         double time = (te.getWorldObj().getTotalWorldTime() + partial) / 20.0;
         GL11.glPushMatrix();
         GL11.glTranslated(x - te.xCoord, y - te.yCoord, z - te.zCoord);

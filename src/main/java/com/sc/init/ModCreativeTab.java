@@ -64,6 +64,7 @@ public class ModCreativeTab extends CreativeTabs {
         add(order, ModBlocks.machineSC, ModBlocks.machineSC2, ModBlocks.machineSC3);
         add(order, ModBlocks.factory);                      // the Ore Processing Plant's blocks
         add(order, ModBlocks.livestock);
+        add(order, ModBlocks.autofarm);
         add(order, ModBlocks.generatorSC, ModBlocks.generatorSC2, ModBlocks.tokamakCoil, ModBlocks.gravityCoil, ModBlocks.cableSC, ModBlocks.transformerSC, ModBlocks.energyStorageSC, ModBlocks.chargePadSC,
                 IdeaBlocksSC.energyBank, IdeaBlocksSC.dataPort);
         // energy on the move: batteries, wireless links, the converter

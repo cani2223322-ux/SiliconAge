@@ -285,6 +285,7 @@ public class SCMod {
         if (Boolean.getBoolean("sc.worldtest.farm") && !Boolean.getBoolean("sc.worldtest")) {
             // the farm machines' world tests alone (2026-12-05): quicker than the whole -Dsc.worldtest run
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestLivestockSC());
+            cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestAutofarmSC());
         }
         if (Boolean.getBoolean("sc.worldtest")) {
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestWirelessSC());
