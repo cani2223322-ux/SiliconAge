@@ -652,10 +652,15 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
             moveItems();
         }
         // every other tick, by position (getNodeStats allocates): the cable burns within 2 ticks of a packet
-        // above its tier; the top tier only under Industrial Upgrade - its sources go past SV, IC2's don't
+        // above its tier; the top tier only under Industrial Upgrade - its sources go past SV, IC2's don't.
+        // 2026-12-05: under Industrial Upgrade only when ic2CableCurrentLimit is on - its getNodeStats walks every
+        // path of every source (~70% of the server tick with 543 bundles) and its voltage is the tier number, so the
+        // voltage check never fires there anyway; its own breakdown burns the cables.
+        boolean iu = Loader.isModLoaded(TileEntityEnergyStorageSC.IU_MODID);
         if (cable != null && registeredEnergy && Loader.isModLoaded(Reference.IC2_MODID)
+                && (!iu || com.sc.util.ConfigSC.ic2CableCurrentLimit)
                 && ((worldObj.getTotalWorldTime() + xCoord + zCoord) & 1) == 0
-                && (cable.tier != com.sc.energy.Tier.max() || Loader.isModLoaded(TileEntityEnergyStorageSC.IU_MODID))) {
+                && (cable.tier != com.sc.energy.Tier.max() || iu)) {
             checkIc2Overvoltage();
         }
     }
