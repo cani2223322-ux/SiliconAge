@@ -110,7 +110,7 @@ public final class ModRecipesComponents {
      */
     private static void registerEnergyCells() {
         OreRecipes.shapeless(comp("energyCellLV"),
-                comp("steelCasing"), cable(CableType.COPPER_BARE), cable(CableType.COPPER_BARE),
+                ingot(Material.STEEL), cable(CableType.COPPER_BARE), cable(CableType.COPPER_BARE),
                 ingot(Material.LEAD), ingot(Material.LEAD));
         OreRecipes.shapeless(comp("energyCellMV"),
                 comp("energyCellLV"), comp("energyCellLV"), cable(CableType.SILVER), cable(CableType.SILVER),
