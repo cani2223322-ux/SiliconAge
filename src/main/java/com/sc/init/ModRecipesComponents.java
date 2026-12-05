@@ -180,6 +180,9 @@ public final class ModRecipesComponents {
         OreRecipes.shapeless(new ItemStack(net.minecraft.init.Blocks.planks, 4, 3), new ItemStack(ModBlocks.heveaLog));
         OreRecipes.shaped(new ItemStack(ModItems.heveaTap), " I", "S ", 'I', "ingotIron", 'S', "stickWood");
         OreRecipes.shaped(new ItemStack(ModBlocks.latexCup, 2), "B B", " B ", 'B', new ItemStack(Items.brick));
+        // 2026-12-05: a sticky piston with latex instead of slime (the vanilla shape: the glue over a piston)
+        OreRecipes.shaped(new ItemStack(net.minecraft.init.Blocks.sticky_piston), "L", "P",
+                'L', new ItemStack(ModItems.latex), 'P', new ItemStack(net.minecraft.init.Blocks.piston));
     }
 
     /** The Ore Processing Plant (2026-12-03): iron casing, the controller from a crusher, the hatches from a chest / a tank. */

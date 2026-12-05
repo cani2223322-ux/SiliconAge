@@ -5619,6 +5619,9 @@ public final class SelfTestSC {
         craft3(o, new String[]{"HSH", "KFK", "HSH"}, 'H', G, 'S', S, 'K', tc, 'F', fc);
         bad += made(o[0], coil.getItem(), 0, 2) ? "" : " coilSingular";
         check(bad.isEmpty(), "bridge recipes: 10 parts, coordinator, link module and both gravity-coil recipes registered with the right result" + bad);
+        craft3(o, new String[]{"L", "P"}, 'L', new ItemStack(ModItems.latex), 'P', new ItemStack(net.minecraft.init.Blocks.piston));
+        check(o[0] != null && o[0].getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.sticky_piston) && o[0].stackSize == 1,
+                "latex over a piston crafts a sticky piston (no slime)");
 
         // the capacitor round a QV cell, the remotes round an EV cell / a Bridge Remote and an XV core: charge carried (capped)
         ItemStack qv = new ItemStack(ModItems.battery, 1, 4), ev = new ItemStack(ModItems.battery, 1, 3), xv = new ItemStack(ModItems.battery, 1, 5),
