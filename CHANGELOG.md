@@ -11,6 +11,9 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Бадделеитовая руда в центрифуге даёт целую гафниевую пыль с шансом 85% вместо щепотки с шансом 2%.
 - Хлор-щелочной электролиз рассола: 1 галитовая руда + 4000 мБ воды дают 2000 мБ гидроксида натрия и 2000 мБ хлора (было 1000 мБ воды → по 500 мБ).
 - Электролиз воды: 3000 мБ воды + 150 мБ гидроксида натрия дают 2000 мБ водорода и 1000 мБ кислорода за те же 40 с (было 1000 + 10 → 500 + 250).
+- Броню можно заправить ячейками жидкого гелия и ячейками дейтерия из инвентаря: меню брони (K), вкладка „Жизнеобеспечение“, по одной или кнопкой „Заправить всё“ (раньше меню их не видело, только вёдра). Пустое ведро возвращается.
+- Энергоячейка LV дешевле: в крафте слиток стали вместо стального корпуса (остальное то же — 2 медных провода и 2 слитка свинца).
+- Сервер с Industrial Upgrade меньше тормозит: кабели больше не спрашивают у его энергосети напряжение каждые 2 тика — такой запрос перебирал все пути от всех генераторов и занимал до 70% тика при сотнях кабелей, а проверку перенапряжения там всё равно делает сам Industrial Upgrade. Запрос остался только при включённом `ic2CableCurrentLimit`.
 - Мишени напыления стали разными по износу: алюминиевая — 32 пластины, медная — 64, вольфрамовая — 128.
 - Новая машина: Животноводческий контроллер (LV) — смотрит за загоном 9×9 вокруг себя (модулем площади 13×13 и 17×17), зону можно сдвинуть и показать зелёной рамкой. Овцы: стрижёт ножницами и разводит. Коровы, свиньи, куры: разводит, а когда стадо больше лимита (2–40) — забивает лишних взрослых (не трогает животных с именем, оставляет минимум двух, без опыта). Корм: пшеница, морковь или картошка, семена; куриные яйца собирает. Выход — в соседний сундук или трубу. В чужой закрытой зоне поля не работает.
 - Липкий поршень можно скрафтить с латексом вместо слизи: латекс над обычным поршнем.
@@ -68,6 +71,9 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Baddeleyite ore in the centrifuge gives a whole hafnium dust at 85% instead of a tiny pile at 2%.
 - Chlor-alkali brine electrolysis: 1 halite ore + 4000 mB water gives 2000 mB sodium hydroxide and 2000 mB chlorine (was 1000 mB water -> 500 mB each).
 - Water electrolysis: 3000 mB water + 150 mB sodium hydroxide gives 2000 mB hydrogen and 1000 mB oxygen in the same 40 s (was 1000 + 10 -> 500 + 250).
+- The suit takes Liquid Helium Cells and Deuterium Cells from the inventory: the armour menu (K), the Life support tab, one at a time or with "Refuel all" (the menu used to see only buckets). The empty bucket comes back.
+- Cheaper LV Energy Cell: a steel ingot instead of the steel casing in its recipe (the rest is the same - 2 copper wires and 2 lead ingots).
+- Less server lag with Industrial Upgrade: cables no longer ask its energy net for their voltage every 2 ticks - that call walked every path from every source and took up to 70% of the tick with hundreds of cables, while Industrial Upgrade does the overvoltage check itself there. The call is left only with `ic2CableCurrentLimit` on.
 - Sputter targets now wear differently: aluminium 32 wafers, copper 64, tungsten 128.
 - New machine: the Livestock Controller (LV) — tends a 9×9 pen round it (13×13 and 17×17 with Area modules); the zone can be moved and shown with a green frame. Sheep: shears them and breeds them. Cows, pigs, chickens: breeds them and, when the herd is over the limit (2–40), slaughters the extra adults (never named ones, always keeps two, no XP). Feed: wheat, carrots or potatoes, seeds; picks up chicken eggs. Output goes to an adjacent chest or tube. Does not work in someone else's closed field zone.
 - A sticky piston can be crafted with latex instead of slime: latex over a plain piston.
