@@ -7,6 +7,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### Русский
 
+- Универсальный модуль трансформатора стал доступнее: станция модернизации EV, 1 трансформатор IV-QV + 4 модуля трансформатора + 8 сверхпроводниковых кабелей, 2 минуты (было 2 трансформатора QV-XV, 16 модулей, 16 кабелей Exo, 5 минут).
 - Предупреждение «Линия … выше входа …» на экране машины и накопителя теперь смотрит на источники в линии, а не на класс кабеля: HV-генераторы через сверхпроводник (EV), стекловолокно IC2 (IV) или кабели Industrial Upgrade больше не дают ложного «Линия EV/IV»; EV-накопитель на той же линии по-прежнему предупреждает.
 - Журнал сервера: каждый взрыв машины от перенапряжения (своей сети, IC2 или Industrial Upgrade) и от перегрева, каждый сгоревший кабель и блоки мода, разрушенные взрывом, записываются в лог с координатами, причиной и ближайшим игроком.
 - Серебро без других модов: щепотка серебряной пыли из галенита в центрифуге выпадает с шансом 33% вместо 12,5% (слиток — примерно с 14 блоков руды вместо 36).
@@ -54,6 +55,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### English
 
+- The Universal Transformer upgrade is easier to make: EV Upgrade Station, 1 IV-QV transformer + 4 transformer upgrades + 8 superconductor cables, 2 minutes (was 2 QV-XV transformers, 16 upgrades, 16 Exo cables, 5 minutes).
 - The "line … above input …" warning on a machine's or storage's screen now goes by the sources on the line, not the cable's rating: HV generators through a superconductor (EV), IC2's glass fibre (IV) or Industrial Upgrade's cables no longer give a false "line EV/IV"; an EV storage on the same line still warns.
 - Server log: every machine blown up by overvoltage (the mod's own net, IC2's or Industrial Upgrade's) or overheating, every burnt cable and the mod's blocks a blast destroys are written to the log with the place, the cause and the nearest player.
 - Silver without other mods: galena's tiny pile of silver dust in the Centrifuge now drops 33% of the time instead of 12.5% (an ingot from about 14 ore blocks instead of 36).

@@ -130,16 +130,16 @@ public final class ModRecipesComponents {
                 new ItemStack[]{comp("tiCasing", 40), comp("nb3SnCoil", 8), cable(CableType.SUPERCONDUCTOR, 8)}, null, null,
                 new ItemStack[]{comp("fusionCore")}, null, null,
                 1200, 0f));
-        // Universal transformer upgrade: deliberately the hardest upgrade to make - two QV-XV
-        // transformers (the whole transformer chain twice), 16 transformer upgrades and 16 Exo
-        // cables, five minutes in the EV Upgrade Station.
-        ItemStack transformers = new ItemStack(com.sc.init.ModBlocks.transformerSC, 2, 5);
+        // Universal transformer upgrade: still the dearest upgrade, but reachable mid-EV (2026-12-05,
+        // was 2 QV-XV transformers + 16 upgrades + 16 Exo cables, 5 min) - one IV-QV transformer,
+        // 4 transformer upgrades and 8 superconductor cables, two minutes in the EV Upgrade Station.
+        ItemStack transformer = new ItemStack(com.sc.init.ModBlocks.transformerSC, 1, 4);   // IV-QV
         ItemStack upgrades = ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TRANSFORMER);
-        upgrades.stackSize = 16;
+        upgrades.stackSize = 4;
         RecipeRegistry.register(new MachineRecipe(MachineType.UPGRADE_STATION_EV,
-                new ItemStack[]{transformers, upgrades, cable(CableType.EXO, 16)}, null, null,
+                new ItemStack[]{transformer, upgrades, cable(CableType.SUPERCONDUCTOR, 8)}, null, null,
                 new ItemStack[]{ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.UNIVERSAL_TRANSFORMER)}, null, null,
-                6000, 0f));
+                2400, 0f));
     }
 
     /** §18.3: Nb Ingot + Sn Ingot -> Blast Furnace -> Nb3Sn Ingot, then Rolling Machine shapes it. */
