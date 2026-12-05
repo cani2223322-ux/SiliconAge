@@ -49,7 +49,8 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
             FIRST_UPGRADE_SLOT = FIRST_OUT + OUT_SLOTS, UPGRADE_SLOTS = 3, ALL_SLOTS = FIRST_UPGRADE_SLOT + UPGRADE_SLOTS;
     public static final String ITEM_UPGRADES_KEY = "UpgradesSC";
 
-    public static final int ST_OFF = 0, ST_NO_FEED = 1, ST_NO_SHEARS = 2, ST_READY = 3, ST_NO_ENERGY = 4;
+    /** ST_READY: on, nothing to do (the herd is at its limit, the sheep are bare). */
+    public static final int ST_OFF = 0, ST_NO_FEED = 1, ST_NO_SHEARS = 2, ST_READY = 3, ST_NO_ENERGY = 4, ST_WORKING = 5, ST_FULL = 6;
 
     private final ItemStack[] slots = new ItemStack[ALL_SLOTS];
     private ForgeDirection facing = ForgeDirection.NORTH;
@@ -123,12 +124,18 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
         return Math.max(-max, Math.min(max, v));
     }
 
-    /** «Показать зону»: on for SHOW_TICKS, a second press puts it out. */
-    public void toggleShow() {
+    /** Who switched the frame on: only that player sees it. */
+    private String showBy = "";
+
+    /** «Показать зону»: on for SHOW_TICKS for the player who pressed it, a second press puts it out. */
+    public void toggleShow(EntityPlayer p) {
         if (worldObj == null) {
             return;
         }
-        showUntil = isShowing() ? 0 : worldObj.getTotalWorldTime() + SHOW_TICKS;
+        boolean off = isShowing() && p != null && p.getCommandSenderName().equals(showBy);
+        showUntil = off ? 0 : worldObj.getTotalWorldTime() + SHOW_TICKS;
+        showBy = off || p == null ? "" : p.getCommandSenderName();
+        worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
     }
 
     public boolean isShowing() {
@@ -136,6 +143,23 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
             return showing;
         }
         return worldObj != null && worldObj.getTotalWorldTime() < showUntil;
+    }
+
+    /** Clients: whether the frame is on for this player (the renderer). */
+    public boolean frameFor(EntityPlayer p) {
+        return worldObj != null && p != null && worldObj.getTotalWorldTime() < showUntil && p.getCommandSenderName().equals(showBy);
+    }
+
+    @Override
+    @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        return showUntil > 0 ? INFINITE_EXTENT_AABB : super.getRenderBoundingBox();
+    }
+
+    @Override
+    @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+    public double getMaxRenderDistanceSquared() {
+        return 96 * 96;
     }
 
     public int getStatus() {
@@ -322,13 +346,327 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
             return;
         }
         modulesChanged();
-        if (worldObj.getTotalWorldTime() % COUNT_EVERY == 0) {
-            inZone = countInZone();
+        long now = worldObj.getTotalWorldTime();
+        if (now % PUSH_EVERY == 0) {
+            pushOut();
         }
-        status = !switchedOn() ? ST_OFF
-                : mode == MODE_SHEEP && !isShears(slots[SHEARS_SLOT]) ? ST_NO_SHEARS
-                : feedCount() <= 0 ? ST_NO_FEED
-                : getEnergyStored() < SHEAR_EU ? ST_NO_ENERGY : ST_READY;
+        if (showUntil > 0 && now >= showUntil) {
+            showUntil = 0;                                 // the frame went out: the clients hear it
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        } else if (showUntil > 0 && now % 5 == 0 && !java.util.Arrays.equals(zone(), sentZone)) {
+            sentZone = zone();                             // moved or resized while shown: the frame follows
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
+        if (now % CYCLE != 0) {
+            return;
+        }
+        claims = null;
+        work();
+    }
+
+    // ------------------------------------------------------------------ the work (2026-12-05)
+
+    /** One round of work every CYCLE ticks (2 s): shearing, one pair fed, one slaughter, the eggs. */
+    public static final int CYCLE = 40;
+    /** Sheep sheared in one round at most. */
+    public static final int SHEAR_PER_CYCLE = 4;
+    /** The herd is never slaughtered below this many. */
+    public static final int KEEP_AT_LEAST = 2;
+    /** Free output slots a slaughter needs (meat, leather / feathers, a spare). */
+    public static final int SLAUGHTER_ROOM = 3;
+    public static final int PUSH_EVERY = 10;
+    /** What the rounds did (the self-test, the world test): sheared, pairs fed, slaughtered, eggs picked up. */
+    public int doneSheared, doneBred, doneSlaughtered, doneEggs;
+
+    /** The damage of a slaughter: no player, so no experience and no player-only drops. */
+    public static final net.minecraft.util.DamageSource SLAUGHTER = new net.minecraft.util.DamageSource("sc.livestock").setDamageBypassesArmor();
+
+    private final com.sc.util.OwnerSC owner = new com.sc.util.OwnerSC();
+    private com.sc.handler.NetViewNetSC.Claims claims;
+
+    public void setOwner(EntityPlayer p) {
+        owner.set(p);
+        claims = null;
+        markDirty();
+    }
+
+    /** The controller may touch what is at that block: other players' private fields and other mods' claims keep it out. */
+    public boolean mayTend(int x, int y, int z) {
+        if (TileEntityFieldGeneratorSC.refusesMachine(worldObj, owner, xCoord, yCoord, zCoord, x, y, z)) {
+            return false;
+        }
+        if (claims == null) {
+            claims = new com.sc.handler.NetViewNetSC.Claims(worldObj, owner.profile(this));
+        }
+        return !claims.refused(x, y, z);
+    }
+
+    private boolean mayTend(Entity e) {
+        return mayTend(net.minecraft.util.MathHelper.floor_double(e.posX), net.minecraft.util.MathHelper.floor_double(e.posY),
+                net.minecraft.util.MathHelper.floor_double(e.posZ));
+    }
+
+    /** The mode's animals in the zone, alive, babies too. */
+    @SuppressWarnings("unchecked")
+    public List<net.minecraft.entity.passive.EntityAnimal> herd() {
+        List<net.minecraft.entity.passive.EntityAnimal> out = new java.util.ArrayList<net.minecraft.entity.passive.EntityAnimal>();
+        if (worldObj == null) {
+            return out;
+        }
+        for (Entity e : (List<Entity>) worldObj.getEntitiesWithinAABB(net.minecraft.entity.passive.EntityAnimal.class, zoneBox())) {
+            if (e.isEntityAlive() && isHerd(mode, e)) {
+                out.add((net.minecraft.entity.passive.EntityAnimal) e);
+            }
+        }
+        return out;
+    }
+
+    private void work() {
+        List<net.minecraft.entity.passive.EntityAnimal> herd = herd();
+        inZone = herd.size();
+        if (!switchedOn()) {
+            status = ST_OFF;
+            return;
+        }
+        boolean did = false, noFeed = false, noEnergy = false, full = false;
+        // sheep: shear the woolly adults
+        if (mode == MODE_SHEEP) {
+            if (!isShears(slots[SHEARS_SLOT])) {
+                status = ST_NO_SHEARS;
+                return;
+            }
+            int n = 0;
+            for (net.minecraft.entity.passive.EntityAnimal a : herd) {
+                if (n >= SHEAR_PER_CYCLE || slots[SHEARS_SLOT] == null) {
+                    break;
+                }
+                EntitySheep s = (EntitySheep) a;
+                if (s.isChild() || s.getSheared() || !mayTend(s)) {
+                    continue;
+                }
+                if (freeOutputSlots() < 1) {
+                    full = true;
+                    break;
+                }
+                if (getEnergyStored() < SHEAR_EU) {
+                    noEnergy = true;
+                    break;
+                }
+                for (ItemStack w : s.onSheared(slots[SHEARS_SLOT], worldObj, xCoord, yCoord, zCoord, 0)) {
+                    insertOutput(w);
+                }
+                removeEnergy(SHEAR_EU);
+                if (slots[SHEARS_SLOT].attemptDamageItem(1, worldObj.rand)) {
+                    slots[SHEARS_SLOT] = null;             // the shears broke
+                }
+                worldObj.playSoundAtEntity(s, "mob.sheep.shear", 1F, 1F);
+                doneSheared++;
+                n++;
+                did = true;
+            }
+        }
+        // breeding: one pair a round while the herd (with the babies on the way) is under the limit
+        int inLove = 0;
+        for (net.minecraft.entity.passive.EntityAnimal a : herd) {
+            inLove += a.isInLove() ? 1 : 0;
+        }
+        if (herd.size() + (inLove + 1) / 2 < limit) {
+            net.minecraft.entity.passive.EntityAnimal[] pair = pair(herd);
+            if (pair != null) {
+                if (feedCount() < 2) {
+                    noFeed = true;
+                } else if (getEnergyStored() < BREED_EU) {
+                    noEnergy = true;
+                } else {
+                    takeFeed(2);
+                    removeEnergy(BREED_EU);
+                    pair[0].func_146082_f(null);           // in love, as fed by hand (no player: no achievement)
+                    pair[1].func_146082_f(null);
+                    doneBred++;
+                    did = true;
+                }
+            }
+        }
+        // slaughter: cows, pigs, chickens over the limit, one a round
+        if (mode != MODE_SHEEP && herd.size() > limit && herd.size() > KEEP_AT_LEAST) {
+            net.minecraft.entity.passive.EntityAnimal v = victim(herd);
+            if (v != null) {
+                if (freeOutputSlots() < SLAUGHTER_ROOM) {
+                    full = true;
+                } else if (getEnergyStored() < SLAUGHTER_EU) {
+                    noEnergy = true;
+                } else {
+                    slaughter(v);
+                    removeEnergy(SLAUGHTER_EU);
+                    doneSlaughtered++;
+                    inZone--;
+                    did = true;
+                }
+            }
+        }
+        if (mode == MODE_CHICKENS) {
+            did |= pickUpEggs();
+        }
+        if (did) {
+            markDirty();
+        }
+        status = did ? ST_WORKING : full ? ST_FULL : noEnergy ? ST_NO_ENERGY : noFeed ? ST_NO_FEED : ST_READY;
+    }
+
+    /** Two adults ready to breed (grown, not on cooldown, not in love, not in another's zone), the second the nearest to the first. */
+    private net.minecraft.entity.passive.EntityAnimal[] pair(List<net.minecraft.entity.passive.EntityAnimal> herd) {
+        List<net.minecraft.entity.passive.EntityAnimal> ready = new java.util.ArrayList<net.minecraft.entity.passive.EntityAnimal>();
+        for (net.minecraft.entity.passive.EntityAnimal a : herd) {
+            if (!a.isChild() && a.getGrowingAge() == 0 && !a.isInLove() && mayTend(a)) {
+                ready.add(a);
+            }
+        }
+        if (ready.size() < 2) {
+            return null;
+        }
+        net.minecraft.entity.passive.EntityAnimal first = ready.get(0), best = null;
+        for (int i = 1; i < ready.size(); i++) {
+            if (best == null || first.getDistanceSqToEntity(ready.get(i)) < first.getDistanceSqToEntity(best)) {
+                best = ready.get(i);
+            }
+        }
+        return new net.minecraft.entity.passive.EntityAnimal[]{first, best};
+    }
+
+    /** Who goes: an adult, never a name-tagged one, never one in love; one on its breeding cooldown first. */
+    private net.minecraft.entity.passive.EntityAnimal victim(List<net.minecraft.entity.passive.EntityAnimal> herd) {
+        net.minecraft.entity.passive.EntityAnimal any = null;
+        for (net.minecraft.entity.passive.EntityAnimal a : herd) {
+            if (a.isChild() || a.hasCustomNameTag() || a.isInLove() || !mayTend(a)) {
+                continue;
+            }
+            if (a.getGrowingAge() > 0) {
+                return a;
+            }
+            if (any == null) {
+                any = a;
+            }
+        }
+        return any;
+    }
+
+    /** Kills it with SLAUGHTER; what it dropped this tick goes into the output (the rest stays on the ground). */
+    @SuppressWarnings("unchecked")
+    private void slaughter(net.minecraft.entity.passive.EntityAnimal v) {
+        double x = v.posX, y = v.posY, z = v.posZ;
+        v.attackEntityFrom(SLAUGHTER, 1000F);
+        AxisAlignedBB near = AxisAlignedBB.getBoundingBox(x - 1.5, y - 1, z - 1.5, x + 1.5, y + 2, z + 1.5);
+        for (net.minecraft.entity.item.EntityItem e : (List<net.minecraft.entity.item.EntityItem>) worldObj.getEntitiesWithinAABB(
+                net.minecraft.entity.item.EntityItem.class, near)) {
+            if (!e.isDead && e.ticksExisted == 0 && e.getEntityItem() != null) {
+                ItemStack s = e.getEntityItem().copy();
+                insertOutput(s);
+                e.setDead();
+            }
+        }
+    }
+
+    /** Chickens: eggs lying in the zone into the output. */
+    @SuppressWarnings("unchecked")
+    private boolean pickUpEggs() {
+        boolean any = false;
+        for (net.minecraft.entity.item.EntityItem e : (List<net.minecraft.entity.item.EntityItem>) worldObj.getEntitiesWithinAABB(
+                net.minecraft.entity.item.EntityItem.class, zoneBox())) {
+            ItemStack s = e.getEntityItem();
+            if (e.isDead || s == null || s.getItem() != Items.egg || !mayTend(e) || freeOutputSlots() < 1 && !fitsOutput(s)) {
+                continue;
+            }
+            int n = s.stackSize;
+            ItemStack copy = s.copy();
+            insertOutput(copy);
+            e.setDead();
+            doneEggs += n;
+            any = true;
+        }
+        return any;
+    }
+
+    public int freeOutputSlots() {
+        int n = 0;
+        for (int i = FIRST_OUT; i < FIRST_OUT + OUT_SLOTS; i++) {
+            n += slots[i] == null ? 1 : 0;
+        }
+        return n;
+    }
+
+    private boolean fitsOutput(ItemStack s) {
+        for (int i = FIRST_OUT; i < FIRST_OUT + OUT_SLOTS; i++) {
+            ItemStack o = slots[i];
+            if (o == null || o.isItemEqual(s) && ItemStack.areItemStackTagsEqual(o, s) && o.stackSize + s.stackSize <= o.getMaxStackSize()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Into the output slots (topping up first); what doesn't fit falls on top of the controller. */
+    public void insertOutput(ItemStack s) {
+        if (s == null || s.stackSize <= 0) {
+            return;
+        }
+        for (int pass = 0; pass < 2 && s.stackSize > 0; pass++) {
+            for (int i = FIRST_OUT; i < FIRST_OUT + OUT_SLOTS && s.stackSize > 0; i++) {
+                ItemStack o = slots[i];
+                if (pass == 0 && o != null && o.isItemEqual(s) && ItemStack.areItemStackTagsEqual(o, s)) {
+                    int put = Math.min(s.stackSize, o.getMaxStackSize() - o.stackSize);
+                    o.stackSize += put;
+                    s.stackSize -= put;
+                } else if (pass == 1 && o == null) {
+                    slots[i] = s.splitStack(s.stackSize);
+                }
+            }
+        }
+        if (s.stackSize > 0 && worldObj != null) {
+            worldObj.spawnEntityInWorld(new net.minecraft.entity.item.EntityItem(worldObj, xCoord + 0.5, yCoord + 1.2, zCoord + 0.5, s));
+        }
+    }
+
+    /** Takes n of the mode's feed from the feed slots. */
+    private void takeFeed(int n) {
+        for (int i = FIRST_FEED; i < FIRST_FEED + FEED_SLOTS && n > 0; i++) {
+            if (feeds(mode, slots[i])) {
+                int t = Math.min(n, slots[i].stackSize);
+                slots[i].stackSize -= t;
+                n -= t;
+                if (slots[i].stackSize <= 0) {
+                    slots[i] = null;
+                }
+            }
+        }
+    }
+
+    /** The output into the inventories beside it (chests, tubes' inventories) - every PUSH_EVERY ticks, up to a stack a side. */
+    private void pushOut() {
+        for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+            int nx = xCoord + d.offsetX, ny = yCoord + d.offsetY, nz = zCoord + d.offsetZ;
+            if (!worldObj.blockExists(nx, ny, nz)) {
+                continue;
+            }
+            net.minecraft.tileentity.TileEntity te = worldObj.getTileEntity(nx, ny, nz);
+            if (!(te instanceof net.minecraft.inventory.IInventory) || te instanceof TileEntityLivestockSC) {
+                continue;
+            }
+            for (int i = FIRST_OUT; i < FIRST_OUT + OUT_SLOTS; i++) {
+                if (slots[i] == null) {
+                    continue;
+                }
+                int left = com.sc.util.InvUtilSC.insert((net.minecraft.inventory.IInventory) te, d, slots[i]);
+                if (left != slots[i].stackSize) {
+                    if (left <= 0) {
+                        slots[i] = null;
+                    } else {
+                        slots[i].stackSize = left;
+                    }
+                    markDirty();
+                    break;
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ inventory
@@ -559,6 +897,7 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
             facing = ForgeDirection.NORTH;
         }
         readSettings(nbt);
+        owner.read(nbt, "HerdOwner", "HerdOwnerId");
         for (int i = 0; i < ALL_SLOTS; i++) {
             slots[i] = null;
         }
@@ -578,6 +917,9 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
         super.writeToNBT(nbt);
         nbt.setInteger("Facing", facing.ordinal());
         writeSettings(nbt);
+        if (!owner.isEmpty()) {
+            owner.write(nbt, "HerdOwner", "HerdOwnerId");
+        }
         NBTTagList list = new NBTTagList();
         for (int i = 0; i < ALL_SLOTS; i++) {
             if (slots[i] != null) {
@@ -594,13 +936,31 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
     public net.minecraft.network.Packet getDescriptionPacket() {
         NBTTagCompound nbt = new NBTTagCompound();
         nbt.setInteger("Facing", facing.ordinal());
+        sentZone = zone();
+        nbt.setIntArray("Zone", sentZone);                  // the frame's box (the client doesn't know the modules)
+        if (showUntil > 0) {
+            nbt.setLong("ShowUntil", showUntil);
+            nbt.setString("ShowBy", showBy);
+        }
         return new net.minecraft.network.play.server.S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, nbt);
+    }
+
+    /** Clients: the zone as the server last sent it (the frame); the server: the zone it sent last. */
+    private int[] shownZone, sentZone;
+
+    public int[] shownZone() {
+        return shownZone != null ? shownZone : zone();
     }
 
     @Override
     public void onDataPacket(net.minecraft.network.NetworkManager manager, net.minecraft.network.play.server.S35PacketUpdateTileEntity pkt) {
         ForgeDirection was = facing;
-        ForgeDirection f = ForgeDirection.getOrientation(pkt.func_148857_g().getInteger("Facing"));
+        NBTTagCompound tag = pkt.func_148857_g();
+        showUntil = tag.getLong("ShowUntil");
+        showBy = tag.getString("ShowBy");
+        int[] z = tag.getIntArray("Zone");
+        shownZone = z.length == 6 ? z : null;
+        ForgeDirection f = ForgeDirection.getOrientation(tag.getInteger("Facing"));
         if (f.offsetY == 0 && f != ForgeDirection.UNKNOWN) {
             facing = f;
         }

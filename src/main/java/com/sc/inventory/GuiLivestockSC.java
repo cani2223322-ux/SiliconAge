@@ -139,7 +139,8 @@ public class GuiLivestockSC extends GuiContainer {
 
     private static int statusColor(int st) {
         switch (st) {
-            case TileEntityLivestockSC.ST_READY: return GuiHoloSC.OK;
+            case TileEntityLivestockSC.ST_READY:
+            case TileEntityLivestockSC.ST_WORKING: return GuiHoloSC.OK;
             case TileEntityLivestockSC.ST_OFF: return GuiHoloSC.IDLE;
             default: return GuiHoloSC.WARN;
         }

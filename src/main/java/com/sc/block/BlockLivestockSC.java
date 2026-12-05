@@ -78,6 +78,9 @@ public class BlockLivestockSC extends Block {
         int quarter = net.minecraft.util.MathHelper.floor_double(placer.rotationYaw * 4.0F / 360.0F + 0.5D) & 3;
         ForgeDirection[] toPlacer = {ForgeDirection.NORTH, ForgeDirection.EAST, ForgeDirection.SOUTH, ForgeDirection.WEST};
         st.setFacing(toPlacer[quarter]);
+        if (!world.isRemote && placer instanceof EntityPlayer) {
+            st.setOwner((EntityPlayer) placer);           // whose fields it may work in
+        }
         if (!world.isRemote && stack.hasTagCompound()) {
             st.readFromItem(stack.getTagCompound());
         }

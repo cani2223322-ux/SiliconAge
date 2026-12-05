@@ -282,6 +282,10 @@ public class SCMod {
         event.registerServerCommand(new com.sc.bridge.CommandBridgeSC());          // [Принять] / [Отклонить] of a bridge consent
         event.registerServerCommand(new com.sc.embassy.CommandEmbassySC());        // Ф6: /scembassy list | where | repair (operators)
         event.registerServerCommand(new com.sc.settle.CommandSquadSC());            // ПД-2: /scsquad accept | decline | leave | list
+        if (Boolean.getBoolean("sc.worldtest.farm") && !Boolean.getBoolean("sc.worldtest")) {
+            // the farm machines' world tests alone (2026-12-05): quicker than the whole -Dsc.worldtest run
+            cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestLivestockSC());
+        }
         if (Boolean.getBoolean("sc.worldtest")) {
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestWirelessSC());
             cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new com.sc.debug.WorldTestTokamakSC());

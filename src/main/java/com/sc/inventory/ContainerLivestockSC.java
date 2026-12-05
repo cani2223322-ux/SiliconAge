@@ -90,7 +90,7 @@ public class ContainerLivestockSC extends Container {
             case BTN_LIMIT_DOWN: te.changeLimit(-1); return true;
             case BTN_LIMIT_UP: te.changeLimit(1); return true;
             case BTN_CENTRE: te.centre(); return true;
-            case BTN_SHOW: te.toggleShow(); return true;
+            case BTN_SHOW: te.toggleShow(player); return true;
             default: return false;
         }
     }
