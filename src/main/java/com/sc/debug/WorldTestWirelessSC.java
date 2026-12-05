@@ -298,9 +298,30 @@ public class WorldTestWirelessSC {
         src.setFacing(net.minecraftforge.common.util.ForgeDirection.WEST);       // away from the line
         dst.forgetLine();
         boolean awayOk = dst.lineTier() == null && !dst.lineTooStrong();
+        // IC2's glass fibre (rated IV) between them, when IC2 is here: still the sources' tier
+        String fib = "no IC2";
+        boolean ic2Ok = true;
+        if (cpw.mods.fml.common.Loader.isModLoaded("IC2")) {
+            net.minecraft.item.ItemStack fibre = ic2.api.item.IC2Items.getItem("glassFiberCableBlock");
+            if (fibre == null || net.minecraft.block.Block.getBlockFromItem(fibre.getItem()) == null) {
+                ic2Ok = false;
+                fib = "IC2's glass fibre not found";
+            } else {
+                for (int x = 13; x <= 15; x++) {
+                    w.setBlock(x, 200, 20, net.minecraft.block.Block.getBlockFromItem(fibre.getItem()), fibre.getItemDamage(), 3);
+                }
+                src.setStorageTier(com.sc.energy.Tier.HV);
+                src.setFacing(net.minecraftforge.common.util.ForgeDirection.EAST);
+                dst.forgetLine();
+                com.sc.energy.Tier f = dst.lineTier();
+                ic2Ok = f == com.sc.energy.Tier.HV && !dst.lineTooStrong();
+                fib = "IC2's glass fibre from an HV storage " + f + " (" + w.getTileEntity(14, 200, 20) + ")";
+            }
+        }
         for (int x = 12; x <= 16; x++) {
             w.setBlockToAir(x, 200, 20);
         }
+        System.out.println("[SC-WORLDTEST] " + (ic2Ok ? "PASS" : "FAIL") + " line warning through other mods' cables: " + fib);
         boolean ok = hvOk && evOk && awayOk;
         System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " line warning by the sources: superconductor line from an HV storage "
                 + hv + " no warning " + hvOk + "; from an EV one warns " + evOk + "; a source facing away counts for nothing " + awayOk);

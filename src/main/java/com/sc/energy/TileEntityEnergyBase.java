@@ -263,7 +263,7 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
                 ForgeDirection side = dir.getOpposite();
                 if (b.getCable() != null && b.cableOpen(side)
                         && b.mode(com.sc.conduit.ConduitKind.CABLE, side).inserts(com.sc.conduit.ConduitKind.CABLE)) {
-                    t = sourceTierOn(b);                // OFF / extract-only sides give it nothing
+                    t = sourceTierOn(b, side);          // OFF / extract-only sides give it nothing
                 }
             } else if (te instanceof com.sc.tileentity.TileEntityCableSC && ((com.sc.tileentity.TileEntityCableSC) te).getCableType() != null) {
                 t = ((com.sc.tileentity.TileEntityCableSC) te).getCableType().tier;
@@ -272,7 +272,7 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
                 t = ((TileEntityEnergyBase) te).outputTier();
             } else if (te != null && Loader.isModLoaded(Reference.IC2_MODID) && !(te instanceof TileEntityEnergyBase)
                     && !(te instanceof com.sc.tileentity.TileEntityConduitBundleSC)) {
-                t = Ic2LineSC.tierTowards(te, this, dir.getOpposite());   // ЭН-1: IC2's own sources and cables (MFSU, generators, glass fibre)
+                t = sourceTierOn(te, dir.getOpposite());   // ЭН-1: IC2's own sources and cables (MFSU, generators, glass fibre)
             }
             if (t != null && (best == null || t.ordinal() > best.ordinal())) {
                 best = t;
@@ -285,7 +285,7 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
     static final int LINE_SEARCH_LIMIT = 4096;
 
     /** sourceTierOn's answers by the cable asked, with their world time (the screens ask every frame). */
-    private java.util.Map<com.sc.tileentity.TileEntityConduitBundleSC, Object[]> lineCache;
+    private java.util.Map<net.minecraft.tileentity.TileEntity, Object[]> lineCache;
 
     /**
      * The strongest voltage the sources on a cable's line give into it, or null: none. 2026-12-05: was the
@@ -295,10 +295,10 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
      * cable joined by open sides; a source counts when its output face touches the line and that cable side
      * takes energy in. This tile itself doesn't count.
      */
-    Tier sourceTierOn(com.sc.tileentity.TileEntityConduitBundleSC start) {
+    Tier sourceTierOn(net.minecraft.tileentity.TileEntity start, ForgeDirection sideOfStart) {
         long now = worldObj.getTotalWorldTime();
         if (lineCache == null) {
-            lineCache = new java.util.IdentityHashMap<com.sc.tileentity.TileEntityConduitBundleSC, Object[]>();
+            lineCache = new java.util.IdentityHashMap<net.minecraft.tileentity.TileEntity, Object[]>();
         }
         Object[] c = lineCache.get(start);
         if (c != null && now - (Long) c[1] < 20 && now >= (Long) c[1]) {
@@ -307,6 +307,15 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
         if (lineCache.size() > 6) {
             lineCache.clear();
         }
+        Tier best = !(start instanceof com.sc.tileentity.TileEntityConduitBundleSC) ? Ic2LineSC.tierTowards(start, this, sideOfStart)
+                : Loader.isModLoaded(Reference.IC2_MODID) ? Ic2LineSC.lineSourceTier(start, this)   // through IC2's / IU's cables too
+                : ownLineSourceTier((com.sc.tileentity.TileEntityConduitBundleSC) start);
+        lineCache.put(start, new Object[]{best, now});
+        return best;
+    }
+
+    /** sourceTierOn without IC2: the mod's own bundles of the same cable. */
+    private Tier ownLineSourceTier(com.sc.tileentity.TileEntityConduitBundleSC start) {
         com.sc.energy.CableType type = start.getCable();
         Tier best = null;
         java.util.Set<com.sc.tileentity.TileEntityConduitBundleSC> seen = new java.util.HashSet<com.sc.tileentity.TileEntityConduitBundleSC>();
@@ -334,15 +343,12 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
                     if (s.isEnergySource() && s.isOutputFace(d.getOpposite())) {
                         t = s.outputTier();
                     }
-                } else if (Loader.isModLoaded(Reference.IC2_MODID)) {
-                    t = Ic2LineSC.tierTowards(te, b, d.getOpposite());     // IC2's sources and cables feeding the line
                 }
                 if (t != null && (best == null || t.ordinal() > best.ordinal())) {
                     best = t;
                 }
             }
         }
-        lineCache.put(start, new Object[]{best, now});
         return best;
     }
 

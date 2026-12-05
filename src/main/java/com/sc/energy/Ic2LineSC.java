@@ -29,7 +29,7 @@ public final class Ic2LineSC {
                 if (!((IEnergyEmitter) te).emitsEnergyTo(receiver, sideOfTe)) {
                     return null;
                 }
-                return Tier.ofCapacity(((IEnergyConductor) te).getConductorBreakdownEnergy() - 1);
+                return lineSourceTier(te, receiver);   // what the line's sources put in, not the cable's rating
             }
             if (te instanceof IEnergySource && ((IEnergySource) te).emitsEnergyTo(receiver, sideOfTe)) {
                 return Tier.fromIc2Tier(((IEnergySource) te).getSourceTier());
@@ -38,5 +38,53 @@ public final class Ic2LineSC {
             // a foreign block misbehaving - no warning from it
         }
         return null;
+    }
+
+    /**
+     * The strongest tier the sources on a line of IC2 conductors give into it, or null: none (2026-12-05: was the
+     * cable's rating - IC2's glass fibre, Industrial Upgrade's cables and the mod's superconductor warned "line IV/EV"
+     * on a line of HV generators). The line is followed from `start` through the conductors that pass energy to each
+     * other - IC2's, Industrial Upgrade's and the mod's own bundles alike (they are IC2 conductors under IC2), up to
+     * TileEntityEnergyBase.LINE_SEARCH_LIMIT of them; a source counts when it gives energy into the line (IC2's
+     * sources, other mods', the mod's generators and storages). `receiver` itself doesn't count.
+     */
+    static Tier lineSourceTier(TileEntity start, TileEntity receiver) {
+        net.minecraft.world.World w = start.getWorldObj();
+        Tier best = null;
+        java.util.Set<TileEntity> seen = new java.util.HashSet<TileEntity>();
+        java.util.ArrayDeque<TileEntity> queue = new java.util.ArrayDeque<TileEntity>();
+        seen.add(start);
+        queue.add(start);
+        while (!queue.isEmpty() && seen.size() <= TileEntityEnergyBase.LINE_SEARCH_LIMIT) {
+            TileEntity n = queue.poll();
+            for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+                int x = n.xCoord + d.offsetX, y = n.yCoord + d.offsetY, z = n.zCoord + d.offsetZ;
+                if (!w.blockExists(x, y, z)) {
+                    continue;
+                }
+                TileEntity te = w.getTileEntity(x, y, z);
+                if (te == null || te == receiver || seen.contains(te)) {
+                    continue;
+                }
+                try {
+                    if (te instanceof IEnergyConductor) {
+                        if (((IEnergyEmitter) n).emitsEnergyTo(te, d) && ((IEnergyConductor) te).acceptsEnergyFrom(n, d.getOpposite())
+                                || ((IEnergyEmitter) te).emitsEnergyTo(n, d.getOpposite()) && ((IEnergyConductor) n).acceptsEnergyFrom(te, d)) {
+                            seen.add(te);
+                            queue.add(te);
+                        }
+                    } else if (te instanceof IEnergySource && ((IEnergySource) te).emitsEnergyTo(n, d.getOpposite())
+                            && ((IEnergyConductor) n).acceptsEnergyFrom(te, d)) {
+                        Tier t = Tier.fromIc2Tier(((IEnergySource) te).getSourceTier());
+                        if (t != null && (best == null || t.ordinal() > best.ordinal())) {
+                            best = t;
+                        }
+                    }
+                } catch (RuntimeException ex) {
+                    // a foreign block misbehaving - it counts for nothing
+                }
+            }
+        }
+        return best;
     }
 }
