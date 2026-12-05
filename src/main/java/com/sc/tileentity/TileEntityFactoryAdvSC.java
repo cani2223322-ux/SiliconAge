@@ -558,7 +558,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     private boolean lyeFull() {
         FluidStack f = outTank.getFluid();
-        return f != null && f.amount + 500 > tankCapacity() && count(C_DISPOSAL) == 0;
+        return f != null && f.amount + com.sc.init.ModRecipesComponents.BRINE_OUT > tankCapacity() && count(C_DISPOSAL) == 0;
     }
 
     private int held(Fluid f) {
@@ -796,7 +796,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         int[] amount = {none, none, none, none};
         if (l == TITANIUM) {
             amount[LEFT_ORE] = queued[TI_CRUSH] * 2 + queued[TI_SPIN] + queued[TI_REACT] + gas;
-            amount[LEFT_HALITE] = inReagents(F_HALITE) + have[F_HALITE] + chlorine / 500 + gas;
+            amount[LEFT_HALITE] = inReagents(F_HALITE) + have[F_HALITE] + chlorine / com.sc.init.ModRecipesComponents.BRINE_OUT + gas;
             amount[LEFT_COAL] = coal() + gas;
             amount[LEFT_MAGNESITE] = queued[MG_CRUSH] * 2 + queued[MG_BAKE] + queued[MG_CELL] + have[F_MG];
             for (int i = 0; i < amount.length; i++) {
@@ -856,7 +856,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
                 return L_NO_COAL;
             }
             if (chlorine < 500 && stageBusy(TI_SALT) == 0) {
-                return have[F_HALITE] + inReagents(F_HALITE) == 0 ? L_NO_HALITE : !washWater() ? L_NO_WATER : lyeFull() ? L_LYE : 0;
+                return have[F_HALITE] + inReagents(F_HALITE) == 0 ? L_NO_HALITE : held(FluidRegistry.WATER) < com.sc.init.ModRecipesComponents.BRINE_WATER ? L_NO_WATER : lyeFull() ? L_LYE : 0;
             }
         }
         boolean coming = queued[MG_CRUSH] + queued[MG_BAKE] + queued[MG_CELL] + stageBusy(MG_CRUSH) + stageBusy(MG_BAKE) + stageBusy(MG_CELL) > 0;

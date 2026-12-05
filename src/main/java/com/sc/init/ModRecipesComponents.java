@@ -34,6 +34,9 @@ import net.minecraftforge.fluids.FluidStack;
  */
 public final class ModRecipesComponents {
 
+    /** Brine electrolysis (2026-12-05, the user's numbers): 1 halite ore + BRINE_WATER mB water -> BRINE_OUT mB NaOH + BRINE_OUT mB chlorine. */
+    public static final int BRINE_WATER = 4000, BRINE_OUT = 2000;
+
     private ModRecipesComponents() {
     }
 
@@ -315,8 +318,8 @@ public final class ModRecipesComponents {
         // was; water in an input tank is what selects this one instead, and the machine only has
         // two output tanks so the two product pairs have to live on separate recipes.
         RecipeRegistry.register(new MachineRecipe(MachineType.CHLOR_ALKALI_ELECTROLYZER,
-                new ItemStack[]{halite()}, new FluidStack(FluidRegistry.WATER, 1000), null,
-                new ItemStack[0], new FluidStack(ModFluids.naoh, 500), new FluidStack(ModFluids.chlorine, 500),
+                new ItemStack[]{halite()}, new FluidStack(FluidRegistry.WATER, BRINE_WATER), null,
+                new ItemStack[0], new FluidStack(ModFluids.naoh, BRINE_OUT), new FluidStack(ModFluids.chlorine, BRINE_OUT),
                 300, 0f));
 
         // Real chlor-alkali co-products burned together give hydrogen chloride; this is what the

@@ -3945,6 +3945,7 @@ public final class SelfTestSC {
         long back = w == null ? 0 : (long) w.fluidOutputA.amount / 4 * com.sc.energy.GeneratorType.FUEL_CELL.euPerTick;
         boolean ok = w != null && w.fluidOutputA.getFluid() == com.sc.init.ModFluids.hydrogen && w.fluidOutputB.getFluid() == com.sc.init.ModFluids.oxygen
                 && brine != null && brine.fluidOutputA.getFluid() == com.sc.init.ModFluids.naoh
+                && brine.fluidInputA.amount == 4000 && brine.fluidOutputA.amount == 2000 && brine.fluidOutputB.amount == 2000
                 && hw != null && hw.fluidOutputA.getFluid() == com.sc.init.ModFluids.heavyWater
                 && d != null && d.fluidOutputA.getFluid() == com.sc.init.ModFluids.deuterium
                 && cost > back && com.sc.item.ItemFluidDropSC.names().contains("heavywater") && plain == null && chemPlain == null;
