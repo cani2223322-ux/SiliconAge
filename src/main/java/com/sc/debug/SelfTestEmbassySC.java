@@ -1076,7 +1076,8 @@ final class SelfTestEmbassySC {
             open += there ? 1 : 0;
             if (there && o.buy() && (o.outKind == TradeOfferSC.OUT_ITEM || o.outKind == TradeOfferSC.OUT_MAP)
                     && !TradeTableSC.CART_CAPSULE.equals(o.key) && !TradeTableSC.CART_MAP.equals(o.key)
-                    && !TradeTableSC.QM_TRANSISTORS.equals(o.key) && !TradeTableSC.QM_CONTROLLERS.equals(o.key)) {
+                    && !TradeTableSC.QM_TRANSISTORS.equals(o.key) && !TradeTableSC.QM_CONTROLLERS.equals(o.key)
+                    && !TradeTableSC.QM_MEMORY.equals(o.key)) {
                 bought.append(' ').append(o.key);
             }
             if (o.sell() && o.kind != NpcKindSC.QUARTERMASTER && o.minLevel < ReputationSC.OWN) {
@@ -1120,7 +1121,7 @@ final class SelfTestEmbassySC {
             }
         }
         // 2026-12-03: transistors and controllers sold by the Quartermaster; a deal for an ore name only where something has that name
-        for (String k : new String[]{TradeTableSC.QM_TRANSISTORS, TradeTableSC.QM_CONTROLLERS}) {
+        for (String k : new String[]{TradeTableSC.QM_TRANSISTORS, TradeTableSC.QM_CONTROLLERS, TradeTableSC.QM_MEMORY}) {
             TradeOfferSC o = TradeTableSC.byKey(k);
             if (o == null || !o.buy() || o.minLevel != ReputationSC.STRANGER || !EmbassyTradeSC.allowed(o, emb)) {
                 qm.append(' ').append(k);

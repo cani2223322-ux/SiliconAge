@@ -116,7 +116,9 @@ public final class TradeTableSC {
             ARM_RESTORE_TOKENS_ARMS_QUANTUM = "armRestoreTokensArmsQuantum", ARM_RESTORE_TOKENS_ARMS_EXO = "armRestoreTokensArmsExo",
             ARM_RESTORE_TOKENS_PE1 = "armRestoreTokensPe1", ELDER_RELAY = "elderRelay",
             // ---- 2026-12-03: the Quartermaster sells transistors and controllers (and buys much more: SUPPLIES, MATERIALS)
-            QM_TRANSISTORS = "qmTransistors", QM_CONTROLLERS = "qmControllers";
+            QM_TRANSISTORS = "qmTransistors", QM_CONTROLLERS = "qmControllers",
+            // ---- 2026-12-05: and memory chips
+            QM_MEMORY = "qmMemoryChips";
     /**
      * 2026-12-03: what else the Quartermaster buys by its ore name - {key, ore name, how many, chips}, MATERIALS_LIMIT a day each: the
      * mod's common metals and other mods' materials. A name nobody registers (its mod isn't installed) makes no deal - build() looks
@@ -355,6 +357,8 @@ public final class TradeTableSC {
         // 2026-12-03: dearer than the Technologist pays for transistors (BUY_OVER_SELL) and than his own controllers in the Substrate
         l.add(purchase(QM_TRANSISTORS, k, chipsIn(4), item(silicon(SiliconMaterial.TRANSISTOR), 8), stranger, 4));
         l.add(purchase(QM_CONTROLLERS, k, chipsIn(8), item(silicon(SiliconMaterial.CONTROLLER), 1), stranger, 4));
+        // 2026-12-05: 3 chips apiece - three times what the Technologist pays for one (BUY_OVER_SELL)
+        l.add(purchase(QM_MEMORY, k, chipsIn(6), item(silicon(SiliconMaterial.MEMORY_CHIP), 2), stranger, 4));
         l.add(sale(QM_BREAD, k, item(new ItemStack(Items.bread), 16), 1, anyone, 4));
         l.add(sale(QM_LOGS, k, TradeOfferSC.Ingredient.ore("logWood", 32), 1, anyone, 4));
         l.add(sale(QM_COAL, k, item(new ItemStack(Items.coal, 1, 0), 16), 1, anyone, 4));
