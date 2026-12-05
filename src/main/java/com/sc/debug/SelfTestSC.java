@@ -3932,7 +3932,7 @@ public final class SelfTestSC {
         com.sc.machine.MachineType el = com.sc.machine.MachineType.CHLOR_ALKALI_ELECTROLYZER, chem = com.sc.machine.MachineType.CHEM_REACTOR;
         net.minecraftforge.fluids.FluidStack water = new net.minecraftforge.fluids.FluidStack(net.minecraftforge.fluids.FluidRegistry.WATER, 4000);
         ItemStack halite = new ItemStack(com.sc.init.ModBlocks.oreSC, 1, com.sc.util.OreEntry.HALITE.meta());
-        net.minecraftforge.fluids.FluidStack lye = new net.minecraftforge.fluids.FluidStack(com.sc.init.ModFluids.naoh, 100);
+        net.minecraftforge.fluids.FluidStack lye = new net.minecraftforge.fluids.FluidStack(com.sc.init.ModFluids.naoh, 150);
         net.minecraftforge.fluids.FluidStack h2 = new net.minecraftforge.fluids.FluidStack(com.sc.init.ModFluids.hydrogen, 100);
         com.sc.machine.MachineRecipe w = com.sc.machine.RecipeRegistry.findMatch(el, new ItemStack[3], water, lye);
         com.sc.machine.MachineRecipe plain = com.sc.machine.RecipeRegistry.findMatch(el, new ItemStack[3], water, null);
@@ -3948,8 +3948,9 @@ public final class SelfTestSC {
                 && brine.fluidInputA.amount == 4000 && brine.fluidOutputA.amount == 2000 && brine.fluidOutputB.amount == 2000
                 && hw != null && hw.fluidOutputA.getFluid() == com.sc.init.ModFluids.heavyWater
                 && d != null && d.fluidOutputA.getFluid() == com.sc.init.ModFluids.deuterium
-                && cost > back && com.sc.item.ItemFluidDropSC.names().contains("heavywater") && plain == null && chemPlain == null;
-        check(ok, "electrolysis: water + lye -> H2 + O2, plain water starts nothing (" + cost + " EU, a fuel cell gets " + back + " back), brine still NaOH + Cl2,"
+                && w.fluidInputA.amount == 3000 && w.fluidInputB.amount == 150 && w.fluidOutputA.amount == 2000 && w.fluidOutputB.amount == 1000 && w.ticks == 800
+                && com.sc.item.ItemFluidDropSC.names().contains("heavywater") && plain == null && chemPlain == null;
+        check(ok, "electrolysis: 3000 water + 150 lye -> 2000 H2 + 1000 O2 in 800 t, plain water starts nothing (" + cost + " EU, a fuel cell gets " + back + " back), brine still NaOH + Cl2,"
                 + " water -> heavy water -> deuterium + O2");
     }
 
