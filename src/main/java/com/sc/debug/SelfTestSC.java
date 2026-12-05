@@ -4036,17 +4036,19 @@ public final class SelfTestSC {
         check(com.sc.handler.ArmorNetSC.formDelta(3) == 3 && com.sc.handler.ArmorNetSC.formDelta(-2) == -2
                         && com.sc.handler.ArmorNetSC.formDelta(100) == forms && com.sc.handler.ArmorNetSC.formDelta(-100) == -forms,
                 "fixes 2026-10-07: blade form message carries the K menu's steps");
-        // Р-1 / Р-2: diamond dust isn't compressor mass; the Crusher takes diamonds and quartz only by hand
+        // Р-1: diamond dust isn't compressor mass; Р-2 dropped 2026-12-05: tubes feed the Crusher diamonds and quartz too
         TileEntityMachineSC crusher = new TileEntityMachineSC();
         crusher.setMachineType(MachineType.CRUSHER);
         ItemStack dia = new ItemStack(net.minecraft.init.Items.diamond), qz = new ItemStack(net.minecraft.init.Items.quartz, 2);
+        boolean ae2 = com.sc.compat.Ae2CompatSC.present();
         check(TileEntityMachineSC.matterMass(ModItems.dust.stackOf(Material.DIAMOND)) == 0
                         && TileEntityMachineSC.matterMass(ModItems.dust.stackOf(Material.IRON)) > 0
-                        && !crusher.canInsertItem(0, dia, 1) && !crusher.canInsertItem(0, qz, 1)
+                        && crusher.canInsertItem(0, dia, 1)
                         // with AE2 the quartz recipe comes in postInit (compat.Ae2CompatSC) - not there yet in preInit
-                        && crusher.isItemValidForSlot(0, dia) && (com.sc.compat.Ae2CompatSC.present() || crusher.isItemValidForSlot(0, qz))
+                        && (ae2 || crusher.canInsertItem(0, qz, 1))
+                        && crusher.isItemValidForSlot(0, dia) && (ae2 || crusher.isItemValidForSlot(0, qz))
                         && crusher.canInsertItem(0, new ItemStack(net.minecraft.init.Blocks.iron_ore), 1),
-                "fixes 2026-10-07: diamond dust kept out of the compressor, Crusher takes diamonds / quartz by hand only");
+                "fixes 2026-10-07: diamond dust kept out of the compressor; Crusher takes diamonds / quartz from tubes too");
     }
 
     /** Vanilla ores in the mod's machines: iron/gold pipeline, gem ores, quartz, diamond dust, steel from dust. */

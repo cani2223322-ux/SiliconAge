@@ -7,6 +7,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### Русский
 
+- Дробилка принимает из труб и воронок всё, на что у неё есть рецепт, - алмазы и кварц Незера тоже (раньше только из рук). Чтобы карьер не молол их, поставьте фильтр на трубу.
 - Универсальный модуль трансформатора стал доступнее: станция модернизации EV, 1 трансформатор IV-QV + 4 модуля трансформатора + 8 сверхпроводниковых кабелей, 2 минуты (было 2 трансформатора QV-XV, 16 модулей, 16 кабелей Exo, 5 минут).
 - Предупреждение «Линия … выше входа …» на экране машины и накопителя теперь смотрит на источники в линии, а не на класс кабеля: HV-генераторы через сверхпроводник (EV), стекловолокно IC2 (IV) или кабели Industrial Upgrade больше не дают ложного «Линия EV/IV»; EV-накопитель на той же линии по-прежнему предупреждает.
 - Журнал сервера: каждый взрыв машины от перенапряжения (своей сети, IC2 или Industrial Upgrade) и от перегрева, каждый сгоревший кабель и блоки мода, разрушенные взрывом, записываются в лог с координатами, причиной и ближайшим игроком.
@@ -55,6 +56,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### English
 
+- The Crusher takes everything it has a recipe for from tubes and hoppers - diamonds and nether quartz too (they were hand-only). To keep a quarry's ones out, put a filter on the tube.
 - The Universal Transformer upgrade is easier to make: EV Upgrade Station, 1 IV-QV transformer + 4 transformer upgrades + 8 superconductor cables, 2 minutes (was 2 QV-XV transformers, 16 upgrades, 16 Exo cables, 5 minutes).
 - The "line … above input …" warning on a machine's or storage's screen now goes by the sources on the line, not the cable's rating: HV generators through a superconductor (EV), IC2's glass fibre (IV) or Industrial Upgrade's cables no longer give a false "line EV/IV"; an EV storage on the same line still warns.
 - Server log: every machine blown up by overvoltage (the mod's own net, IC2's or Industrial Upgrade's) or overheating, every burnt cable and the mod's blocks a blast destroys are written to the log with the place, the cause and the nearest player.
