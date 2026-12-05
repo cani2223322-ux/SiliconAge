@@ -626,8 +626,8 @@ public class GuiArmorSC extends GuiScreen {
         }
         FluidStack fs = null;
         boolean whole;
-        if (FluidContainerRegistry.isFilledContainer(s)) {
-            fs = FluidContainerRegistry.getFluidForFilledItem(s);
+        if (com.sc.util.ArmorGasSC.wholeContainerFluid(s) != null) {
+            fs = com.sc.util.ArmorGasSC.wholeContainerFluid(s);
             whole = true;
         } else if (s.getItem() instanceof IFluidContainerItem && s.stackSize == 1) {
             fs = ((IFluidContainerItem) s.getItem()).getFluid(s);

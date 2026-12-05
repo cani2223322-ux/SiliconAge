@@ -64,6 +64,30 @@ public final class ArmorGasSC {
         }
     }
 
+    /** What one Liquid Helium Cell holds, mB (the Fluid Cell Filler's recipe). */
+    public static final int HE_CELL_MB = 1000;
+    /** What one Deuterium Cell holds, mB (the Fluid Cell Filler's recipe). */
+    public static final int D_CELL_MB = 250;
+
+    /**
+     * The fluid of a whole-only container the suit drinks from: the mod's own Liquid Helium / Deuterium Cell (2026-12-05:
+     * not in the FluidContainerRegistry - a second bucket + liquid helium entry would turn the helium bucket into a cell
+     * when a tank fills a bucket), else a registry container (a bucket). Null: none.
+     */
+    public static net.minecraftforge.fluids.FluidStack wholeContainerFluid(ItemStack s) {
+        if (s == null || s.getItem() == null) {
+            return null;
+        }
+        if (s.getItem() == com.sc.init.ModItems.liquidHeCell && Gas.HELIUM.fluidOf() != null) {
+            return new net.minecraftforge.fluids.FluidStack(Gas.HELIUM.fluidOf(), HE_CELL_MB);
+        }
+        if (s.getItem() == com.sc.init.ModItems.deuteriumCell && Gas.DEUTERIUM.fluidOf() != null) {
+            return new net.minecraftforge.fluids.FluidStack(Gas.DEUTERIUM.fluidOf(), D_CELL_MB);
+        }
+        return net.minecraftforge.fluids.FluidContainerRegistry.isFilledContainer(s)
+                ? net.minecraftforge.fluids.FluidContainerRegistry.getFluidForFilledItem(s) : null;
+    }
+
     /**
      * Tank sizes, mB: [gas][suit NANO, QUANTUM, EXO, SINGULAR][piece HELMET, CHEST, LEGS, BOOTS]. 0 - no tank.
      * Helium on the other pieces is the radiators' volume added to the chestplate's loop.

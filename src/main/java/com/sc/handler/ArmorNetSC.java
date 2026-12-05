@@ -784,8 +784,9 @@ public final class ArmorNetSC {
             return false;
         }
         boolean creative = p.capabilities.isCreativeMode;
-        if (FluidContainerRegistry.isFilledContainer(stack)) {
-            FluidStack in = FluidContainerRegistry.getFluidForFilledItem(stack);
+        FluidStack whole = ArmorGasSC.wholeContainerFluid(stack);  // a bucket, or the mod's helium / deuterium cell
+        if (whole != null) {
+            FluidStack in = whole;
             ArmorGasSC.Gas g = in == null ? null : ArmorGasSC.Gas.of(in.getFluid());
             if (g == null || in.amount <= 0) {
                 return false;                                   // not one of the suit's gases

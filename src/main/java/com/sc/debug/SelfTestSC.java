@@ -678,6 +678,16 @@ public final class SelfTestSC {
                         && com.sc.item.ItemFluidBucketSC.registered().size() >= 15,
                 "fluid buckets: HCl fills an empty bucket, drains back; " + com.sc.item.ItemFluidBucketSC.registered().size()
                         + " of " + com.sc.item.ItemFluidBucketSC.FLUIDS.length + " registered");
+        // the suit's K menu drinks the mod's cells too (whole, the bucket back); the helium bucket stays a bucket
+        net.minecraftforge.fluids.FluidStack he = com.sc.util.ArmorGasSC.wholeContainerFluid(new ItemStack(ModItems.liquidHeCell));
+        net.minecraftforge.fluids.FluidStack d = com.sc.util.ArmorGasSC.wholeContainerFluid(new ItemStack(ModItems.deuteriumCell));
+        ItemStack heBucket = net.minecraftforge.fluids.FluidContainerRegistry.fillFluidContainer(
+                new net.minecraftforge.fluids.FluidStack(FluidRegistry.getFluid("liquidhelium"), 1000), new ItemStack(net.minecraft.init.Items.bucket));
+        check(he != null && he.amount == 1000 && com.sc.util.ArmorGasSC.Gas.of(he.getFluid()) == com.sc.util.ArmorGasSC.Gas.HELIUM
+                        && d != null && d.amount == 250 && com.sc.util.ArmorGasSC.Gas.of(d.getFluid()) == com.sc.util.ArmorGasSC.Gas.DEUTERIUM
+                        && ModItems.liquidHeCell.getContainerItem() == net.minecraft.init.Items.bucket
+                        && heBucket != null && heBucket.getItem() == ModItems.fluidBucket,
+                "suit refuel: a helium cell is 1000 mB of helium, a deuterium cell 250 mB, the bucket comes back; a tank still fills a helium bucket");
     }
 
     /** Energy storage: capacity per tier, energy only in on the sides, out at the tier voltage. */
