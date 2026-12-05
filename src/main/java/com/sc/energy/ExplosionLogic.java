@@ -40,6 +40,10 @@ public final class ExplosionLogic {
         if (excessTiers <= 0) {
             return false;
         }
+        if (com.sc.util.ConfigSC.explosions) {      // explosions off: it only smokes, every packet - not logged
+            log(receiver.getWorldObj(), receiver.xCoord, receiver.yCoord, receiver.zCoord,
+                    "BLOWN UP by overvoltage: " + nameOf(receiver) + " got a " + packetTier + " packet");
+        }
         explode(receiver, EXPLOSION_BASE_POWER + excessTiers, false);   // the receiver goes, the blocks around it stay
         return true;
     }
@@ -53,16 +57,125 @@ public final class ExplosionLogic {
         if (cableTier.excessTiersOf(packetTier) <= 0) {
             return false;
         }
-        burnCable(bundle);
+        burnCable(bundle, "a " + packetTier + " source feeds this " + cableTier + " cable");
         return true;
     }
 
-    public static void burnCable(com.sc.tileentity.TileEntityConduitBundleSC bundle) {
+    // ------------------------------------------------------------------ the server log
+    // (2026-12-05: a base blew up on the players' server and nothing said where, what or why - IC2 and
+    // Industrial Upgrade write nothing about their blasts.) One line a blast or a burnt cable; the blocks a
+    // blast takes with it, up to LOG_VICTIMS_PER_TICK a tick.
+
+    /** Blast victims logged in one world tick at most; the rest are counted in one line. */
+    static final int LOG_VICTIMS_PER_TICK = 16;
+    private static long victimsTick = Long.MIN_VALUE;
+    private static int victims;
+
+    /** One line in the server log: what happened where, and the nearest player within 32 blocks. */
+    public static void log(World world, int x, int y, int z, String what) {
+        if (world == null || world.isRemote) {
+            return;
+        }
+        net.minecraft.entity.player.EntityPlayer p = world.getClosestPlayer(x + 0.5D, y + 0.5D, z + 0.5D, 32D);
+        String line = String.format("%s at %d %d %d (dim %d)%s", what, x, y, z, world.provider.dimensionId,
+                p == null ? "" : String.format(", nearest player %s (%d blocks)", p.getCommandSenderName(),
+                        (int) Math.sqrt(p.getDistanceSq(x + 0.5D, y + 0.5D, z + 0.5D))));
+        cpw.mods.fml.common.FMLLog.info("[Silicon Age] %s", line);
+        if (lastLogs.size() >= 32) {
+            lastLogs.remove(0);
+        }
+        lastLogs.add(line);
+    }
+
+    /** The last lines log() wrote (the world test reads them). */
+    public static final List<String> lastLogs = new ArrayList<String>();
+
+    /** A tile's name for the log: the machine's or generator's kind, else its class; and the voltage it takes. */
+    public static String nameOf(TileEntity te) {
+        String n;
+        if (te instanceof com.sc.tileentity.TileEntityMachineSC) {
+            n = ((com.sc.tileentity.TileEntityMachineSC) te).getMachineType().name();
+        } else if (te instanceof com.sc.tileentity.TileEntityGeneratorSC) {
+            n = ((com.sc.tileentity.TileEntityGeneratorSC) te).getGeneratorType().name();
+        } else if (te instanceof com.sc.tileentity.TileEntityConduitBundleSC) {
+            com.sc.energy.CableType c = ((com.sc.tileentity.TileEntityConduitBundleSC) te).getCable();
+            n = "conduit" + (c == null ? "" : " with a " + c.name() + " cable");
+        } else {
+            n = te.getClass().getSimpleName().replace("TileEntity", "").replace("SC", "");
+        }
+        if (te instanceof TileEntityEnergyBase && ((TileEntityEnergyBase) te).isEnergySink()) {
+            n += " (input " + ((TileEntityEnergyBase) te).inputTier() + ")";
+        }
+        return n;
+    }
+
+    /**
+     * Called as an energy tile or a conduit leaves the world (invalidate): if a blast or an energy net's
+     * overvoltage removes it, says so in the log. Who removed it is read off the call stack - IC2's and
+     * Industrial Upgrade's nets have no event for it. Nothing for a player's break or a chunk unload.
+     */
+    public static void logRemoval(TileEntity te) {
+        World world = te.getWorldObj();
+        if (world == null || world.isRemote) {
+            return;
+        }
+        String cause = removalCause(Thread.currentThread().getStackTrace());
+        if (cause == null) {
+            return;
+        }
+        if (cause == BLAST) {
+            long now = world.getTotalWorldTime();
+            if (now != victimsTick) {
+                victimsTick = now;
+                victims = 0;
+            }
+            if (++victims > LOG_VICTIMS_PER_TICK) {
+                if (victims == LOG_VICTIMS_PER_TICK + 1) {
+                    log(world, te.xCoord, te.yCoord, te.zCoord, "and more blocks of the mod destroyed by the same blast (not listed)");
+                }
+                return;
+            }
+            log(world, te.xCoord, te.yCoord, te.zCoord, "destroyed by a blast: " + nameOf(te));
+            return;
+        }
+        String line = "";
+        if (te instanceof TileEntityEnergyBase) {
+            Tier t = ((TileEntityEnergyBase) te).lineTier();
+            line = t == null ? "" : ", the strongest line beside it " + t;
+        }
+        log(world, te.xCoord, te.yCoord, te.zCoord, "BLOWN UP by " + cause + " overvoltage: " + nameOf(te) + line);
+    }
+
+    static final String BLAST = "blast";
+
+    /**
+     * What the call stack says removed a tile: BLAST (an explosion breaks it - vanilla's, IC2's), the
+     * energy net's name (IC2's / Industrial Upgrade's net blowing up an overvolted machine), or null.
+     * The innermost such frame decides: a machine blown up by the net is set to air by the net itself,
+     * the blocks around it by the blast the net set off.
+     */
+    public static String removalCause(StackTraceElement[] stack) {
+        for (StackTraceElement f : stack) {
+            String c = f.getClassName(), m = f.getMethodName();
+            if (c.endsWith("Explosion") || c.contains("ExplosionIC2")) {
+                return BLAST;
+            }
+            if (m.toLowerCase(java.util.Locale.ROOT).contains("explode")
+                    && (c.contains("EnergyNet") || c.contains(".enet."))) {
+                return c.startsWith("aroma1997") ? "Industrial Upgrade's energy net" : "IC2's energy net";
+            }
+        }
+        return null;
+    }
+
+    /** @param why for the server log: what burnt it */
+    public static void burnCable(com.sc.tileentity.TileEntityConduitBundleSC bundle, String why) {
         World world = bundle.getWorldObj();
         if (world == null || world.isRemote) {
             return;
         }
         int x = bundle.xCoord, y = bundle.yCoord, z = bundle.zCoord;
+        log(world, x, y, z, "cable burnt (" + (bundle.getCable() == null ? "?" : bundle.getCable().name()) + "): " + why);
         bundle.removePart(com.sc.conduit.ConduitKind.CABLE);
         if (bundle.isEmpty()) {
             world.setBlockToAir(x, y, z);
@@ -79,6 +192,7 @@ public final class ExplosionLogic {
     }
 
     public static void explodeFromOverheat(TileEntity te) {
+        log(te.getWorldObj(), te.xCoord, te.yCoord, te.zCoord, "BLOWN UP by overheating: " + nameOf(te));
         explode(te, HEAT_EXPLOSION_POWER, com.sc.util.ConfigSC.overheatBreaksBlocks);
     }
 

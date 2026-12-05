@@ -7,6 +7,8 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### Русский
 
+- Предупреждение «Линия … выше входа …» на экране машины и накопителя теперь смотрит на источники в линии, а не на класс кабеля: HV-генераторы через сверхпроводник (EV) больше не дают ложного «Линия EV»; EV-накопитель на той же линии по-прежнему предупреждает.
+- Журнал сервера: каждый взрыв машины от перенапряжения (своей сети, IC2 или Industrial Upgrade) и от перегрева, каждый сгоревший кабель и блоки мода, разрушенные взрывом, записываются в лог с координатами, причиной и ближайшим игроком.
 - Серебро без других модов: щепотка серебряной пыли из галенита в центрифуге выпадает с шансом 33% вместо 12,5% (слиток — примерно с 14 блоков руды вместо 36).
 - Серебряная руда других модов (`oreSilver`) теперь идёт в дробилку: 1 руда — 2 серебряные пыли.
 - Обратный крафт: пыль мода — серебряная, галлиевая, индиевая, ниобиевая и гафниевая пыль на верстаке делится на 9 щепоток (например, для синей резины из серебра других модов).
@@ -51,6 +53,8 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### English
 
+- The "line … above input …" warning on a machine's or storage's screen now goes by the sources on the line, not the cable's rating: HV generators through a superconductor (EV) no longer give a false "line EV"; an EV storage on the same line still warns.
+- Server log: every machine blown up by overvoltage (the mod's own net, IC2's or Industrial Upgrade's) or overheating, every burnt cable and the mod's blocks a blast destroys are written to the log with the place, the cause and the nearest player.
 - Silver without other mods: galena's tiny pile of silver dust in the Centrifuge now drops 33% of the time instead of 12.5% (an ingot from about 14 ore blocks instead of 36).
 - Other mods' silver ore (`oreSilver`) now goes into the Crusher: 1 ore gives 2 silver dusts.
 - Reverse craft: the mod's silver, gallium, indium, niobium and hafnium dust splits into 9 tiny piles on a crafting table (e.g. for blue rubber from other mods' silver).

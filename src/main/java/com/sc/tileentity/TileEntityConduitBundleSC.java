@@ -1336,6 +1336,9 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
 
     @Override
     public void invalidate() {
+        if (cable != null) {
+            com.sc.energy.ExplosionLogic.logRemoval(this);      // a cable a blast takes: in the server log
+        }
         com.sc.energy.Ic2LoadQueueSC.cancel(this);
         unregisterEnergy();
         networksMoved();
@@ -1426,9 +1429,7 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         // tier burnt plain LV copper on an LV line; a source a tier up is 4 times the voltage, so it still burns at once.
         // (IndustrialUpgrade's net reports the tier number, not volts - this never fires there; its own breakdown applies.)
         if (stats.getVoltage() > cable.tier.getVoltage() * IC2_VOLTAGE_MARGIN) {
-            cpw.mods.fml.common.FMLLog.info("[Silicon Age] cable at %d %d %d burnt: the IC2 net's voltage there %s, the cable's %d",
-                    xCoord, yCoord, zCoord, stats.getVoltage(), cable.tier.getVoltage());
-            ExplosionLogic.burnCable(this);
+            ExplosionLogic.burnCable(this, "the IC2 net's voltage there " + stats.getVoltage() + ", the cable's " + cable.tier.getVoltage());
             return;
         }
         // ЭН-1: the current too (the mod's own net's voltage x amps), only when the config asks for it -
@@ -1439,7 +1440,7 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         }
         if (Math.max(stats.getEnergyIn(), stats.getEnergyOut()) > cable.maxThroughput()) {
             if (++overCurrentChecks >= OVER_CURRENT_CHECKS) {
-                ExplosionLogic.burnCable(this);
+                ExplosionLogic.burnCable(this, "current above the cable's " + cable.maxThroughput() + " EU/t (ic2CableCurrentLimit)");
             }
         } else {
             overCurrentChecks = 0;
@@ -1504,13 +1505,15 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
     @Override
     @Optional.Method(modid = Reference.IC2_MODID)
     public void removeInsulation() {
-        ExplosionLogic.burnCable(this);
+        ExplosionLogic.burnCable(this, "the energy net broke its insulation (a packet of "
+                + (int) getInsulationBreakdownEnergy() + " EU or more)");
     }
 
     @Override
     @Optional.Method(modid = Reference.IC2_MODID)
     public void removeConductor() {
-        ExplosionLogic.burnCable(this);
+        ExplosionLogic.burnCable(this, "the energy net melted it (a packet of "
+                + (int) getConductorBreakdownEnergy() + " EU or more)");
     }
 
     /**

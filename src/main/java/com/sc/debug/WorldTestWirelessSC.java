@@ -265,6 +265,108 @@ public class WorldTestWirelessSC {
         for (int x = 12; x <= 15; x++) {
             w.setBlockToAir(x, 200, 8);
         }
+        explosionLogTest(w);
+        lineWarningTest(w);
+    }
+
+    /**
+     * The "line stronger than the input" warning goes by the sources on the line, not the cable's rating: a
+     * superconductor (EV) line fed by an HV storage doesn't warn an HV storage; fed by an EV one, it does; a
+     * source facing away from the line counts for nothing.
+     */
+    private static void lineWarningTest(World w) {
+        w.setBlock(12, 200, 20, ModBlocks.energyStorageSC, com.sc.energy.Tier.HV.ordinal(), 3);
+        for (int x = 13; x <= 15; x++) {
+            w.setBlock(x, 200, 20, ModBlocks.conduitBundle, 0, 3);
+            ((com.sc.tileentity.TileEntityConduitBundleSC) w.getTileEntity(x, 200, 20))
+                    .addPart(com.sc.conduit.ConduitKind.CABLE, com.sc.energy.CableType.SUPERCONDUCTOR.ordinal());
+        }
+        w.setBlock(16, 200, 20, ModBlocks.energyStorageSC, com.sc.energy.Tier.HV.ordinal(), 3);
+        com.sc.tileentity.TileEntityEnergyStorageSC src = (com.sc.tileentity.TileEntityEnergyStorageSC) w.getTileEntity(12, 200, 20);
+        com.sc.tileentity.TileEntityEnergyStorageSC dst = (com.sc.tileentity.TileEntityEnergyStorageSC) w.getTileEntity(16, 200, 20);
+        src.setStorageTier(com.sc.energy.Tier.HV);
+        dst.setStorageTier(com.sc.energy.Tier.HV);
+        dst.setFacing(net.minecraftforge.common.util.ForgeDirection.EAST);       // its output away from the line
+        src.setFacing(net.minecraftforge.common.util.ForgeDirection.EAST);       // into the line
+        dst.forgetLine();
+        com.sc.energy.Tier hv = dst.lineTier();
+        boolean hvOk = hv == com.sc.energy.Tier.HV && !dst.lineTooStrong();
+        src.setStorageTier(com.sc.energy.Tier.EV);
+        src.setFacing(net.minecraftforge.common.util.ForgeDirection.EAST);
+        dst.forgetLine();
+        boolean evOk = dst.lineTier() == com.sc.energy.Tier.EV && dst.lineTooStrong();
+        src.setFacing(net.minecraftforge.common.util.ForgeDirection.WEST);       // away from the line
+        dst.forgetLine();
+        boolean awayOk = dst.lineTier() == null && !dst.lineTooStrong();
+        for (int x = 12; x <= 16; x++) {
+            w.setBlockToAir(x, 200, 20);
+        }
+        boolean ok = hvOk && evOk && awayOk;
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " line warning by the sources: superconductor line from an HV storage "
+                + hv + " no warning " + hvOk + "; from an EV one warns " + evOk + "; a source facing away counts for nothing " + awayOk);
+    }
+
+    /**
+     * The server log of blasts: a machine Industrial Upgrade's net blows up (its own explodeMachineAt, when it's
+     * in the pack) is named with the net, the cable its blast takes as a victim; a vanilla blast's victims too.
+     */
+    private static void explosionLogTest(World w) {
+        com.sc.machine.MachineType t = com.sc.machine.MachineType.values()[0];
+        String iu = "no Industrial Upgrade";
+        boolean iuOk = true;
+        try {
+            Class<?> g = Class.forName("aroma1997.uncomplication.enet.EnergyNetGlobal");
+            java.lang.reflect.Method get = null;
+            for (java.lang.reflect.Method m : g.getDeclaredMethods()) {
+                if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) && m.getParameterTypes().length == 1
+                        && m.getParameterTypes()[0] == World.class && m.getReturnType().getName().endsWith("EnergyNetLocal")) {
+                    get = m;
+                }
+            }
+            get.setAccessible(true);
+            Object local = get.invoke(null, w);
+            java.lang.reflect.Method ex = local.getClass().getDeclaredMethod("explodeMachineAt", int.class, int.class, int.class,
+                    net.minecraft.tileentity.TileEntity.class);
+            ex.setAccessible(true);
+            w.setBlock(12, 200, 12, com.sc.block.BlockMachineSC.blockFor(t), com.sc.block.BlockMachineSC.metaFor(t), 3);
+            w.setBlock(13, 200, 12, ModBlocks.conduitBundle, 0, 3);
+            ((com.sc.tileentity.TileEntityConduitBundleSC) w.getTileEntity(13, 200, 12)).addPart(com.sc.conduit.ConduitKind.CABLE, 0);
+            com.sc.energy.ExplosionLogic.lastLogs.clear();
+            ex.invoke(local, 12, 200, 12, w.getTileEntity(12, 200, 12));
+            boolean blown = false, victim = false;
+            for (String s : com.sc.energy.ExplosionLogic.lastLogs) {
+                blown |= s.startsWith("BLOWN UP by Industrial Upgrade's energy net overvoltage: " + t.name()) && s.contains("12 200 12");
+                victim |= s.startsWith("destroyed by a blast: conduit with a") && s.contains("13 200 12");
+            }
+            boolean cableGone = !(w.getTileEntity(13, 200, 12) instanceof com.sc.tileentity.TileEntityConduitBundleSC);
+            iuOk = blown && victim == cableGone;      // the cable beside is logged if the blast took it (resistance 4 may keep it)
+            iu = "Industrial Upgrade's blast: machine named " + blown + ", the cable beside gone " + cableGone + " / logged " + victim;
+        } catch (ClassNotFoundException e) {
+            // not in this pack
+        } catch (Exception e) {
+            iuOk = false;
+            iu = "Industrial Upgrade's net not reached: " + e;
+        }
+        w.setBlock(12, 200, 16, ModBlocks.conduitBundle, 0, 3);
+        ((com.sc.tileentity.TileEntityConduitBundleSC) w.getTileEntity(12, 200, 16)).addPart(com.sc.conduit.ConduitKind.CABLE, 0);
+        w.setBlock(13, 200, 16, ModBlocks.conduitBundle, 0, 3);
+        ((com.sc.tileentity.TileEntityConduitBundleSC) w.getTileEntity(13, 200, 16)).addPart(com.sc.conduit.ConduitKind.PIPE, 0);
+        com.sc.energy.ExplosionLogic.lastLogs.clear();
+        w.newExplosion(null, 12.5D, 200.5D, 17.5D, 3F, false, true);
+        boolean cable = false, pipe = false;
+        for (String s : com.sc.energy.ExplosionLogic.lastLogs) {
+            cable |= s.startsWith("destroyed by a blast") && s.contains("12 200 16");
+            pipe |= s.contains("13 200 16");
+        }
+        boolean gone = w.isAirBlock(12, 200, 16);
+        for (int x = 11; x <= 14; x++) {
+            for (int z = 11; z <= 18; z++) {
+                w.setBlockToAir(x, 200, z);
+            }
+        }
+        boolean ok = iuOk && cable && !pipe && gone;
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " explosion log: " + iu + "; a TNT-like blast: the cable logged " + cable
+                + " (gone " + gone + "), a bare pipe not " + !pipe);
     }
 
     private static TileEntityWirelessSC place(World w, net.minecraft.block.Block b, int meta, int x, int y, int z) {

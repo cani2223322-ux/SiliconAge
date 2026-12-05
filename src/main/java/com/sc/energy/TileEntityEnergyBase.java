@@ -263,7 +263,7 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
                 ForgeDirection side = dir.getOpposite();
                 if (b.getCable() != null && b.cableOpen(side)
                         && b.mode(com.sc.conduit.ConduitKind.CABLE, side).inserts(com.sc.conduit.ConduitKind.CABLE)) {
-                    t = b.getCable().tier;              // OFF / extract-only sides give it nothing
+                    t = sourceTierOn(b);                // OFF / extract-only sides give it nothing
                 }
             } else if (te instanceof com.sc.tileentity.TileEntityCableSC && ((com.sc.tileentity.TileEntityCableSC) te).getCableType() != null) {
                 t = ((com.sc.tileentity.TileEntityCableSC) te).getCableType().tier;
@@ -279,6 +279,76 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
             }
         }
         return best;
+    }
+
+    /** Cables a line is followed through at most, looking for its sources. */
+    static final int LINE_SEARCH_LIMIT = 4096;
+
+    /** sourceTierOn's answers by the cable asked, with their world time (the screens ask every frame). */
+    private java.util.Map<com.sc.tileentity.TileEntityConduitBundleSC, Object[]> lineCache;
+
+    /**
+     * The strongest voltage the sources on a cable's line give into it, or null: none. 2026-12-05: was the
+     * cable's own rating - a superconductor (EV) line fed by HV plasma generators warned "line EV above
+     * input HV" at an HV storage. A cable carries what its sources put in; neither IC2's nor Industrial
+     * Upgrade's net nor ours raises it (a bad line burns the cable). Followed through the bundles of the same
+     * cable joined by open sides; a source counts when its output face touches the line and that cable side
+     * takes energy in. This tile itself doesn't count.
+     */
+    Tier sourceTierOn(com.sc.tileentity.TileEntityConduitBundleSC start) {
+        long now = worldObj.getTotalWorldTime();
+        if (lineCache == null) {
+            lineCache = new java.util.IdentityHashMap<com.sc.tileentity.TileEntityConduitBundleSC, Object[]>();
+        }
+        Object[] c = lineCache.get(start);
+        if (c != null && now - (Long) c[1] < 20 && now >= (Long) c[1]) {
+            return (Tier) c[0];
+        }
+        if (lineCache.size() > 6) {
+            lineCache.clear();
+        }
+        com.sc.energy.CableType type = start.getCable();
+        Tier best = null;
+        java.util.Set<com.sc.tileentity.TileEntityConduitBundleSC> seen = new java.util.HashSet<com.sc.tileentity.TileEntityConduitBundleSC>();
+        java.util.ArrayDeque<com.sc.tileentity.TileEntityConduitBundleSC> queue = new java.util.ArrayDeque<com.sc.tileentity.TileEntityConduitBundleSC>();
+        seen.add(start);
+        queue.add(start);
+        while (!queue.isEmpty() && seen.size() <= LINE_SEARCH_LIMIT) {
+            com.sc.tileentity.TileEntityConduitBundleSC b = queue.poll();
+            for (ForgeDirection d : ForgeDirection.VALID_DIRECTIONS) {
+                int x = b.xCoord + d.offsetX, y = b.yCoord + d.offsetY, z = b.zCoord + d.offsetZ;
+                if (!b.cableOpen(d) || !worldObj.blockExists(x, y, z)) {
+                    continue;
+                }
+                net.minecraft.tileentity.TileEntity te = worldObj.getTileEntity(x, y, z);
+                Tier t = null;
+                if (te instanceof com.sc.tileentity.TileEntityConduitBundleSC) {
+                    com.sc.tileentity.TileEntityConduitBundleSC n = (com.sc.tileentity.TileEntityConduitBundleSC) te;
+                    if (n.getCable() == type && n.cableOpen(d.getOpposite()) && seen.add(n)) {
+                        queue.add(n);
+                    }
+                } else if (te == this || te == null || !b.mode(com.sc.conduit.ConduitKind.CABLE, d).extracts(com.sc.conduit.ConduitKind.CABLE)) {
+                    continue;
+                } else if (te instanceof TileEntityEnergyBase) {
+                    TileEntityEnergyBase s = (TileEntityEnergyBase) te;
+                    if (s.isEnergySource() && s.isOutputFace(d.getOpposite())) {
+                        t = s.outputTier();
+                    }
+                } else if (Loader.isModLoaded(Reference.IC2_MODID)) {
+                    t = Ic2LineSC.tierTowards(te, b, d.getOpposite());     // IC2's sources and cables feeding the line
+                }
+                if (t != null && (best == null || t.ordinal() > best.ordinal())) {
+                    best = t;
+                }
+            }
+        }
+        lineCache.put(start, new Object[]{best, now});
+        return best;
+    }
+
+    /** Forgets sourceTierOn's answers (a test changes the line within one tick). */
+    public void forgetLine() {
+        lineCache = null;
     }
 
     /** It takes energy, and a line beside it is stronger than its input: switching on would blow it up. */
@@ -521,6 +591,7 @@ public abstract class TileEntityEnergyBase extends TileEntity implements IEnergy
 
     @Override
     public void invalidate() {
+        ExplosionLogic.logRemoval(this);        // blown up by an energy net, or taken by a blast: in the server log
         Ic2LoadQueueSC.cancel(this);
         unregisterFromEnergyNet();
         super.invalidate();

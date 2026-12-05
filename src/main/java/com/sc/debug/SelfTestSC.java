@@ -1287,6 +1287,25 @@ public final class SelfTestSC {
                 "wrenches: basic has no battery, electric 10000 EU charges on LV, quantum only from HV, all count as wrenches");
         check(!com.sc.energy.ExplosionLogic.burnCableIfOvervolted(null, com.sc.energy.Tier.XV, com.sc.energy.Tier.QV),
                 "cable burn-out: a cable at or above the source's tier stays (the burn itself needs a world)");
+        {   // the server log names what removed a tile: Industrial Upgrade's / IC2's net blowing it up, a blast, or nothing
+            StackTraceElement inv = new StackTraceElement("com.sc.energy.TileEntityEnergyBase", "invalidate", "x", 1);
+            StackTraceElement air = new StackTraceElement("net.minecraft.world.World", "func_147468_f", "x", 1);
+            StackTraceElement iu = new StackTraceElement("aroma1997.uncomplication.enet.EnergyNetLocal", "explodeMachineAt", "x", 1);
+            StackTraceElement ic2 = new StackTraceElement("ic2.core.energy.EnergyNetLocal", "explodeTiles", "x", 1);
+            StackTraceElement blast = new StackTraceElement("ic2.core.ExplosionIC2", "doExplosion", "x", 1);
+            StackTraceElement vanilla = new StackTraceElement("net.minecraft.world.Explosion", "func_77278_a", "x", 1);
+            StackTraceElement ours = new StackTraceElement("com.sc.energy.ExplosionLogic", "explode", "x", 1);
+            StackTraceElement player = new StackTraceElement("net.minecraft.server.management.ItemInWorldManager", "func_73084_b", "x", 1);
+            String c1 = com.sc.energy.ExplosionLogic.removalCause(new StackTraceElement[]{inv, air, iu});
+            String c2 = com.sc.energy.ExplosionLogic.removalCause(new StackTraceElement[]{inv, air, blast, iu});
+            check(c1 != null && c1.contains("Industrial Upgrade")
+                            && com.sc.energy.ExplosionLogic.removalCause(new StackTraceElement[]{inv, air, ic2}).contains("IC2")
+                            && "blast".equals(c2)
+                            && "blast".equals(com.sc.energy.ExplosionLogic.removalCause(new StackTraceElement[]{inv, vanilla, ours}))
+                            && com.sc.energy.ExplosionLogic.removalCause(new StackTraceElement[]{inv, air, ours}) == null
+                            && com.sc.energy.ExplosionLogic.removalCause(new StackTraceElement[]{inv, air, player}) == null,
+                    "server log: a machine Industrial Upgrade's or IC2's net blows up is named as such, the blocks its blast takes as blast victims, a player's break not at all");
+        }
         // generators: the two blocks, upgrades, ignition thresholds
         boolean roundTrip = true;
         for (com.sc.energy.GeneratorType gt : com.sc.energy.GeneratorType.values()) {
