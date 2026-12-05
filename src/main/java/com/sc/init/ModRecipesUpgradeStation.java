@@ -48,9 +48,9 @@ public final class ModRecipesUpgradeStation {
         station(MachineType.UPGRADE_STATION_HV,
                 new ItemStack[]{nano, copy(ModItems.component("wTiPlate"), 2), new ItemStack(ModItems.component("wBarrel"))},
                 null, null, new ItemStack[]{quantum}, null, null, 400, 0f);
-        // Exo drill = Quantum drill + Nb3Sn Plate x2 + He-Loop Module -> Upgrade Station (EV), as the Exo suit.
+        // Exo drill = Quantum drill + Exo Processor + He-Loop Module -> Upgrade Station (EV), as the Exo suit.
         station(MachineType.UPGRADE_STATION_EV,
-                new ItemStack[]{quantum.copy(), copy(ModItems.component("nb3SnPlate"), 2), new ItemStack(ModItems.component("heLoopModule"))},
+                new ItemStack[]{quantum.copy(), exoProcessor(), new ItemStack(ModItems.component("heLoopModule"))},
                 null, null, new ItemStack[]{exo}, null, null, 500, 0f);
     }
 
@@ -63,10 +63,15 @@ public final class ModRecipesUpgradeStation {
         station(MachineType.UPGRADE_STATION_HV,
                 new ItemStack[]{nano, copy(ModItems.component("wTiPlate"), 2), new ItemStack(ModItems.component("quartzEmitter"))},
                 null, null, new ItemStack[]{quantum}, null, null, 400, 0f);
-        // Exo blade = Quantum blade + Nb3Sn Plate x2 + He-Loop Module -> Upgrade Station (EV), as the Exo suit.
+        // Exo blade = Quantum blade + Exo Processor + He-Loop Module -> Upgrade Station (EV), as the Exo suit.
         station(MachineType.UPGRADE_STATION_EV,
-                new ItemStack[]{quantum.copy(), copy(ModItems.component("nb3SnPlate"), 2), new ItemStack(ModItems.component("heLoopModule"))},
+                new ItemStack[]{quantum.copy(), exoProcessor(), new ItemStack(ModItems.component("heLoopModule"))},
                 null, null, new ItemStack[]{exo}, null, null, 500, 0f);
+    }
+
+    /** The Exo step's processor (2026-12-05: was two Nb3Sn plates) - built on the same EV station from 4 processors, hafnium and liquid helium. */
+    private static ItemStack exoProcessor() {
+        return ModItems.siliconMaterial.stackOf(SiliconMaterial.EXO_PROCESSOR);
     }
 
     private static void registerChipUpgrades() {
@@ -108,11 +113,11 @@ public final class ModRecipesUpgradeStation {
                     }, null, null,
                     new ItemStack[]{quantumPiece}, null, null, 400, 0f);
 
-            // Exo Suit (part) = Quantum Suit (part) + Nb3Sn Plate x2 + He-Loop Module -> Upgrade Station (EV), §6.
+            // Exo Suit (part) = Quantum Suit (part) + Exo Processor + He-Loop Module -> Upgrade Station (EV), §6.
             station(MachineType.UPGRADE_STATION_EV,
                     new ItemStack[]{
                             quantumPiece.copy(),
-                            copy(ModItems.component("nb3SnPlate"), 2),
+                            exoProcessor(),
                             new ItemStack(ModItems.component("heLoopModule"))
                     }, null, null,
                     new ItemStack[]{exoPiece}, null, null, 500, 0f);

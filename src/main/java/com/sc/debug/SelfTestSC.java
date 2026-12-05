@@ -688,6 +688,25 @@ public final class SelfTestSC {
                         && ModItems.liquidHeCell.getContainerItem() == net.minecraft.init.Items.bucket
                         && heBucket != null && heBucket.getItem() == ModItems.fluidBucket,
                 "suit refuel: a helium cell is 1000 mB of helium, a deuterium cell 250 mB, the bucket comes back; a tank still fills a helium bucket");
+        // the Exo step (2026-12-05): suit pieces, drill and blade take an Exo Processor, no Nb3Sn plates
+        java.util.Set<net.minecraft.item.Item> exoItems = new java.util.HashSet<net.minecraft.item.Item>(java.util.Arrays.asList(ModItems.ARMOR.get(com.sc.util.ArmorSuit.EXO)));
+        exoItems.add(ModItems.DRILLS.get(com.sc.util.DrillType.EXO));
+        exoItems.add(ModItems.BLADES.get(com.sc.util.BladeType.EXO));
+        ItemStack exoProc = ModItems.siliconMaterial.stackOf(com.sc.util.SiliconMaterial.EXO_PROCESSOR);
+        int exoSteps = 0, exoGood = 0;
+        for (com.sc.machine.MachineRecipe r : com.sc.machine.RecipeRegistry.recipesFor(com.sc.machine.MachineType.UPGRADE_STATION_EV)) {
+            if (r.outputs.length == 0 || r.outputs[0] == null || !exoItems.contains(r.outputs[0].getItem())) {
+                continue;
+            }
+            exoSteps++;
+            boolean proc = false, plate = false;
+            for (ItemStack s : r.inputs) {
+                proc |= s != null && s.getItem() == exoProc.getItem() && s.getItemDamage() == exoProc.getItemDamage() && s.stackSize == 1;
+                plate |= s != null && s.getItem() == ModItems.component("nb3SnPlate");
+            }
+            exoGood += proc && !plate ? 1 : 0;
+        }
+        check(exoSteps == 6 && exoGood == 6, "Exo upgrades on the EV station: " + exoGood + " of " + exoSteps + " take an Exo Processor instead of Nb3Sn plates (want 6 of 6)");
     }
 
     /** Energy storage: capacity per tier, energy only in on the sides, out at the tier voltage. */
