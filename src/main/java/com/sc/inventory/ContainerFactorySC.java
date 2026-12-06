@@ -31,7 +31,8 @@ public class ContainerFactorySC extends Container {
     public static final int IN_X = 16, IN_Y = 56, OUT_X = SCREEN_X + SCREEN_W - 8 - 4 * 18, OUT_Y = 56;
     public static final int FILTER_X = 132, FILTER_Y = 118, REAGENT_X = 16, MODULE_X = 20, MODULE_Y = 58;
     public static final int INV_X = (W - 162) / 2 + 1, INV_Y = 178, HOTBAR_Y = 236;
-    public static final int TAB_CHAIN = 0, TAB_STORE = 1, TAB_HATCHES = 2, TAB_MODULES = 3, TAB_BUILD = 4, TABS = 5;
+    public static final int TAB_CHAIN = 0, TAB_STORE = 1, TAB_HATCHES = 2, TAB_MODULES = 3, TAB_BUILD = 4, TABS = 5,
+            TAB_TANKS = 5;   // the Improved Chemical Plant's sixth tab, «Баки» (2026-12-06): its tanks big
 
     public static final int BTN_MODE = 0, BTN_UNLOAD = 1, BTN_SORT = 2, BTN_POWER = 3, BTN_TAKE = 4, BTN_OWN = 24, BTN_HATCH = 40, BTN_LINE = 80, LINE_BTNS = 5;
     /** A line's buttons: the switch, then the order's changes. */

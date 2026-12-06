@@ -48,6 +48,7 @@ public class WorldTestTreeFarmSC {
                 com.sc.item.PlacedChunksSC.mark(w, X + 2, y, Z - 4);
             }
             w.setBlock(X + 3, Y, Z + 3, Blocks.cobblestone, 0, 2);         // something built between the spots
+            w.setBlock(X + 1, Y, Z, Blocks.chest, 0, 3);                   // the output pushed into it: big oaks fill 9 slots
             birch = field(w, X + STEP);
             birch.treeButton(TileEntityTreeFarmSC.T_BIRCH);
             birch.setInventorySlotContents(0, new ItemStack(Blocks.sapling, 4, 2));
@@ -159,13 +160,24 @@ public class WorldTestTreeFarmSC {
         return n;
     }
 
+    /** What the chest beside the oak farm got. */
+    private static int chestCount(World w, Item it) {
+        net.minecraft.inventory.IInventory c = (net.minecraft.inventory.IInventory) w.getTileEntity(X + 1, Y, Z);
+        int n = 0;
+        for (int i = 0; i < c.getSizeInventory(); i++) {
+            ItemStack s = c.getStackInSlot(i);
+            n += s != null && s.getItem() == it ? s.stackSize : 0;
+        }
+        return n;
+    }
+
     private void check(World w) {
         int out0 = TileEntityTreeFarmSC.FIRST_OUT, out1 = TileEntityTreeFarmSC.FIRST_OUT + TileEntityTreeFarmSC.OUT_SLOTS;
         Item log = Item.getItemFromBlock(Blocks.log), log2 = Item.getItemFromBlock(Blocks.log2), sap = Item.getItemFromBlock(Blocks.sapling);
         Item leaves = Item.getItemFromBlock(Blocks.leaves), leaves2 = Item.getItemFromBlock(Blocks.leaves2);
         // the oaks
         int[] lo = left(w, X);
-        int logsOut = count(oak, log, out0, out1), saplingsKept = count(oak, sap, 0, TileEntityTreeFarmSC.SAPLING_SLOTS);
+        int logsOut = count(oak, log, out0, out1) + chestCount(w, log), saplingsKept = count(oak, sap, 0, TileEntityTreeFarmSC.SAPLING_SLOTS);
         boolean pillar = true;
         for (int y = Y; y < Y + 3; y++) {
             pillar &= w.getBlock(X + 2, y, Z - 4) == Blocks.log;

@@ -365,6 +365,13 @@ abstract class GuiFactoryViewSC {
         return false;
     }
 
+    /** «Баки» (the Improved Chemical Plant only): the tanks under the texts, then the texts. */
+    void tanksBack(int x, int y) {
+    }
+
+    void tanksFront() {
+    }
+
     void hatchesBack(int x, int y) {
         GuiTankGaugeSC.drawCompact(Minecraft.getMinecraft(), x + 18, y + SY + 10, 14, 70, te.inTank().getFluid(), te.tankCapacity(), false);
         GuiTankGaugeSC.drawCompact(Minecraft.getMinecraft(), x + 48, y + SY + 10, 14, 70, te.outTank().getFluid(), te.tankCapacity(), false);

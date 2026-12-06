@@ -44,7 +44,7 @@ public class GuiFactorySC extends GuiContainer {
     private static final int W = ContainerFactorySC.W, H = ContainerFactorySC.H;
     private static final int SX = ContainerFactorySC.SCREEN_X, SY = ContainerFactorySC.SCREEN_Y, SW = ContainerFactorySC.SCREEN_W,
             SH = ContainerFactorySC.SCREEN_H, SR = SX + SW - 4;
-    private static final int TAB_Y = 19, TAB_H = 17, TAB_W = 59;
+    private static final int TAB_Y = 19, TAB_H = 17, TAB_W = 59, TAB_W_SIX = 49;
     private static final int GAUGE_X = 318, GAUGE_Y = SY, GAUGE_W = 34, GAUGE_H = 100;
     private static final int MID_X = 76, MID_W = ContainerFactorySC.OUT_X - 6 - MID_X;
     private static final int POWER_X = ContainerFactorySC.INV_X + 170, POWER_W = W - 8 - POWER_X;
@@ -74,6 +74,8 @@ public class GuiFactorySC extends GuiContainer {
     private final List<GuiButton> storeButtons = new ArrayList<GuiButton>(),
             hatchButtons = new ArrayList<GuiButton>(), buildButtons = new ArrayList<GuiButton>();
     private TextFitSC.Tab[] tabs;
+    /** The tabs' width: the Improved Chemical Plant has a sixth one, «Баки». */
+    private int tabW = TAB_W;
     private GuiButton modeButton, backButton, takeButton, powerButton;
 
     public GuiFactorySC(InventoryPlayer inv, TileEntityFactorySC te) {
@@ -105,12 +107,13 @@ public class GuiFactorySC extends GuiContainer {
         ItemStack[] icons = {elec != null ? ModItems.siliconMaterial.stackOf(chips ? SiliconMaterial.CONTROLLER : SiliconMaterial.DIE)
                 : te.advanced() ? ModItems.ingot.stackOf(Material.TITANIUM) : BlockMachineSC.stackOf(chem || chemAdv ? MachineType.CHEM_REACTOR : MachineType.CRUSHER, 1), new ItemStack(net.minecraft.init.Blocks.chest),
                 new ItemStack(te.wall(), 1, BlockFactorySC.ITEM_HATCH), module(UpgradeType.OVERCLOCKER),
-                new ItemStack(te.wall(), 1, BlockFactorySC.CASING)};
-        String[] names = {chemAdv ? "substances" : te instanceof FactoryLinesSC ? "lines" : "chain", "store", "hatches", "modules", "build"};
-        tabs = new TextFitSC.Tab[ContainerFactorySC.TABS];
+                new ItemStack(te.wall(), 1, BlockFactorySC.CASING), new ItemStack(com.sc.init.ModBlocks.tankSC)};
+        String[] names = {chemAdv ? "substances" : te instanceof FactoryLinesSC ? "lines" : "chain", "store", "hatches", "modules", "build", "tanks"};
+        tabs = new TextFitSC.Tab[chemAdv ? ContainerFactorySC.TABS + 1 : ContainerFactorySC.TABS];
+        tabW = chemAdv ? TAB_W_SIX : TAB_W;
         for (int i = 0; i < tabs.length; i++) {
             String n = Lang.tr("sc.gui.factory.tab." + names[i]);
-            tabs[i] = new TextFitSC.Tab(B_TAB + i, x + 8 + i * (TAB_W + 2), y + TAB_Y, TAB_W, TAB_H, icons[i], n, n);
+            tabs[i] = new TextFitSC.Tab(B_TAB + i, x + 8 + i * (tabW + 2), y + TAB_Y, tabW, TAB_H, icons[i], n, n);
             buttonList.add(tabs[i]);
         }
         buttonList.add(modeButton = new TextFitSC.Button(B_MODE, x + 14, y + SY + SH - 19, 116, 14, ""));
@@ -185,7 +188,7 @@ public class GuiFactorySC extends GuiContainer {
 
     @Override
     protected void actionPerformed(GuiButton b) {
-        if (b.id >= B_TAB && b.id < B_TAB + ContainerFactorySC.TABS) {
+        if (b.id >= B_TAB && b.id < B_TAB + tabs.length) {
             box.setTab(b.id - B_TAB);
         } else if (chain.action(b)) {
             refreshButtons();
@@ -301,7 +304,7 @@ public class GuiFactorySC extends GuiContainer {
         GuiBigSC.frame(x, y, W, H);
         // the active tab joins the screen
         int t = box.tab();
-        rect(x + 8 + t * (TAB_W + 2) - 1, y + TAB_Y - 1, TAB_W + 2, SY - TAB_Y + 2, 0xFF2A3A4C);
+        rect(x + 8 + t * (tabW + 2) - 1, y + TAB_Y - 1, tabW + 2, SY - TAB_Y + 2, 0xFF2A3A4C);
         GuiHoloSC.screen(x + SX, y + SY, SW, SH);
         // the gauge
         float level = te.getMaxEnergyStored() <= 0 ? 0F : te.getEnergyStored() / (float) te.getMaxEnergyStored();
@@ -331,6 +334,8 @@ public class GuiFactorySC extends GuiContainer {
                     rect(x + 78, y + ROW_Y + r * ROW_H - 1, SR - 78, ROW_H, 0x30486080);
                 }
             }
+        } else if (t == ContainerFactorySC.TAB_TANKS) {
+            chain.tanksBack(x, y);
         } else if (t == ContainerFactorySC.TAB_BUILD) {
             buildBack(x, y);
         }
@@ -382,6 +387,9 @@ public class GuiFactorySC extends GuiContainer {
                 break;
             case ContainerFactorySC.TAB_MODULES:
                 modulesFront();
+                break;
+            case ContainerFactorySC.TAB_TANKS:
+                chain.tanksFront();
                 break;
             default:
                 buildFront();

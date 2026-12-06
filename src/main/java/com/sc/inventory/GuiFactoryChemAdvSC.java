@@ -23,7 +23,7 @@ import net.minecraftforge.fluids.FluidStack;
 /**
  * The Improved Chemical Plant's screen (2026-12-06): «Вещества» - the 22 substances, a group filter above, seven rows at a time (the wheel
  * scrolls): the switch, the colour, the name, what holds it, «N из M вёдер», - and +, the output mode, «Схема» - what it is made of, built
- * from the recipes; «Склад» - the store 9 x 3, the outputs, all the tanks; «Люки» - what each fluid hatch gives (a click - on, Shift - back).
+ * from the recipes; «Склад» - the store 9 x 3, the outputs; «Баки» - every tank, big; «Люки» - what each fluid hatch gives (a click - on, Shift - back).
  * A row's buttons pick their line first (ContainerFactorySC: a negative button), then act on it.
  */
 final class GuiFactoryChemAdvSC extends GuiFactoryViewSC {
@@ -37,8 +37,8 @@ final class GuiFactoryChemAdvSC extends GuiFactoryViewSC {
     private static final int B_ROW = 200, ROW_BTNS = 5, B_SWITCH = 0, B_LESS = 1, B_MORE = 2, B_MODE = 3, B_SCHEME = 4, B_GROUP = 300, B_HATCH = 320;
     /** The scheme: machines in a row, the side one under. */
     private static final int M = 20, ROW = SY + 18, ROW_2 = SY + 54, FIRST_X = 52, GAP = 61;
-    /** «Склад»: the tanks in a row under the slots. */
-    private static final int TANKS_X = 13, TANKS_Y = SY + 76, TANK_STEP = 12, TANK_W = 10, TANK_H = 30;
+    /** «Баки»: two rows of 12 - the short name, the tank, how much; a cell's width, the first cell, the rows' tops and step. */
+    private static final int T_COLS = 12, T_CELL = 24, T_X = SX + (SW - T_COLS * T_CELL) / 2, T_Y = SY + 14, T_ROW = 53, T_W = 18, T_H = 33;
 
     private final TileEntityFactoryChemAdvSC chem;
     private final List<GuiButton> rows = new ArrayList<GuiButton>(), groups = new ArrayList<GuiButton>(), hatches = new ArrayList<GuiButton>();
@@ -641,11 +641,38 @@ final class GuiFactoryChemAdvSC extends GuiFactoryViewSC {
 
     // ------------------------------------------------------------------ the store and the hatches' tanks
 
+    /** A tank's cell on «Баки»: its left and top (the name's line). */
+    private static int cellX(int t) {
+        return T_X + t % T_COLS * T_CELL;
+    }
+
+    private static int cellY(int t) {
+        return T_Y + t / T_COLS * T_ROW;
+    }
+
+    /** 0, 500, 64k, 192k: what fits under a tank. */
+    private static String shortMb(int mb) {
+        return mb < 1000 ? String.valueOf(mb) : mb / 1000 + "k";
+    }
+
     @Override
-    void storeBack(int x, int y) {
+    void tanksBack(int x, int y) {
         for (int t = 0; t < FLUIDS; t++) {
-            GuiTankGaugeSC.drawCompact(Minecraft.getMinecraft(), x + TANKS_X + t * TANK_STEP, y + TANKS_Y, TANK_W, TANK_H, chem.held(t),
+            GuiTankGaugeSC.drawCompact(Minecraft.getMinecraft(), x + cellX(t) + (T_CELL - T_W) / 2, y + cellY(t) + 9, T_W, T_H, chem.held(t),
                     te.tankCapacity(), false);
+        }
+    }
+
+    @Override
+    void tanksFront() {
+        gui.fit(Lang.tr(C + "tanks", GuiFactorySC.num(te.tankCapacity())), 16, SY + 3, 200, GuiHoloSC.LABEL);
+        for (int t = 0; t < FLUIDS; t++) {
+            int cx = cellX(t), cy = cellY(t);
+            FluidStack f = chem.held(t);
+            int mb = f == null ? 0 : f.amount;
+            gui.fitC(Lang.tr(C + "short." + t), cx, cy, T_CELL - 1, GuiHoloSC.VALUE);
+            gui.fitC(shortMb(mb), cx, cy + T_H + 11, T_CELL - 1, mb > 0 ? GuiHoloSC.LABEL : GuiHoloSC.IDLE);
+            tankTip(t, cx, cy, T_CELL, T_H + 19);
         }
     }
 
@@ -667,12 +694,6 @@ final class GuiFactoryChemAdvSC extends GuiFactoryViewSC {
         int runs = chem.info(I_CATALYST);
         gui.fit(Lang.tr(C + "catalyst", runs), 234, SY + 50, 72, runs > 0 ? GuiHoloSC.VALUE : GuiHoloSC.IDLE);
         hover(234, SY + 49, 72, 10, Lang.tr(C + "catalyst.help"));
-        gui.fit(Lang.tr(C + "tanks", GuiFactorySC.num(te.tankCapacity())), TANKS_X, TANKS_Y - 10, 200, GuiHoloSC.LABEL);
-        for (int t = 0; t < FLUIDS; t++) {
-            int x = TANKS_X + t * TANK_STEP;
-            rect(x, TANKS_Y + TANK_H + 2, TANK_W, 2, t == WATER ? 0xFF3A6CC8 : colourOf(t));
-            tankTip(t, x, TANKS_Y, TANK_W, TANK_H);
-        }
         return true;
     }
 

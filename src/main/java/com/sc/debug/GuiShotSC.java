@@ -261,6 +261,11 @@ public final class GuiShotSC {
         c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(com.sc.init.ModItems.upgrade, 3,
                 com.sc.machine.UpgradeType.OVERCLOCKER.ordinal()));
         c.fillInput(new FluidStack(FluidRegistry.WATER, 40000), true);
+        int[] held = ReflectionHelper.getPrivateValue(com.sc.tileentity.TileEntityFactoryChemAdvSC.class, c, "info");
+        int[] some = {1, 52000, 2, 16000, 5, 64000, 7, 9500, 11, 800, 14, 60000, 15, 48000, 22, 31000};   // a few tanks filled for «Баки»
+        for (int k = 0; k < some.length; k += 2) {
+            held[some[k]] = some[k + 1];
+        }
         c.own(com.sc.tileentity.TileEntityFactoryChemAdvSC.OWN_MODE, com.sc.tileentity.TileEntityFactoryChemAdvSC.DIESEL - 1);
         c.toggleLine(com.sc.tileentity.TileEntityFactoryChemAdvSC.SIHCL3 - 1);
         c.changeOrder(0, 64);
@@ -280,14 +285,14 @@ public final class GuiShotSC {
         for (int i = 0; i < at.length; i++) {
             shot = client == at[i] ? shots[i] : shot;
         }
-        if (client >= 140 && client < 220) {
+        if (client >= 140 && client < 240) {
             int i = (client - 140) / 20 + 1;
             if ((client - 140) % 20 == 1) {
-                click(g, left + 18 + i * 61, top + 26);
+                click(g, left + 8 + i * 51 + 24, top + 26);                    // six tabs 49 wide on this plant
             } else if ((client - 140) % 20 == 14) {
                 shot = "k8-tab" + i;
             }
-        } else if (client == 230) {
+        } else if (client == 250) {
             Minecraft.getMinecraft().shutdown();
         }
     }
