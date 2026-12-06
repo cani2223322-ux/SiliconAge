@@ -37,7 +37,7 @@ public class CommandUpdatesSC extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/scupdates start | stop [top]";
+        return "/scupdates start [near <player> [chunks]] | stop [top]";
     }
 
     @Override
@@ -54,13 +54,24 @@ public class CommandUpdatesSC extends CommandBase {
     public void processCommand(ICommandSender sender, String[] args) {
         String op = args.length > 0 ? args[0] : "";
         if ("start".equals(op)) {
+            // 2026-12-06: "start near <player> [chunks]" - only what that player is sent (the chunks around him, 8 by
+            // default as the server's view-distance); the plain top was all a far quarry pit, the base's own churn lost under it
+            EntityPlayer near = null;
+            int radius = 8;
+            if (args.length > 2 && "near".equals(args[1])) {
+                near = getPlayer(sender, args[2]);
+                radius = args.length > 3 ? Math.max(0, Math.min(32, parseInt(sender, args[3]))) : 8;
+            }
             detach();
             counter = new Counter();
+            counter.near = near;
+            counter.radius = radius;
             for (WorldServer w : MinecraftServer.getServer().worldServers) {
                 w.addWorldAccess(counter.forWorld(w));
             }
             startedMs = System.currentTimeMillis();
-            sender.addChatMessage(new ChatComponentText("[SC-UPD] counting block updates; /scupdates stop to see them"));
+            sender.addChatMessage(new ChatComponentText("[SC-UPD] counting block updates" + (near == null ? ""
+                    : " within " + radius + " chunks of " + near.getCommandSenderName()) + "; /scupdates stop to see them"));
         } else if ("stop".equals(op)) {
             if (counter == null) {
                 sender.addChatMessage(new ChatComponentText("[SC-UPD] not running: /scupdates start"));
@@ -111,6 +122,17 @@ public class CommandUpdatesSC extends CommandBase {
             }
         });
         say(sender, String.format("[SC-UPD] %.0f s: %d updates at %d positions (%.1f/s)", secs, c.total, all.size(), c.total / secs));
+        // by chunk: where to go and look (a dozen at most - a section rebuilds per chunk)
+        List<Map.Entry<String, int[]>> byChunk = new ArrayList<Map.Entry<String, int[]>>(c.chunks.entrySet());
+        Collections.sort(byChunk, new Comparator<Map.Entry<String, int[]>>() {
+            public int compare(Map.Entry<String, int[]> a, Map.Entry<String, int[]> b) {
+                return b.getValue()[0] - a.getValue()[0];
+            }
+        });
+        for (int i = 0; i < Math.min(Math.min(top, 12), byChunk.size()); i++) {
+            Map.Entry<String, int[]> e = byChunk.get(i);
+            say(sender, String.format("[SC-UPD] chunk %.1f/s blocks %s", e.getValue()[0] / secs, e.getKey()));
+        }
         for (int i = 0; i < Math.min(top, byKind.size()); i++) {
             Map.Entry<String, int[]> e = byKind.get(i);
             say(sender, String.format("[SC-UPD] kind %.1f/s at %d positions: %s", e.getValue()[0] / secs, e.getValue()[1], e.getKey()));
@@ -130,7 +152,12 @@ public class CommandUpdatesSC extends CommandBase {
         final Map<World, Listener> listeners = new HashMap<World, Listener>();
         final Map<String, int[]> counts = new HashMap<String, int[]>();
         final Map<String, String> kinds = new HashMap<String, String>();
+        /** "dim:x0..x1,z0..z1" of the chunk (block coordinates, to go and look) -> updates. */
+        final Map<String, int[]> chunks = new HashMap<String, int[]>();
         long total;
+        /** Only around this player (null: everywhere), radius in chunks around his chunk now. */
+        EntityPlayer near;
+        int radius;
 
         Listener forWorld(World w) {
             Listener l = new Listener(this, w);
@@ -139,7 +166,17 @@ public class CommandUpdatesSC extends CommandBase {
         }
 
         void hit(World w, int x, int y, int z) {
+            if (near != null && (near.worldObj != w || Math.abs((x >> 4) - ((int) Math.floor(near.posX) >> 4)) > radius
+                    || Math.abs((z >> 4) - ((int) Math.floor(near.posZ) >> 4)) > radius)) {
+                return;
+            }
             total++;
+            String ck = w.provider.dimensionId + ":" + (x & ~15) + ".." + ((x & ~15) + 15) + "," + (z & ~15) + ".." + ((z & ~15) + 15);
+            int[] cn = chunks.get(ck);
+            if (cn == null) {
+                chunks.put(ck, cn = new int[1]);
+            }
+            cn[0]++;
             String key = w.provider.dimensionId + ":" + x + "," + y + "," + z;
             int[] n = counts.get(key);
             if (n == null) {
