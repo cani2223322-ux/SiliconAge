@@ -59,6 +59,9 @@ public class ItemUpgradeSC extends Item {
     /** "machines, generators, storages, the field generator, the energy converter" - every block whose upgrade slots take it (their own checks). */
     private static String where(ItemStack stack) {
         UpgradeType t = typeOf(stack);
+        if (t.treeFarmOnly()) {
+            return Lang.tr("tile.siliconage.treefarm.name");
+        }
         if (t.plantationOnly()) {
             return com.sc.machine.MachineType.PLANTATION.localizedName();
         }

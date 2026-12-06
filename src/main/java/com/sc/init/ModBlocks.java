@@ -100,6 +100,8 @@ public final class ModBlocks {
     public static com.sc.block.BlockLivestockSC livestock;
     /** The Autofarm (LV, 2026-12-05): hoes, waters, plants and harvests wheat, carrots, potatoes in a field round it. */
     public static com.sc.block.BlockAutofarmSC autofarm;
+    /** The Tree Farm (LV, 2026-12-06): plants, fells and fertilises trees (vanilla's and IC2's rubber) in a field round it. */
+    public static com.sc.block.BlockTreeFarmSC treeFarm;
     /** The Singular Service Station (SV) and its Gravitational Stabiliser. */
     public static com.sc.block.BlockSingularStationSC singularStation;
     public static com.sc.block.BlockGravStabiliserSC gravStabiliser;
@@ -238,6 +240,9 @@ public final class ModBlocks {
         autofarm = new com.sc.block.BlockAutofarmSC();
         GameRegistry.registerBlock(autofarm, com.sc.block.ItemBlockAutofarmSC.class, "autofarm");
         GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityAutofarmSC.class, "SiliconAge.autofarm");
+        treeFarm = new com.sc.block.BlockTreeFarmSC();
+        GameRegistry.registerBlock(treeFarm, com.sc.block.ItemBlockTreeFarmSC.class, "treefarm");
+        GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityTreeFarmSC.class, "SiliconAge.treefarm");
         // the helmet's krypton searchlight: an invisible light that goes out by itself (no item in any tab)
         lightSC = new com.sc.block.BlockLightSC();
         GameRegistry.registerBlock(lightSC, "lightSC");

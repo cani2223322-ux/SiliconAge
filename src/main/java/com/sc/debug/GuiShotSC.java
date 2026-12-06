@@ -57,6 +57,8 @@ public final class GuiShotSC {
 
     /** -Dsc.guishot=livestock: the Livestock Controller (2026-12-05) - the block in the world, its screen in each mode. */
     private static final boolean LIVESTOCK = "livestock".equals(System.getProperty("sc.guishot"));
+    /** -Dsc.guishot=treefarm: the Tree Farm (2026-12-06) - a few trees in the world, its screen in each mode and on the field page. */
+    private static final boolean TREEFARM = "treefarm".equals(System.getProperty("sc.guishot"));
 
     private boolean opened;
     private int menuTicks, server, client;
@@ -79,6 +81,10 @@ public final class GuiShotSC {
         World w = p.worldObj;
         server++;
         if (BOOK) {
+            return;
+        }
+        if (TREEFARM) {
+            treeFarmServer(p, w);
             return;
         }
         if (LIVESTOCK) {
@@ -504,6 +510,10 @@ public final class GuiShotSC {
             }
             return;
         }
+        if (TREEFARM) {
+            treeFarmClient(mc);
+            return;
+        }
         if (LIVESTOCK) {
             livestockClient(mc);
             return;
@@ -605,8 +615,87 @@ public final class GuiShotSC {
         }
     }
 
-    /** The livestock mode, server side: the controller facing the player, a few sheep, cows, pigs and chickens in its zone, feed. */
-    private void livestockServer(EntityPlayerMP p, World w) {
+    /** The tree farm mode, server side: the farm facing the player, saplings, a few grown trees in its field, wood in the output. */
+    private void treeFarmServer(EntityPlayerMP p, World w) {
+        int lx = X + 2, lz = Z;
+        if (server == 20) {
+            w.setWorldTime(6000);
+            p.playerNetServerHandler.setPlayerLocation(X + 2.5, Y, Z - 6.5, 0F, 15F);
+            w.setBlock(lx, Y, lz, ModBlocks.treeFarm, 0, 3);
+            com.sc.tileentity.TileEntityTreeFarmSC t = (com.sc.tileentity.TileEntityTreeFarmSC) w.getTileEntity(lx, Y, lz);
+            t.setFacing(net.minecraftforge.common.util.ForgeDirection.NORTH);
+            t.setInventorySlotContents(0, new ItemStack(Blocks.sapling, 40, 0));
+            t.setInventorySlotContents(1, new ItemStack(Blocks.sapling, 24, 2));
+            t.setInventorySlotContents(2, new ItemStack(Blocks.sapling, 12, 5));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityTreeFarmSC.FIRST_FERT, new ItemStack(net.minecraft.init.Items.dye, 32, 15));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityTreeFarmSC.FIRST_OUT, new ItemStack(Blocks.log, 64, 0));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityTreeFarmSC.FIRST_OUT + 1, new ItemStack(Blocks.log, 23, 2));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityTreeFarmSC.FIRST_OUT + 2, new ItemStack(net.minecraft.init.Items.apple, 5));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityTreeFarmSC.FIRST_UPGRADE_SLOT, new ItemStack(com.sc.init.ModItems.upgrade, 1,
+                    com.sc.machine.UpgradeType.FARM_RANGE.ordinal()));
+            t.setInventorySlotContents(com.sc.tileentity.TileEntityTreeFarmSC.FIRST_UPGRADE_SLOT + 1, new ItemStack(com.sc.init.ModItems.upgrade, 1,
+                    com.sc.machine.UpgradeType.TREE_SHEARS.ordinal()));
+            t.setPowerOn(true);
+        }
+        com.sc.tileentity.TileEntityTreeFarmSC t = server > 20 && w.getTileEntity(lx, Y, lz) instanceof com.sc.tileentity.TileEntityTreeFarmSC
+                ? (com.sc.tileentity.TileEntityTreeFarmSC) w.getTileEntity(lx, Y, lz) : null;
+        if (t != null) {
+            t.setEnergyStoredClient(14000);
+        }
+        if (server == 100 && t != null) {                                  // a few of the planted saplings grown, for the world shot
+            for (int dx = -6; dx <= 6; dx += 4) {
+                for (int dz = -2; dz <= 6; dz += 4) {
+                    net.minecraft.block.Block b = w.getBlock(lx + dx, Y, lz + dz);
+                    if (b instanceof net.minecraft.block.BlockSapling) {
+                        ((net.minecraft.block.BlockSapling) b).func_149878_d(w, lx + dx, Y, lz + dz, w.rand);
+                    }
+                }
+            }
+            t.setPowerOn(false);                                           // the trees stay standing for the shot
+        }
+        if (server == 155 && t != null) {
+            t.setPowerOn(true);
+        }
+        if (server == 160) {
+            p.openGui(SCMod.instance, GuiHandlerSC.TREEFARM_GUI_ID, w, lx, Y, lz);
+        }
+    }
+
+    /** The tree farm mode, client side: the world, the screen in each mode (real clicks), the field page, then quit. */
+    private void treeFarmClient(Minecraft mc) {
+        if (server == 140) {
+            shot = "t0-world";
+        }
+        if (!(mc.currentScreen instanceof com.sc.inventory.GuiTreeFarmSC)) {
+            return;
+        }
+        GuiScreen g = mc.currentScreen;
+        int left = (g.width - com.sc.inventory.GuiBigSC.W) / 2, top = (g.height - com.sc.inventory.GuiBigSC.H) / 2;
+        client++;
+        if (client == 20) {
+            shot = "t1-one";
+        } else if (client == 22) {
+            click(g, left + 12 + 42 + 20, top + 39);                         // «Полосы»
+        } else if (client == 24) {
+            click(g, left + 138 + 34, top + 45 + 6 * 9 + 4);                 // the rubber into the stripes
+        } else if (client == 60) {
+            shot = "t2-stripes";
+        } else if (client == 62) {
+            click(g, left + 12 + 84 + 20, top + 39);                         // «Доли»
+        } else if (client == 100) {
+            shot = "t3-shares";
+        } else if (client == 102) {
+            click(g, left + 138 + 16, top + 39);                             // «Поле»
+        } else if (client == 104) {
+            click(g, left + 194 + 6, top + 45 + 4);                          // X +
+        } else if (client == 140) {
+            shot = "t4-field";
+        } else if (client == 160) {
+            mc.shutdown();
+        }
+    }
+
+    /** The livestock mode, server side: the controller facing the player, a few sheep, cows, pigs and chickens in its zone, feed. */    private void livestockServer(EntityPlayerMP p, World w) {
         int lx = X + 2, lz = Z;
         if (server == 20) {
             w.setWorldTime(6000);

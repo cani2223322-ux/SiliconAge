@@ -850,6 +850,11 @@ public final class ModRecipesCrafting {
                 'C', new ItemStack(ModItems.component("copperCoil")));
         OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.FARM_FELLING), " A ", "ICI", " I ",
                 'A', new ItemStack(net.minecraft.init.Items.iron_axe), 'I', "ingotIron", 'C', new ItemStack(ModItems.component("copperCoil")));
+        // the Tree Farm's modules (2026-12-06): shears for the leaves, a bucket for the resin
+        OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TREE_SHEARS), " S ", "ICI", " I ",
+                'S', new ItemStack(net.minecraft.init.Items.shears), 'I', "ingotIron", 'C', new ItemStack(ModItems.component("copperCoil")));
+        OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TREE_TAP), " B ", "ICI", " I ",
+                'B', new ItemStack(net.minecraft.init.Items.bucket), 'I', "ingotIron", 'C', new ItemStack(ModItems.component("copperCoil")));
         OreRecipes.shaped(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.ADAPTIVE_TRANSFORMER), "GKG", "TXT", "GCG",
                 'G', Items.gold_ingot, 'K', Items.comparator, 'T', transistor, 'X', transformerUpgrade,
                 'C', silicon(SiliconMaterial.CONTROLLER));

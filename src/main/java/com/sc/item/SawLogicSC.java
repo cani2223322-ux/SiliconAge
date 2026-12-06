@@ -255,7 +255,7 @@ public final class SawLogicSC {
     }
 
     /** IC2 (and other mods') rubber trees: never felled whole - their resin holes. */
-    static boolean rubber(Block b) {
+    public static boolean rubber(Block b) {
         cpw.mods.fml.common.registry.GameRegistry.UniqueIdentifier id = cpw.mods.fml.common.registry.GameRegistry.findUniqueIdentifierFor(b);
         String n = id == null ? "" : id.name.toLowerCase(java.util.Locale.ROOT);
         return n.contains("rubwood") || n.contains("rubber");
@@ -266,7 +266,7 @@ public final class SawLogicSC {
     }
 
     /** A tree's own leaves: not placed by a player (vanilla's no-decay bit, or the placed-blocks record). */
-    private static boolean naturalLeaves(World w, Block b, int x, int y, int z) {
+    public static boolean naturalLeaves(World w, Block b, int x, int y, int z) {
         if (!isLeaves(b) || PlacedChunksSC.placed(w, x, y, z)) {
             return false;
         }

@@ -52,7 +52,11 @@ public enum UpgradeType {
     /** Plantation Controller only (2026-12-02): its area 9 x 9 -> 13 x 13 -> 17 x 17 (at most 2 count). */
     FARM_RANGE("upgradeFarmRange"),
     /** Plantation Controller only: fells the grown heveas (after their latex) and plants anew - wood (one is enough). */
-    FARM_FELLING("upgradeFarmFelling");
+    FARM_FELLING("upgradeFarmFelling"),
+    /** Tree Farm only (2026-12-06): the felled trees' leaves come as blocks (the saplings still by chance; one is enough). */
+    TREE_SHEARS("upgradeTreeShears"),
+    /** Tree Farm only (2026-12-06): IC2's rubber trees tapped for their resin, never felled (one is enough). */
+    TREE_TAP("upgradeTreeTap");
 
     /** Area modules: at most this many count. */
     public static final int MAX_FARM_RANGE = 2;
@@ -66,6 +70,11 @@ public enum UpgradeType {
     public static final int MAX_OUTPUT_SPLITTERS = 2;
     /** The adaptive transformer raises the output at most this many tiers over the storage's own. */
     public static final int ADAPTIVE_MAX_RAISE = 2;
+
+    /** Only the Tree Farm takes it. */
+    public boolean treeFarmOnly() {
+        return this == TREE_SHEARS || this == TREE_TAP;
+    }
 
     /** Only energy storages take it (machines, generators and the field generator refuse it). */
     public boolean storageOnly() {

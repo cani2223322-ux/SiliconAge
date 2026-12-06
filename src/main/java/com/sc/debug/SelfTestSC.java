@@ -5760,6 +5760,49 @@ public final class SelfTestSC {
                         && com.sc.tileentity.TileEntityAutofarmSC.isWaterCell(4, 0, 0) && com.sc.tileentity.TileEntityAutofarmSC.isWaterCell(6, -4, 4)
                         && !com.sc.tileentity.TileEntityAutofarmSC.isWaterCell(6, 0, 0),
                 "autofarm: settings sync, one crop / stripes / shares per cell, seeds and fertiliser slots, water cells " + shares + oneCrop + stripes + lastStays);
+        // the Tree Farm (2026-12-06): settings / shares / offsets synced, the kind of each spot per mode, slots, its two modules
+        com.sc.tileentity.TileEntityTreeFarmSC tf = new com.sc.tileentity.TileEntityTreeFarmSC(), tfc = new com.sc.tileentity.TileEntityTreeFarmSC();
+        tf.setMode(com.sc.tileentity.TileEntityTreeFarmSC.MODE_SHARES);
+        tf.treeButton(com.sc.tileentity.TileEntityTreeFarmSC.T_DARK_OAK);
+        tf.changeShare(0, 100);
+        tf.changeShare(1, -100);
+        tf.changeShare(6, 5);                                              // 10 : 0 : 3 : 0 : 0 : 0 : 5
+        tf.changeOffset(0, 5);
+        tf.changeOffset(1, -9);
+        tf.changeOffset(2, 20);
+        tfc.setSettingsClient(tf.settingsFlags());
+        tfc.setSharesClient(tf.sharesFlags());
+        tfc.setOffsetsClient(tf.offsetFlags());
+        boolean tfSync = tfc.getMode() == 2 && tfc.getTree() == 5 && tfc.getShare(0) == 10 && tfc.getShare(1) == 0 && tfc.getShare(2) == 3
+                && tfc.getShare(6) == 5 && tfc.getOffset(0) == 5 && tfc.getOffset(1) == -4 && tfc.getOffset(2) == 8
+                && tf.treeFor(0, 0, 5) == 0 && tf.treeFor(4, 4, 5) == 6;
+        com.sc.tileentity.TileEntityTreeFarmSC ts = new com.sc.tileentity.TileEntityTreeFarmSC();
+        boolean tfOne = ts.treeFor(3, 2, 5) == 0;
+        ts.setMode(com.sc.tileentity.TileEntityTreeFarmSC.MODE_STRIPES);  // oak, spruce, birch by default
+        ts.treeButton(1);
+        boolean tfStripes = ts.treeFor(0, 0, 5) == 0 && ts.treeFor(0, 1, 5) == 2 && ts.treeFor(3, 2, 5) == 0;
+        ts.treeButton(6);
+        tfStripes &= ts.treeFor(0, 2, 5) == 6;
+        ts.treeButton(0);
+        ts.treeButton(2);
+        ts.treeButton(6);                                                  // the last kind can't go out
+        boolean tfLast = ts.inStripes(6) && !ts.inStripes(0);
+        ItemStack oakSap = new ItemStack(net.minecraft.init.Blocks.sapling, 1, 0), darkSap = new ItemStack(net.minecraft.init.Blocks.sapling, 1, 5);
+        boolean tfSlots = com.sc.tileentity.TileEntityTreeFarmSC.isSapling(oakSap) && com.sc.tileentity.TileEntityTreeFarmSC.treeOfSapling(darkSap) == 5
+                && !com.sc.tileentity.TileEntityTreeFarmSC.isSapling(new ItemStack(net.minecraft.init.Blocks.dirt)) && tf.canInsertItem(0, oakSap, 1)
+                && tf.canInsertItem(com.sc.tileentity.TileEntityTreeFarmSC.FIRST_FERT, bone, 1) && !tf.canInsertItem(0, bone, 1)
+                && !tf.canExtractItem(0, oakSap, 1) && tf.zoneSize() == 9 && com.sc.tileentity.TileEntityTreeFarmSC.spotsOnSide(4) == 5
+                && com.sc.tileentity.TileEntityTreeFarmSC.squareFits(4, -4, -4) && com.sc.tileentity.TileEntityTreeFarmSC.squareFits(4, 0, -4)
+                && !com.sc.tileentity.TileEntityTreeFarmSC.squareFits(4, -2, -4) && !com.sc.tileentity.TileEntityTreeFarmSC.squareFits(4, 4, 0)
+                && com.sc.tileentity.TileEntityTreeFarmSC.squareFits(6, 2, -6);
+        boolean tfModules = com.sc.machine.UpgradeType.TREE_SHEARS.treeFarmOnly() && com.sc.machine.UpgradeType.TREE_TAP.treeFarmOnly()
+                && !com.sc.machine.UpgradeType.FARM_RANGE.treeFarmOnly()
+                && com.sc.tileentity.TileEntityTreeFarmSC.acceptsModule(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TREE_TAP))
+                && com.sc.tileentity.TileEntityTreeFarmSC.acceptsModule(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.FARM_RANGE))
+                && !com.sc.tileentity.TileEntityTreeFarmSC.acceptsModule(ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.FARM_FELLING));
+        check(tfSync && tfOne && tfStripes && tfLast && tfSlots && tfModules,
+                "tree farm: settings / shares / offsets sync, one kind / stripes / shares per spot, sapling and fertiliser slots, modules "
+                        + tfSync + tfOne + tfStripes + tfLast + tfSlots + tfModules);
         // baddeleyite (2026-12-05, the user's word): the centrifuge gives a whole hafnium dust at 85%, no tiny pile
         com.sc.machine.MachineRecipe bdl = com.sc.machine.RecipeRegistry.findMatch(com.sc.machine.MachineType.CENTRIFUGE,
                 new ItemStack[]{ModItems.purifiedCrushedOre.stackOf(Material.ZIRCONIUM)}, null, null);

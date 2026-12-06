@@ -2029,6 +2029,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
                     && !com.sc.item.ItemUpgradeSC.typeOf(stack).fieldOnly()
                     && !com.sc.item.ItemUpgradeSC.typeOf(stack).storageOnly()
                     && (machineType.isPlantation() || !com.sc.item.ItemUpgradeSC.typeOf(stack).plantationOnly())
+                    && !com.sc.item.ItemUpgradeSC.typeOf(stack).treeFarmOnly()
                     && !((machineType.isSmelter() || machineType.isCompressor()) && (com.sc.item.ItemUpgradeSC.typeOf(stack) == UpgradeType.QUALITY
                             || com.sc.item.ItemUpgradeSC.typeOf(stack) == UpgradeType.HEAT_SINK))    // nothing to improve there
                     // a heat sink only where there's heat, a tank extension only where there are tanks

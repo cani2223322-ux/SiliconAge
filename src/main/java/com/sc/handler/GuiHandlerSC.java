@@ -48,6 +48,8 @@ public class GuiHandlerSC implements IGuiHandler {
     public static final int LIVESTOCK_GUI_ID = 25;
     /** The Autofarm (2026-12-05). */
     public static final int AUTOFARM_GUI_ID = 26;
+    /** The Tree Farm (2026-12-06). */
+    public static final int TREEFARM_GUI_ID = 27;
 
     /** The Tuner of a trade screen: the entity `id`, alive and within ContainerTradeSC.REACH of the player. */
     private static com.sc.settle.npc.EntityTunerSC tuner(EntityPlayer player, World world, int id) {
@@ -84,6 +86,9 @@ public class GuiHandlerSC implements IGuiHandler {
         }
         if (id == AUTOFARM_GUI_ID && te instanceof com.sc.tileentity.TileEntityAutofarmSC) {
             return new com.sc.inventory.ContainerAutofarmSC(player.inventory, (com.sc.tileentity.TileEntityAutofarmSC) te);
+        }
+        if (id == TREEFARM_GUI_ID && te instanceof com.sc.tileentity.TileEntityTreeFarmSC) {
+            return new com.sc.inventory.ContainerTreeFarmSC(player.inventory, (com.sc.tileentity.TileEntityTreeFarmSC) te);
         }
         if (id == FACTORY_GUI_ID && te instanceof com.sc.tileentity.TileEntityFactorySC) {
             return new com.sc.inventory.ContainerFactorySC(player.inventory, (com.sc.tileentity.TileEntityFactorySC) te);
@@ -146,6 +151,9 @@ public class GuiHandlerSC implements IGuiHandler {
         }
         if (id == AUTOFARM_GUI_ID && te instanceof com.sc.tileentity.TileEntityAutofarmSC) {
             return new com.sc.inventory.GuiAutofarmSC(player.inventory, (com.sc.tileentity.TileEntityAutofarmSC) te);
+        }
+        if (id == TREEFARM_GUI_ID && te instanceof com.sc.tileentity.TileEntityTreeFarmSC) {
+            return new com.sc.inventory.GuiTreeFarmSC(player.inventory, (com.sc.tileentity.TileEntityTreeFarmSC) te);
         }
         if (id == FACTORY_GUI_ID && te instanceof com.sc.tileentity.TileEntityFactorySC) {
             return new com.sc.inventory.GuiFactorySC(player.inventory, (com.sc.tileentity.TileEntityFactorySC) te);

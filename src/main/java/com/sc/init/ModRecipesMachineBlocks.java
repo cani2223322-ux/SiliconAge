@@ -72,6 +72,11 @@ public final class ModRecipesMachineBlocks {
         OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.autofarm), new Object[]{
                 "SHS", "KBK", "ICI", 'S', new ItemStack(Items.wheat_seeds), 'H', new ItemStack(Items.iron_hoe), 'B', new ItemStack(Items.water_bucket),
                 'K', new ItemStack(ModItems.component("copperCoil")), 'I', "ingotIron", 'C', c});
+        // the Tree Farm (2026-12-06), on the Autofarm's level: saplings and an axe on top, copper coils round a water bucket, iron and the LV cable
+        OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.treeFarm), new Object[]{
+                "SAS", "KBK", "ICI", 'S', new ItemStack(net.minecraft.init.Blocks.sapling, 1, net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE),
+                'A', new ItemStack(Items.iron_axe), 'B', new ItemStack(Items.water_bucket),
+                'K', new ItemStack(ModItems.component("copperCoil")), 'I', "ingotIron", 'C', c});
         // the water intake: no energy, vanilla parts only - the first boiler's water before there is any power
         OreRecipes.shaped(new ItemStack(com.sc.init.ModBlocks.waterIntake), new Object[]{
                 "ISI", "IBI", "III", 'I', i, 'S', new ItemStack(Blocks.glass), 'B', new ItemStack(Items.bucket)});

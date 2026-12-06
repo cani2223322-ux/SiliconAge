@@ -593,6 +593,23 @@ public final class BookContent {
                         com.sc.tileentity.TileEntityAutofarmSC.HARVEST_EU, com.sc.tileentity.TileEntityAutofarmSC.FERT_EU}));
         crafting(af, farm);
         list.add(af);
+        // the Tree Farm (2026-12-06): a forest of vanilla trees and IC2 rubber round it
+        ItemStack tf = new ItemStack(ModBlocks.treeFarm);
+        BookEntry tfe = new BookEntry("treefarm", c, tf, tf.getDisplayName());
+        tfe.about(tf).add(BookEl.head(tf.getDisplayName(), tf)).addAll(paras("sc.manual.treefarm",
+                new Object[]{com.sc.tileentity.TileEntityTreeFarmSC.BASE_SIZE, com.sc.tileentity.TileEntityTreeFarmSC.BASE_SIZE,
+                        com.sc.tileentity.TileEntityTreeFarmSC.BASE_SIZE + 4, com.sc.tileentity.TileEntityTreeFarmSC.BASE_SIZE + 4,
+                        com.sc.tileentity.TileEntityTreeFarmSC.BASE_SIZE + 8, com.sc.tileentity.TileEntityTreeFarmSC.BASE_SIZE + 8,
+                        com.sc.tileentity.TileEntityTreeFarmSC.HEIGHT,
+                        com.sc.tileentity.TileEntityTreeFarmSC.MAX_OFFSET, com.sc.tileentity.TileEntityTreeFarmSC.MAX_OFFSET_Y},
+                new Object[]{com.sc.tileentity.TileEntityTreeFarmSC.SAPLING_RESERVE},
+                new Object[]{},
+                new Object[]{com.sc.tileentity.TileEntityAutofarmSC.FORESTRY_DOSES},
+                new Object[]{com.sc.tileentity.TileEntityTreeFarmSC.PLANT_EU, com.sc.tileentity.TileEntityTreeFarmSC.LOG_EU,
+                        com.sc.tileentity.TileEntityTreeFarmSC.LEAF_EU, com.sc.tileentity.TileEntityTreeFarmSC.FERT_EU,
+                        com.sc.tileentity.TileEntityTreeFarmSC.TAP_EU}));
+        crafting(tfe, tf);
+        list.add(tfe);
         list.add(plant("factory", c, ModBlocks.factory, new Object[]{}, new Object[]{},
                 new Object[]{Math.round(com.sc.tileentity.TileEntityFactorySC.BONUS * 100)}, new Object[]{}, new Object[]{}, new Object[]{}));
         list.add(plant("factoryAdv", c, ModBlocks.factoryAdv, new Object[]{},

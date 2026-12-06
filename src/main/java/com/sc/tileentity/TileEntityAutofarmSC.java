@@ -371,7 +371,7 @@ public class TileEntityAutofarmSC extends TileEntityEnergyBase implements ISided
         return s != null && (s.getItem() == Items.dye && s.getItemDamage() == 15 || isForestry(s));
     }
 
-    private static boolean isForestry(ItemStack s) {
+    static boolean isForestry(ItemStack s) {
         return s != null && FORESTRY_FERTILISER.equals(Item.itemRegistry.getNameForObject(s.getItem()));
     }
 
