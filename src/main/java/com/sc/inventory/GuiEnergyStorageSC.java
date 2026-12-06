@@ -203,13 +203,15 @@ public class GuiEnergyStorageSC extends GuiContainer {
         }
         small(whenLabel, INFO_X + half + 3, c1 + 2, half - 4, GuiHoloSC.LABEL);
         fit(when, INFO_X + half + 3, c1 + 8, half - 5, whenCol);
-        // card 2: the output, the comparator
+        // card 2: the input, the output (2026-12-06: a Transformer raised the output only, and the output alone shown here
+        // read as what the storage takes - an EV pad blew up on an IV line; the comparator went to the tooltip)
+        small(Lang.tr("sc.storage.gui.c.in"), INFO_X + 3, c2 + 2, half - 4, GuiHoloSC.LABEL);
+        fit(storage.acceptsAnyVoltage() ? Lang.tr("sc.storage.gui.c.any") : Lang.tr("sc.storage.gui.c.upto", storage.inputTier().getVoltage()),
+                INFO_X + 3, c2 + 8, half - 5, storage.acceptsAnyVoltage() ? GuiHoloSC.OK : GuiHoloSC.VALUE);
         int packets = storage.packetsPerFace(), volt = storage.outputTier().getVoltage();   // per output face
-        small(Lang.tr("sc.storage.gui.c.out"), INFO_X + 3, c2 + 2, half - 4, GuiHoloSC.LABEL);
-        fit(packets > 1 ? volt + " x " + packets : volt + " EU/t", INFO_X + 3, c2 + 8, half - 5,
+        small(Lang.tr("sc.storage.gui.c.out"), INFO_X + half + 3, c2 + 2, half - 4, GuiHoloSC.LABEL);
+        fit(packets > 1 ? volt + " x " + packets : volt + " EU/t", INFO_X + half + 3, c2 + 8, half - 5,
                 storage.outputTier() != storage.getTier() ? GuiHoloSC.WARN : GuiHoloSC.VALUE);
-        small(Lang.tr("sc.storage.gui.c.comp"), INFO_X + half + 3, c2 + 2, half - 4, GuiHoloSC.LABEL);
-        fit(Lang.tr("sc.storage.gui.c.level", storage.comparatorLevel()), INFO_X + half + 3, c2 + 8, half - 5, GuiHoloSC.VALUE);
         small(Lang.tr("sc.storage.gui.hint"), INFO_X, 96, CARD_W, GuiHoloSC.LABEL);
         // the storage modules: how many outputs and what they give in all, the adaptive tier and its limit
         int line = 103;
@@ -255,9 +257,11 @@ public class GuiEnergyStorageSC extends GuiContainer {
             return lines;
         }
         if (GuiGaugeSC.isOver(INFO_X, 74, CARD_W, 18, mx, my) || GuiGaugeSC.isOver(INFO_X, 95, CARD_W, 6, mx, my)) {
-            lines.add(Lang.tr("sc.storage.tooltip.io", storage.outputTier().getVoltage()));
+            lines.add(TileEntityEnergyStorageSC.inLine(storage.acceptsAnyVoltage(), storage.inputTier()));
+            lines.add(Lang.tr("sc.storage.tooltip.out", storage.outputTier().getVoltage()));
             lines.add(Lang.tr("sc.storage.tooltip.wrench"));
             lines.add(Lang.tr("sc.storage.tooltip.comparator"));
+            lines.add("§7" + Lang.tr("sc.storage.tooltip.compNow", storage.comparatorLevel()));
             return lines;
         }
         if (GuiGaugeSC.isOver(GuiBigSC.UPG_LABEL_X, GuiBigSC.UPG_Y - 1, GuiBigSC.GAUGE_X - 4 - GuiBigSC.UPG_LABEL_X, 18, mx, my)

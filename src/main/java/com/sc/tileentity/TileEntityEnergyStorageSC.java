@@ -160,6 +160,11 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
         return acceptsAnyVoltage() ? Tier.max() : super.inputTier();
     }
 
+    /** Tooltip line (screen and item): the input up to the tier's voltage (more blows it up), or any with a Universal Transformer. */
+    public static String inLine(boolean any, Tier in) {
+        return any ? com.sc.manual.Lang.tr("sc.storage.tooltip.inAny") : com.sc.manual.Lang.tr("sc.storage.tooltip.in", in.getVoltage(), in.name());
+    }
+
     /**
      * What this storage's upgrade slots take: acceptsUpgrade(), the Output Splitter from HV up, and
      * the two storage modules not in a charge pad (its top is where one stands).

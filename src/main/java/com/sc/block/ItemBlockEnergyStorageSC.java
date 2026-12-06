@@ -40,7 +40,8 @@ public class ItemBlockEnergyStorageSC extends ItemBlock {
         }
         PickaxeOnlySC.tooltip(list);
         if (com.sc.util.TooltipSC.shift()) {
-            com.sc.util.TooltipSC.wrap(list, Lang.tr("sc.storage.tooltip.io", tier.getVoltage()), "\u00a77");
+            com.sc.util.TooltipSC.wrap(list, TileEntityEnergyStorageSC.inLine(false, tier), "\u00a77");
+            com.sc.util.TooltipSC.wrap(list, Lang.tr("sc.storage.tooltip.out", tier.getVoltage()), "\u00a77");
             if (field_150939_a instanceof BlockChargePadSC) {
                 com.sc.util.TooltipSC.wrap(list, Lang.tr("sc.pad.tooltip", tier.name(), tier.getVoltage()), "\u00a77");
             }
