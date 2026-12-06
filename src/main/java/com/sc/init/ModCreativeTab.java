@@ -97,6 +97,9 @@ public class ModCreativeTab extends CreativeTabs {
             if (tier < DrillType.values().length) {
                 add(order, ModItems.DRILLS.get(DrillType.values()[tier]));
             }
+            if (tier < com.sc.util.SawType.values().length) {
+                add(order, ModItems.SAWS.get(com.sc.util.SawType.values()[tier]));
+            }
         }
         order.addAll(ModItems.WEAPONS.values());
         // the Substrate's creatures: spawn eggs, their loot, the trophies

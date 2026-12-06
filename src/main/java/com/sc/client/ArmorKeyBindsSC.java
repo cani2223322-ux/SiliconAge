@@ -46,7 +46,8 @@ public final class ArmorKeyBindsSC {
     private static String configKey(Enum<?> f) {
         String name = f.name().toLowerCase(java.util.Locale.ROOT);
         return f instanceof BladeFeature ? "blade_" + name : f instanceof PowerModeKey ? "mode_" + name
-                : f instanceof com.sc.util.DrillFeature ? "drill_" + name : f instanceof com.sc.emp.EmpMode ? "emp_" + name : name;
+                : f instanceof com.sc.util.DrillFeature ? "drill_" + name : f instanceof com.sc.util.SawFeature ? "saw_" + name
+                : f instanceof com.sc.emp.EmpMode ? "emp_" + name : name;
     }
 
     public static void load(File configDir) {
@@ -62,6 +63,7 @@ public final class ArmorKeyBindsSC {
         java.util.Collections.addAll(all, BladeFeature.values());
         java.util.Collections.addAll(all, PowerModeKey.values());
         java.util.Collections.addAll(all, com.sc.util.DrillFeature.values());
+        java.util.Collections.addAll(all, com.sc.util.SawFeature.values());
         java.util.Collections.addAll(all, com.sc.emp.EmpMode.values());
         for (Enum<?> f : all) {
             String v = config.get("keys", configKey(f), "",
@@ -209,6 +211,9 @@ public final class ArmorKeyBindsSC {
         if (f instanceof com.sc.util.DrillFeature) {
             return Lang.tr("sc.drillgui.tab") + ": " + Lang.tr("sc.drillfn." + ((com.sc.util.DrillFeature) f).key());
         }
+        if (f instanceof com.sc.util.SawFeature) {
+            return Lang.tr("sc.sawgui.tab") + ": " + Lang.tr("sc.sawfn." + ((com.sc.util.SawFeature) f).key());
+        }
         if (f instanceof com.sc.emp.EmpMode) {
             return Lang.tr("sc.empgui.tab") + ": " + Lang.tr("sc.emp.mode." + ((com.sc.emp.EmpMode) f).key());
         }
@@ -266,6 +271,8 @@ public final class ArmorKeyBindsSC {
             fireMode(mc, (PowerModeKey) f);
         } else if (f instanceof com.sc.util.DrillFeature) {
             fireDrill(mc, (com.sc.util.DrillFeature) f);
+        } else if (f instanceof com.sc.util.SawFeature) {
+            fireSaw(mc, (com.sc.util.SawFeature) f);
         } else if (f instanceof com.sc.emp.EmpMode) {
             com.sc.emp.client.EmpKeysSC.selectMode(mc, (com.sc.emp.EmpMode) f);
         } else {
@@ -356,6 +363,28 @@ public final class ArmorKeyBindsSC {
         boolean want = !com.sc.item.ItemDrillSC.isEnabled(drill, f);
         com.sc.item.ItemDrillSC.setEnabled(drill, f, want);
         ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.DRILL_TOGGLE, f.ordinal(), want));
+        mc.ingameGUI.func_110326_a(Lang.tr(want ? "sc.armorkey.on" : "sc.armorkey.off", name), false);
+    }
+
+    /** The saw in hand: fire its key function (the laser), or switch a function. */
+    private static void fireSaw(Minecraft mc, com.sc.util.SawFeature f) {
+        String name = Lang.tr("sc.sawfn." + f.key());
+        ItemStack saw = com.sc.item.SawLogicSC.held(mc.thePlayer);
+        if (saw == null || !f.availableIn(com.sc.item.ItemSawSC.typeOf(saw))) {
+            mc.ingameGUI.func_110326_a(Lang.tr("sc.sawkey.unavailable", name), false);
+            return;
+        }
+        if (f.isAction()) {
+            if (com.sc.item.ItemSawSC.isEnabled(saw, f)) {
+                ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.SAW_ACTION, f.ordinal()));
+            } else {
+                mc.ingameGUI.func_110326_a(Lang.tr("sc.armorkey.off", name), false);
+            }
+            return;
+        }
+        boolean want = !com.sc.item.ItemSawSC.isEnabled(saw, f);
+        com.sc.item.ItemSawSC.setEnabled(saw, f, want);
+        ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.SAW_TOGGLE, f.ordinal(), want));
         mc.ingameGUI.func_110326_a(Lang.tr(want ? "sc.armorkey.on" : "sc.armorkey.off", name), false);
     }
 

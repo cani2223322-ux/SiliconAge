@@ -28,6 +28,9 @@ public final class ItemChargeSC {
         if (s.getItem() instanceof ItemDrillSC) {
             return ItemDrillSC.typeOf(s).chargeTier.ordinal() <= tier.ordinal() ? ItemDrillSC.charge(s, max) : 0;
         }
+        if (s.getItem() instanceof ItemSawSC) {
+            return ItemSawSC.typeOf(s).chargeTier.ordinal() <= tier.ordinal() ? ItemSawSC.charge(s, max) : 0;
+        }
         if (s.getItem() instanceof ItemWeaponSC) {
             ItemWeaponSC w = (ItemWeaponSC) s.getItem();
             return w.getType().tier.ordinal() <= tier.ordinal() ? ItemWeaponSC.charge(s, w.getType(), max) : 0;
@@ -64,6 +67,9 @@ public final class ItemChargeSC {
         }
         if (s.getItem() instanceof ItemDrillSC) {
             return ItemDrillSC.typeOf(s).chargeTier;
+        }
+        if (s.getItem() instanceof ItemSawSC) {
+            return ItemSawSC.typeOf(s).chargeTier;
         }
         if (s.getItem() instanceof ItemWeaponSC) {
             return ((ItemWeaponSC) s.getItem()).getType().tier;

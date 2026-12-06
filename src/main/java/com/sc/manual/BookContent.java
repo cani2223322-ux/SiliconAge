@@ -1355,6 +1355,22 @@ public final class BookContent {
         list.add(drills);
         singularDrill(list, c);
         singularCrumbs(list, c);
+        BookEntry saws = new BookEntry("saws", c, new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.values()[0])), Lang.tr("sc.manual.armor.sawshead"));
+        saws.add(BookEl.title(Lang.tr("sc.manual.armor.sawshead"))).addAll(paras("sc.manual.armor.saws"));
+        for (com.sc.util.SawType type : com.sc.util.SawType.values()) {
+            ItemStack s = new ItemStack(ModItems.SAWS.get(type));
+            saws.add(BookEl.item(s, s.getDisplayName(), Lang.tr("sc.manual.armor.sawline", type.euPerBlock, (int) type.speed, type.harvestLevel,
+                    type.fortune, type.maxCharge, type.chargeTier.name())));
+            saws.about(new ItemStack(s.getItem(), 1, OreDictionary.WILDCARD_VALUE));
+        }
+        for (com.sc.util.SawFeature f : com.sc.util.SawFeature.values()) {
+            saws.add(BookEl.item(null, Lang.tr("sc.sawfn." + f.key()), "(" + new ItemStack(ModItems.SAWS.get(f.minType)).getDisplayName() + "+) "
+                    + Lang.tr("sc.sawfn." + f.key() + ".desc")));
+        }
+        for (com.sc.util.SawType type : com.sc.util.SawType.values()) {
+            saws.add(BookEl.dim(Lang.tr("sc.sawgui.set." + type.key())));
+        }
+        list.add(saws);
     }
 
     // ------------------------------------------------------------------ the Singular blade and drill (docs/plan-singular-tools.md)

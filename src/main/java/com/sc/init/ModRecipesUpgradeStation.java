@@ -27,6 +27,7 @@ public final class ModRecipesUpgradeStation {
         registerSuitUpgrades();
         registerBladeUpgrades();
         registerDrillUpgrades();
+        registerSawUpgrades();
         registerEmpUpgrade();
     }
 
@@ -49,6 +50,21 @@ public final class ModRecipesUpgradeStation {
                 new ItemStack[]{nano, copy(ModItems.component("wTiPlate"), 2), new ItemStack(ModItems.component("wBarrel"))},
                 null, null, new ItemStack[]{quantum}, null, null, 400, 0f);
         // Exo drill = Quantum drill + Exo Processor + He-Loop Module -> Upgrade Station (EV), as the Exo suit.
+        station(MachineType.UPGRADE_STATION_EV,
+                new ItemStack[]{quantum.copy(), exoProcessor(), new ItemStack(ModItems.component("heLoopModule"))},
+                null, null, new ItemStack[]{exo}, null, null, 500, 0f);
+    }
+
+    /** The saws climb like the drills: Nano -> Quantum (HV) -> Exo (EV), the same parts; charge, switches and the link come along. */
+    private static void registerSawUpgrades() {
+        ItemStack nano = new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.NANO));
+        ItemStack quantum = new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.QUANTUM));
+        ItemStack exo = new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.EXO));
+        // Quantum saw = Nano saw + W-Ti Plate x2 (the chain's teeth) + Tungsten Barrel (the sprocket) -> Upgrade Station (HV).
+        station(MachineType.UPGRADE_STATION_HV,
+                new ItemStack[]{nano, copy(ModItems.component("wTiPlate"), 2), new ItemStack(ModItems.component("wBarrel"))},
+                null, null, new ItemStack[]{quantum}, null, null, 400, 0f);
+        // Exo saw = Quantum saw + Exo Processor + He-Loop Module -> Upgrade Station (EV), as the Exo suit.
         station(MachineType.UPGRADE_STATION_EV,
                 new ItemStack[]{quantum.copy(), exoProcessor(), new ItemStack(ModItems.component("heLoopModule"))},
                 null, null, new ItemStack[]{exo}, null, null, 500, 0f);

@@ -2225,6 +2225,8 @@ public class TileEntityFieldGeneratorSC extends TileEntityEnergyBase implements 
             took = com.sc.item.ItemBladeSC.charge(s, max);
         } else if (s.getItem() instanceof com.sc.item.ItemDrillSC) {
             took = com.sc.item.DrillLogicSC.digging(p, s) ? 0 : com.sc.item.ItemDrillSC.charge(s, max);
+        } else if (s.getItem() instanceof com.sc.item.ItemSawSC) {
+            took = com.sc.item.DrillLogicSC.digging(p, s) ? 0 : com.sc.item.ItemSawSC.charge(s, max);
         } else if (s.getItem() instanceof com.sc.item.ItemWeaponSC) {
             took = com.sc.item.ItemWeaponSC.charge(s, ((com.sc.item.ItemWeaponSC) s.getItem()).getType(), max);
         } else if (com.sc.item.ItemWrenchSC.isElectric(s)) {

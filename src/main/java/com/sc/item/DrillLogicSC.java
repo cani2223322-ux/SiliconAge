@@ -188,6 +188,11 @@ public final class DrillLogicSC {
      * The drill in hand is digging right now (half a second): charging / cooling it then would change
      * its NBT, and the client restarts the block's progress when the held item's tag changes.
      */
+    /** The saws mark their cutting the same way (SawLogicSC.breakSpeed): digging() then holds for them too. */
+    static void markDigging(EntityPlayer p) {
+        p.getEntityData().setLong(DIG_AT, p.worldObj.getTotalWorldTime());
+    }
+
     public static boolean digging(EntityPlayer p, ItemStack stack) {
         return stack == p.getCurrentEquippedItem() && p.worldObj.getTotalWorldTime() - p.getEntityData().getLong(DIG_AT) < 10;
     }
@@ -440,7 +445,7 @@ public final class DrillLogicSC {
         return b == Blocks.lit_redstone_ore ? Blocks.redstone_ore : b;
     }
 
-    private static long key(int x, int y, int z) {
+    static long key(int x, int y, int z) {
         return DrillZoneSC.pack(x, y, z);
     }
 
@@ -659,7 +664,7 @@ public final class DrillLogicSC {
     }
 
     /** Equal drops joined into full stacks (a big funnel / vein would spawn hundreds of item entities). */
-    private static List<ItemStack> merged(List<ItemStack> in) {
+    static List<ItemStack> merged(List<ItemStack> in) {
         List<ItemStack> out = new ArrayList<ItemStack>();
         for (ItemStack s : in) {
             ItemStack rest = s.copy();
@@ -684,7 +689,7 @@ public final class DrillLogicSC {
     }
 
     /** The furnace result for the whole drop (split into full stacks), or the drop itself. */
-    private static List<ItemStack> smelted(ItemStack s) {
+    static List<ItemStack> smelted(ItemStack s) {
         List<ItemStack> out = new ArrayList<ItemStack>();
         ItemStack r = FurnaceRecipes.smelting().getSmeltingResult(s);
         if (r == null) {
@@ -702,7 +707,7 @@ public final class DrillLogicSC {
     }
 
     /** The linked inventory and whether it is in another dimension (the cross link). */
-    private static final class LinkTarget {
+    static final class LinkTarget {
         final IInventory inv;
         final boolean cross;
 
@@ -716,7 +721,7 @@ public final class DrillLogicSC {
      * The linked chest if it's in this dimension (the cross link on: in any loaded dimension), its chunk loaded
      * (never loaded for it) and still an inventory; else null - «not loaded» in chat once in a while.
      */
-    private static LinkTarget linked(EntityPlayer p, ItemStack drill) {
+    static LinkTarget linked(EntityPlayer p, ItemStack drill) {
         int[] l = ItemDrillSC.link(drill);
         if (l == null) {
             return null;
@@ -761,7 +766,7 @@ public final class DrillLogicSC {
      * Puts as much as fits into the inventory, as a hopper above it would: through its top face
      * (ISidedInventory's slots for side 1 and canInsertItem). @return what's left, or null
      */
-    private static ItemStack insert(IInventory inv, ItemStack s) {
+    static ItemStack insert(IInventory inv, ItemStack s) {
         int left = InvUtilSC.insert(inv, ForgeDirection.DOWN, s);       // moving down into it = its UP face
         if (left <= 0) {
             return null;

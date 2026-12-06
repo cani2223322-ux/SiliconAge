@@ -1350,6 +1350,8 @@ public final class ArmorLogicSC {
             } else if (s.getItem() instanceof ItemDrillSC && !DrillLogicSC.digging(p, s)) {
                 // and the drills (not mid-dig: it would restart the block), never below the chestplate's reserve
                 took = ItemDrillSC.charge(s, Math.min(offer, DrillLogicSC.spare(chest)));
+            } else if (s.getItem() instanceof ItemSawSC && !DrillLogicSC.digging(p, s)) {
+                took = ItemSawSC.charge(s, Math.min(offer, DrillLogicSC.spare(chest)));   // the saws: the drills' rule
             } else {
                 continue;
             }

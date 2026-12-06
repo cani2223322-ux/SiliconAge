@@ -79,6 +79,7 @@ public class ShieldEventHandler {
     @SubscribeEvent
     public void onBreakSpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed event) {
         event.newSpeed = com.sc.item.DrillLogicSC.breakSpeed(event.entityPlayer, event.block, event.metadata, event.newSpeed);
+        event.newSpeed = com.sc.item.SawLogicSC.breakSpeed(event.entityPlayer, event.block, event.metadata, event.newSpeed);
     }
 
     /** Blocking with a lit energy blade (energy block): the hit is halved once more, paid in EU. */

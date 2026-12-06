@@ -874,6 +874,9 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
         if (s.getItem() instanceof com.sc.item.ItemDrillSC) {
             return com.sc.item.ItemDrillSC.discharge(s, max);
         }
+        if (s.getItem() instanceof com.sc.item.ItemSawSC) {
+            return com.sc.item.ItemSawSC.discharge(s, max);
+        }
         if (com.sc.item.ItemBatterySC.isBattery(s)) {
             return com.sc.item.ItemBatterySC.discharge(s, max);
         }
@@ -889,7 +892,7 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
             return false;
         }
         if (stack.getItem() instanceof com.sc.item.ItemArmorSC || stack.getItem() instanceof com.sc.item.ItemBladeSC
-                || stack.getItem() instanceof com.sc.item.ItemDrillSC || com.sc.item.ItemBatterySC.isBattery(stack)) {
+                || stack.getItem() instanceof com.sc.item.ItemDrillSC || stack.getItem() instanceof com.sc.item.ItemSawSC || com.sc.item.ItemBatterySC.isBattery(stack)) {
             return true;
         }
         return cpw.mods.fml.common.Loader.isModLoaded(com.sc.Reference.IC2_MODID) && Ic2Charge.providesEnergy(stack);
@@ -927,6 +930,9 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
         if (s.getItem() instanceof com.sc.item.ItemDrillSC) {
             return com.sc.item.ItemDrillSC.charge(s, max);
         }
+        if (s.getItem() instanceof com.sc.item.ItemSawSC) {
+            return com.sc.item.ItemSawSC.charge(s, max);
+        }
         if (s.getItem() instanceof ItemWeaponSC) {
             return ItemWeaponSC.charge(s, ((ItemWeaponSC) s.getItem()).getType(), max);
         }
@@ -963,6 +969,9 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
         }
         if (s.getItem() instanceof com.sc.item.ItemDrillSC) {
             return com.sc.item.ItemDrillSC.typeOf(s).chargeTier.ordinal() <= block.ordinal();
+        }
+        if (s.getItem() instanceof com.sc.item.ItemSawSC) {
+            return com.sc.item.ItemSawSC.typeOf(s).chargeTier.ordinal() <= block.ordinal();
         }
         if (s.getItem() instanceof ItemWeaponSC) {
             return ((ItemWeaponSC) s.getItem()).getType().tier.ordinal() <= block.ordinal();
@@ -1183,7 +1192,7 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
     /** Weapons (the ПЭ-1 too) and armor pieces go in the charge slot (isItemValidForSlot adds the tier rule). */
     public static boolean isChargeable(ItemStack stack) {
         return stack != null && (stack.getItem() instanceof ItemWeaponSC || stack.getItem() instanceof com.sc.item.ItemArmorSC
-                || stack.getItem() instanceof com.sc.item.ItemBladeSC || stack.getItem() instanceof com.sc.item.ItemDrillSC
+                || stack.getItem() instanceof com.sc.item.ItemBladeSC || stack.getItem() instanceof com.sc.item.ItemDrillSC || stack.getItem() instanceof com.sc.item.ItemSawSC
                 || com.sc.item.ItemWrenchSC.isElectric(stack) || com.sc.item.ItemBatterySC.isBattery(stack)
                 || com.sc.item.ItemBridgeRemoteSC.isRemote(stack) || com.sc.emp.ItemEmpGunSC.isGun(stack));
     }

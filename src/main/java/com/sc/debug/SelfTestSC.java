@@ -102,6 +102,7 @@ public final class SelfTestSC {
             metalBlocks();
             electrolysisAndHeavyWater();
             drills();
+            saws();
             fieldExtras();
             bridge();
             bridge2();
@@ -3821,6 +3822,43 @@ public final class SelfTestSC {
                         && com.sc.util.DrillType.EXO.fortune == 5 && com.sc.util.DrillType.QUANTUM.fortune == 3,
                 "drills: Nano 3 / Quantum 7 / Exo all 12 functions (" + count[0] + "/" + count[1] + "/" + count[2]
                         + "), fortune III / V, battery capped, MV pad charges the Nano drill only");
+    }
+
+    /** Saws: functions by tier (3 / 7 / 12), defaults, the MV pad charges the Nano saw only; what's a log, what mowing takes. */
+    private static void saws() {
+        int[] count = new int[com.sc.util.SawType.values().length];
+        boolean inherits = true;
+        for (com.sc.util.SawFeature f : com.sc.util.SawFeature.values()) {
+            for (com.sc.util.SawType t : com.sc.util.SawType.values()) {
+                count[t.ordinal()] += f.availableIn(t) ? 1 : 0;
+            }
+            inherits &= !f.availableIn(com.sc.util.SawType.QUANTUM) || f.availableIn(com.sc.util.SawType.EXO);
+        }
+        ItemStack nano = new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.NANO));
+        ItemStack exo = new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.EXO));
+        boolean defaults = com.sc.item.ItemSawSC.isEnabled(exo, com.sc.util.SawFeature.FELL)
+                && !com.sc.item.ItemSawSC.isEnabled(exo, com.sc.util.SawFeature.GROVE)
+                && !com.sc.item.ItemSawSC.isEnabled(nano, com.sc.util.SawFeature.FELL)          // not on the Nano saw
+                && com.sc.item.ItemSawSC.isEnabled(nano, com.sc.util.SawFeature.MAGNET);
+        com.sc.item.ItemSawSC.setEnabled(exo, com.sc.util.SawFeature.MOW_5X5, true);
+        defaults &= com.sc.item.ItemSawSC.isEnabled(exo, com.sc.util.SawFeature.MOW_5X5);
+        com.sc.item.ItemSawSC.setCharge(nano, 999999);
+        com.sc.tileentity.TileEntityChargePadSC pad = new com.sc.tileentity.TileEntityChargePadSC();
+        pad.setStorageTier(com.sc.energy.Tier.MV);
+        boolean charge = com.sc.item.ItemSawSC.chargeOf(nano) == 10000
+                && pad.chargeItem(new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.QUANTUM)), 500) == 0
+                && pad.chargeItem(new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.NANO)), 500) == 500
+                && com.sc.item.ItemChargeSC.requiredTier(exo) == com.sc.energy.Tier.EV;
+        boolean what = com.sc.item.SawLogicSC.isLog(net.minecraft.init.Blocks.log, 0) && com.sc.item.SawLogicSC.isLog(net.minecraft.init.Blocks.log2, 1)
+                && !com.sc.item.SawLogicSC.isLog(net.minecraft.init.Blocks.planks, 0)
+                && com.sc.item.ItemSawSC.suits(net.minecraft.init.Blocks.leaves, 0) && !com.sc.item.ItemSawSC.suits(net.minecraft.init.Blocks.stone, 0)
+                && com.sc.item.SawLogicSC.mowable(net.minecraft.init.Blocks.tallgrass) && com.sc.item.SawLogicSC.mowable(net.minecraft.init.Blocks.red_flower)
+                && !com.sc.item.SawLogicSC.mowable(net.minecraft.init.Blocks.wheat) && !com.sc.item.SawLogicSC.mowable(net.minecraft.init.Blocks.sapling)
+                && !com.sc.item.SawLogicSC.mowable(net.minecraft.init.Blocks.brown_mushroom);
+        check(count[0] == 3 && count[1] == 7 && count[2] == 12 && inherits && defaults && charge && what
+                        && com.sc.util.SawType.EXO.fortune == 5 && com.sc.util.SawType.QUANTUM.fortune == 3,
+                "saws: Nano 3 / Quantum 7 / Exo all 12 functions (" + count[0] + "/" + count[1] + "/" + count[2]
+                        + "), battery capped, MV pad charges the Nano saw only, logs / leaves / mowing (no crops, saplings, mushrooms)");
     }
 
     /** Charge pad: items of its tier or lower only (Nano from MV, Quantum from HV), blades and weapons too. */

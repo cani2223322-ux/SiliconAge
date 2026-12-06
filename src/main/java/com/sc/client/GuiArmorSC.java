@@ -30,6 +30,9 @@ import com.sc.util.BladeType;
 import com.sc.util.ChipType;
 import com.sc.util.DrillFeature;
 import com.sc.util.DrillType;
+import com.sc.util.SawFeature;
+import com.sc.util.SawType;
+import com.sc.item.ItemSawSC;
 import com.sc.util.PowerModeKey;
 import com.sc.util.ToolLevelSC;
 
@@ -69,6 +72,8 @@ public class GuiArmorSC extends GuiScreen {
     public static final int BRIDGE_TAB = 9;
     /** ПЭ-1 «Подавитель электроники» in hand (docs/plan-pe1.md §8): modes, settings, modules, the target (GuiEmpTabSC). */
     private static final int EMP_TAB = 10;
+    /** The saw in hand (ItemSawSC): its functions, as the drill's tab. */
+    private static final int SAW_TAB = 11;
 
     public GuiArmorSC() {
     }
@@ -91,6 +96,9 @@ public class GuiArmorSC extends GuiScreen {
         }
         if (DrillLogicSC.held(mc.thePlayer) != null) {
             out.add(DRILL_TAB);
+        }
+        if (com.sc.item.SawLogicSC.held(mc.thePlayer) != null) {
+            out.add(SAW_TAB);
         }
         if (ItemEmpGunSC.held(mc.thePlayer) != null) {
             out.add(EMP_TAB);
@@ -118,10 +126,12 @@ public class GuiArmorSC extends GuiScreen {
     public static String tabLabel(int type) {
         return type == BRIDGE_TAB ? Lang.tr("sc.bridge.armour.tab") : type == LEVEL_TAB ? Lang.tr("sc.levelgui.tab") : type == LIFE_TAB
                 ? Lang.tr("sc.lifegui.tab.short") : type == BLADE_TAB ? Lang.tr("sc.bladegui.tab") : type == MODE_TAB ? Lang.tr("sc.modegui.tab")
-                : type == DRILL_TAB ? Lang.tr("sc.drillgui.tab") : type == EMP_TAB ? Lang.tr("sc.empgui.tab") : Lang.tr("sc.armorhud.piece." + type);
+                : type == DRILL_TAB ? Lang.tr("sc.drillgui.tab") : type == SAW_TAB ? Lang.tr("sc.sawgui.tab") : type == EMP_TAB ? Lang.tr("sc.empgui.tab") : Lang.tr("sc.armorhud.piece." + type);
     }
     /** Level tab: branch buttons (level 3 A / B, level 5 A / B), profiles 0..2, "save current", the page switch, the HUD place. */
     private static final int LV_BR = 1020, LV_PROF = 1024, LV_SAVE = 1027, LV_PAGE = 1028, LV_HUD = 1029;
+    /** SAW_BASE: the saw's switches, above the few ПЭ-1 modes and under the tabs (850 + SawFeature ordinal). */
+    private static final int SAW_BASE = 850;
     private static final int BLADE_BASE = 500, MODE_BASE = 600, DRILL_BASE = 700, EMP_BASE = 800, TAB_BASE = 900, MODE_ID = 1000, CHIPS_ID = 1001, COLOR_ID = 1002,
             FILL_ALL_ID = 1003, BIND_BASE = 2000;
     /** Chestplate tab: the free branch choice (Р2) - the first / the second side of the lowest level not chosen yet. */
@@ -239,6 +249,10 @@ public class GuiArmorSC extends GuiScreen {
         return DrillLogicSC.held(mc.thePlayer);
     }
 
+    private ItemStack saw() {
+        return com.sc.item.SawLogicSC.held(mc.thePlayer);
+    }
+
     private ItemStack gun() {
         return ItemEmpGunSC.held(mc.thePlayer);
     }
@@ -250,6 +264,9 @@ public class GuiArmorSC extends GuiScreen {
     private static Enum<?> featureOf(int id) {
         if (id >= BIND_BASE) {
             id -= BIND_BASE;
+        }
+        if (id >= SAW_BASE && id < TAB_BASE) {
+            return SawFeature.of(id - SAW_BASE);
         }
         if (id >= EMP_BASE && id < TAB_BASE) {
             return id - EMP_BASE < EmpMode.values().length ? EmpMode.of(id - EMP_BASE) : null;
@@ -268,7 +285,8 @@ public class GuiArmorSC extends GuiScreen {
 
     private static int switchId(Enum<?> f) {
         return f instanceof BladeFeature ? BLADE_BASE + f.ordinal() : f instanceof PowerModeKey ? MODE_BASE + f.ordinal()
-                : f instanceof DrillFeature ? DRILL_BASE + f.ordinal() : f instanceof EmpMode ? EMP_BASE + f.ordinal() : f.ordinal();
+                : f instanceof DrillFeature ? DRILL_BASE + f.ordinal() : f instanceof SawFeature ? SAW_BASE + f.ordinal()
+                : f instanceof EmpMode ? EMP_BASE + f.ordinal() : f.ordinal();
     }
 
     // ------------------------------------------------------------------ layout
@@ -300,6 +318,9 @@ public class GuiArmorSC extends GuiScreen {
         }
         if (drill() != null) {
             tabs.add(DRILL_TAB);
+        }
+        if (saw() != null) {
+            tabs.add(SAW_TAB);
         }
         if (gun() != null) {
             tabs.add(EMP_TAB);
@@ -381,6 +402,13 @@ public class GuiArmorSC extends GuiScreen {
             if (selectedPiece == DRILL_TAB) {
                 DrillType t = ItemDrillSC.typeOf(drill());
                 for (DrillFeature f : DrillFeature.values()) {
+                    if (f.availableIn(t)) {
+                        list.add(f);
+                    }
+                }
+            } else if (selectedPiece == SAW_TAB) {
+                SawType t = ItemSawSC.typeOf(saw());
+                for (SawFeature f : SawFeature.values()) {
                     if (f.availableIn(t)) {
                         list.add(f);
                     }
@@ -671,7 +699,7 @@ public class GuiArmorSC extends GuiScreen {
                     + ":" + com.sc.util.SingularLevel.levelOf(w)).append(';');
         }
         sb.append(pendingBranch()).append(';');                     // a branch picked / a new one to pick: the chestplate's buttons
-        ItemStack tool = blade() != null ? blade() : drill();    // a blade / drill taken in hand: its tab and rows
+        ItemStack tool = blade() != null ? blade() : drill() != null ? drill() : saw();    // a blade / drill / saw taken in hand: its tab and rows
         sb.append(tool == null ? "-" : String.valueOf(Item.getIdFromItem(tool.getItem())));
         ItemStack g = gun();                                      // the ПЭ-1 taken in hand / upgraded: its tab
         sb.append(g == null ? "|-" : "|e" + g.getItemDamage());
@@ -1857,11 +1885,17 @@ public class GuiArmorSC extends GuiScreen {
         int charge = -1, heat = -1;
         boolean hot = false;
         List<String> chargeTip = new ArrayList<String>();
-        ItemStack tool = selectedPiece == BLADE_TAB ? blade() : selectedPiece == DRILL_TAB ? drill() : selectedPiece == EMP_TAB ? gun() : null;
+        ItemStack tool = selectedPiece == BLADE_TAB ? blade() : selectedPiece == DRILL_TAB ? drill() : selectedPiece == SAW_TAB ? saw()
+                : selectedPiece == EMP_TAB ? gun() : null;
         if (tool != null && selectedPiece == EMP_TAB) {           // ПЭ-1: its buffer and its own heat (0..100)
             charge = pct(ItemEmpGunSC.chargeOf(tool), ItemEmpGunSC.capacityOf(tool));
             heat = ItemEmpGunSC.heatOf(tool);
             hot = ItemEmpGunSC.overheated(tool);
+            chargeTip.add(tool.getDisplayName() + ": " + charge + "%");
+        } else if (tool != null && selectedPiece == SAW_TAB) {     // the saw: its battery and its own heat
+            charge = pct(ItemSawSC.chargeOf(tool), ItemSawSC.capacityOf(tool));
+            heat = ItemSawSC.heatPercent(tool);
+            hot = ItemSawSC.overheated(tool);
             chargeTip.add(tool.getDisplayName() + ": " + charge + "%");
         } else if (tool != null) {
             boolean isBlade = selectedPiece == BLADE_TAB;
@@ -2261,6 +2295,10 @@ public class GuiArmorSC extends GuiScreen {
             ItemStack d = drill();
             return d != null && ItemDrillSC.isEnabled(d, (DrillFeature) f);
         }
+        if (f instanceof SawFeature) {
+            ItemStack s = saw();
+            return s != null && ItemSawSC.isEnabled(s, (SawFeature) f);
+        }
         if (f instanceof BladeFeature) {
             ItemStack b = blade();
             return b != null && ItemBladeSC.isEnabled(b, (BladeFeature) f);
@@ -2320,6 +2358,9 @@ public class GuiArmorSC extends GuiScreen {
         if (f instanceof DrillFeature) {
             return Lang.tr("sc.drillfn." + ((DrillFeature) f).key());
         }
+        if (f instanceof SawFeature) {
+            return Lang.tr("sc.sawfn." + ((SawFeature) f).key());
+        }
         return f instanceof BladeFeature ? Lang.tr("sc.bladefn." + ((BladeFeature) f).key())
                 : Lang.tr("sc.armorfn." + f.name().toLowerCase(Locale.ROOT));
     }
@@ -2353,6 +2394,10 @@ public class GuiArmorSC extends GuiScreen {
         }
         if (f instanceof EmpMode) {
             return GuiEmpTabSC.modeTip(gun(), (EmpMode) f);
+        }
+        if (f instanceof SawFeature) {
+            tip.add(Lang.tr("sc.sawfn." + ((SawFeature) f).key() + ".desc"));
+            return tip;
         }
         if (f instanceof DrillFeature) {
             tip.add(Lang.tr("sc.drillfn." + ((DrillFeature) f).key() + ".desc"));
@@ -2565,6 +2610,14 @@ public class GuiArmorSC extends GuiScreen {
                 ItemDrillSC.setEnabled(drill, f, want);
                 ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.DRILL_TOGGLE, f.ordinal(), want));
             }
+        } else if (featureOf(b.id) instanceof SawFeature) {
+            SawFeature f = (SawFeature) featureOf(b.id);
+            ItemStack saw = saw();
+            if (saw != null) {
+                boolean want = !ItemSawSC.isEnabled(saw, f);
+                ItemSawSC.setEnabled(saw, f, want);
+                ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.SAW_TOGGLE, f.ordinal(), want));
+            }
         } else if (featureOf(b.id) instanceof BladeFeature) {
             BladeFeature f = (BladeFeature) featureOf(b.id);
             ItemStack blade = blade();
@@ -2662,6 +2715,7 @@ public class GuiArmorSC extends GuiScreen {
         String sig = signature();
         if (selectedPiece == LEVEL_TAB && !com.sc.util.SingularLevel.wearsSingular(mc.thePlayer)
                 || selectedPiece == BLADE_TAB && blade() == null || selectedPiece == DRILL_TAB && drill() == null
+                || selectedPiece == SAW_TAB && saw() == null
                 || selectedPiece == EMP_TAB && gun() == null || selectedPiece == MODE_TAB && ArmorLogicSC.piece(mc.thePlayer, 1) == null
                 || selectedPiece == 1 && (chipsShown != ItemArmorChipSC.hasChips(ArmorLogicSC.piece(mc.thePlayer, 1))
                         || !chipsSig.equals(chipsSig(ArmorLogicSC.piece(mc.thePlayer, 1))))) {
@@ -2721,6 +2775,11 @@ public class GuiArmorSC extends GuiScreen {
                 ItemStack d = drill();
                 if (d != null && DrillLogicSC.setBonus(mc.thePlayer, d)) {
                     bonus = Lang.tr("sc.drillgui.set." + ItemDrillSC.typeOf(d).key());
+                }
+            } else if (selectedPiece == SAW_TAB) {
+                ItemStack s = saw();
+                if (s != null && com.sc.item.SawLogicSC.setBonus(mc.thePlayer, s)) {
+                    bonus = Lang.tr("sc.sawgui.set." + ItemSawSC.typeOf(s).key());
                 }
             } else if (selectedPiece == BLADE_TAB) {
                 ItemStack b = blade();
@@ -2785,7 +2844,8 @@ public class GuiArmorSC extends GuiScreen {
             }
             List<String> tip;
             if (b.id >= BIND_BASE) {
-                boolean action = f instanceof PowerModeKey || f instanceof EmpMode || (f instanceof DrillFeature ? ((DrillFeature) f).isAction()
+                boolean action = f instanceof PowerModeKey || f instanceof EmpMode || (f instanceof SawFeature ? ((SawFeature) f).isAction()
+                        : f instanceof DrillFeature ? ((DrillFeature) f).isAction()
                         : f instanceof BladeFeature ? ((BladeFeature) f).isAction() : ((ArmorFeature) f).isAction());
                 tip = new ArrayList<String>();
                 tip.add(Lang.tr(action ? "sc.armorgui.bind.tip.action" : "sc.armorgui.bind.tip"));

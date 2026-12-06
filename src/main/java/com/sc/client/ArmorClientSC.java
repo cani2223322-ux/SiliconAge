@@ -243,6 +243,14 @@ public class ArmorClientSC {
             mc.fontRenderer.drawStringWithShadow(Lang.tr(hot ? "sc.bladehud.overheat" : "sc.bladehud.heat", heat), 4, y > 4 ? y + 4 : y,
                     hot ? 0xFF4040 : heat > 80 ? 0xFFA040 : 0xB0B0B0);
         }
+        // the saw's own heat, the same place
+        ItemStack saw = com.sc.item.SawLogicSC.held(p);
+        if (saw != null) {
+            int heat = com.sc.item.ItemSawSC.heatPercent(saw);
+            boolean hot = com.sc.item.ItemSawSC.overheated(saw);
+            mc.fontRenderer.drawStringWithShadow(Lang.tr(hot ? "sc.sawhud.overheat" : "sc.sawhud.heat", heat), 4, y > 4 ? y + 4 : y,
+                    hot ? 0xFF4040 : heat > 80 ? 0xFFA040 : 0xB0B0B0);
+        }
         // the drill's own heat, the same place
         ItemStack drill = com.sc.item.DrillLogicSC.held(p);
         if (drill != null) {

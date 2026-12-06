@@ -79,6 +79,8 @@ public final class ModItems {
     public static final java.util.Map<WeaponType, ItemWeaponSC> WEAPONS = new java.util.EnumMap<WeaponType, ItemWeaponSC>(WeaponType.class);
     public static final java.util.Map<com.sc.util.DrillType, com.sc.item.ItemDrillSC> DRILLS =
             new java.util.EnumMap<com.sc.util.DrillType, com.sc.item.ItemDrillSC>(com.sc.util.DrillType.class);
+    public static final java.util.Map<com.sc.util.SawType, com.sc.item.ItemSawSC> SAWS =
+            new java.util.EnumMap<com.sc.util.SawType, com.sc.item.ItemSawSC>(com.sc.util.SawType.class);
     public static final java.util.Map<com.sc.util.BladeType, com.sc.item.ItemBladeSC> BLADES =
             new java.util.EnumMap<com.sc.util.BladeType, com.sc.item.ItemBladeSC>(com.sc.util.BladeType.class);
     public static ItemFieldLinkModule fieldLinkModule;
@@ -197,6 +199,13 @@ public final class ModItems {
             com.sc.item.ItemDrillSC drill = new com.sc.item.ItemDrillSC(type);
             GameRegistry.registerItem(drill, "drill" + type.name());
             DRILLS.put(type, drill);
+        }
+
+        // Electric saws, one per suit (appended; the Singular one comes later).
+        for (com.sc.util.SawType type : com.sc.util.SawType.values()) {
+            com.sc.item.ItemSawSC saw = new com.sc.item.ItemSawSC(type);
+            GameRegistry.registerItem(saw, "saw" + type.name());
+            SAWS.put(type, saw);
         }
 
         // ПЭ-1 «Подавитель электроники» (docs/plan-pe1.md): the gun (meta 1 = ПЭ-1М) and its modules (appended).

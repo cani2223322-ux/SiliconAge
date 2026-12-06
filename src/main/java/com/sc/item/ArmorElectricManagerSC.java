@@ -20,7 +20,7 @@ public class ArmorElectricManagerSC implements IElectricItemManager {
      */
     private static ic2.api.item.ISpecialElectricItem item(ItemStack stack) {
         return stack != null && stack.stackSize == 1
-                && (stack.getItem() instanceof ItemArmorSC || stack.getItem() instanceof ItemBladeSC || stack.getItem() instanceof ItemDrillSC
+                && (stack.getItem() instanceof ItemArmorSC || stack.getItem() instanceof ItemBladeSC || stack.getItem() instanceof ItemDrillSC || stack.getItem() instanceof ItemSawSC
                     || stack.getItem() instanceof ItemWeaponSC || com.sc.emp.ItemEmpGunSC.isGun(stack) || ItemWrenchSC.isElectric(stack))
                 ? (ic2.api.item.ISpecialElectricItem) stack.getItem() : null;
     }
@@ -28,6 +28,7 @@ public class ArmorElectricManagerSC implements IElectricItemManager {
     private static int stored(ItemStack stack) {
         return stack.getItem() instanceof ItemBladeSC ? ItemBladeSC.chargeOf(stack)
                 : stack.getItem() instanceof ItemDrillSC ? ItemDrillSC.chargeOf(stack)
+                : stack.getItem() instanceof ItemSawSC ? ItemSawSC.chargeOf(stack)
                 : stack.getItem() instanceof ItemWeaponSC ? ItemWeaponSC.chargeOf(stack)
                 : com.sc.emp.ItemEmpGunSC.isGun(stack) ? com.sc.emp.ItemEmpGunSC.chargeOf(stack)
                 : stack.getItem() instanceof ItemWrenchSC ? ItemWrenchSC.chargeOf(stack) : ItemArmorSC.chargeOf(stack);
@@ -36,6 +37,7 @@ public class ArmorElectricManagerSC implements IElectricItemManager {
     private static int capacity(ItemStack stack) {
         return stack.getItem() instanceof ItemBladeSC ? ItemBladeSC.capacityOf(stack)
                 : stack.getItem() instanceof ItemDrillSC ? ItemDrillSC.capacityOf(stack)
+                : stack.getItem() instanceof ItemSawSC ? ItemSawSC.capacityOf(stack)
                 : stack.getItem() instanceof ItemWeaponSC ? ItemWeaponSC.capacityOf(stack)
                 : com.sc.emp.ItemEmpGunSC.isGun(stack) ? com.sc.emp.ItemEmpGunSC.capacityOf(stack)
                 : stack.getItem() instanceof ItemWrenchSC ? ItemWrenchSC.tierOf(stack).maxCharge : ItemArmorSC.capacityOf(stack);
@@ -50,6 +52,8 @@ public class ArmorElectricManagerSC implements IElectricItemManager {
             ItemWrenchSC.charge(stack, eu);
         } else if (stack.getItem() instanceof ItemDrillSC) {
             ItemDrillSC.charge(stack, eu);
+        } else if (stack.getItem() instanceof ItemSawSC) {
+            ItemSawSC.charge(stack, eu);
         } else if (stack.getItem() instanceof ItemBladeSC) {
             ItemBladeSC.charge(stack, eu);
         } else {
@@ -66,6 +70,8 @@ public class ArmorElectricManagerSC implements IElectricItemManager {
             ItemWrenchSC.discharge(stack, eu);
         } else if (stack.getItem() instanceof ItemDrillSC) {
             ItemDrillSC.discharge(stack, eu);
+        } else if (stack.getItem() instanceof ItemSawSC) {
+            ItemSawSC.discharge(stack, eu);
         } else if (stack.getItem() instanceof ItemBladeSC) {
             ItemBladeSC.discharge(stack, eu);
         } else {

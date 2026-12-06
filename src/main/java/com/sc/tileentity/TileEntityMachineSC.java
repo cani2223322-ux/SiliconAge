@@ -1710,7 +1710,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
             if (slots[i] != null && slots[i].getItem() instanceof com.sc.item.ItemBladeSC && slots[i].hasTagCompound()) {
                 carriedBladeTag = (NBTTagCompound) slots[i].getTagCompound().copy();
             }
-            if (slots[i] != null && slots[i].getItem() instanceof com.sc.item.ItemDrillSC && slots[i].hasTagCompound()) {
+            if (slots[i] != null && (slots[i].getItem() instanceof com.sc.item.ItemDrillSC || slots[i].getItem() instanceof com.sc.item.ItemSawSC) && slots[i].hasTagCompound()) {
                 carriedDrillTag = (NBTTagCompound) slots[i].getTagCompound().copy();
             }
             if (slots[i] != null && slots[i].getItem() instanceof com.sc.emp.ItemEmpGunSC && slots[i].hasTagCompound()) {
@@ -1737,6 +1737,10 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
                 if (carriedDrillTag != null && made.getItem() instanceof com.sc.item.ItemDrillSC) {
                     made.setTagCompound((NBTTagCompound) carriedDrillTag.copy());
                     com.sc.item.ItemDrillSC.setCharge(made, com.sc.item.ItemDrillSC.chargeOf(made));
+                }
+                if (carriedDrillTag != null && made.getItem() instanceof com.sc.item.ItemSawSC) {      // the saws: the drills' NBT keys
+                    made.setTagCompound((NBTTagCompound) carriedDrillTag.copy());
+                    com.sc.item.ItemSawSC.setCharge(made, com.sc.item.ItemSawSC.chargeOf(made));
                 }
                 if (carriedEmpTag != null && made.getItem() instanceof com.sc.emp.ItemEmpGunSC) {
                     made.setTagCompound((NBTTagCompound) carriedEmpTag.copy());

@@ -768,6 +768,11 @@ public final class ModRecipesCrafting {
         OreRecipes.shapeless(new ItemStack(ModItems.DRILLS.get(com.sc.util.DrillType.NANO)),
                 comp("steelCasing"), comp("copperCoil"), comp("copperCoil"), comp("tiPlate"), comp("tiPlate"),
                 comp("powerCoreFrame"), silicon(SiliconMaterial.CONTROLLER), comp("energyCellMV"));
+        // Nano saw: the drill's motor (steel housing, two copper coils), a titanium plate for the bar, vanilla shears
+        // for the chain's edge, the Nano suit's power core frame. Quantum / Exo are Upgrade Station recipes.
+        OreRecipes.shapeless(new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.NANO)),
+                comp("steelCasing"), comp("copperCoil"), comp("copperCoil"), comp("tiPlate"), new ItemStack(net.minecraft.init.Items.shears),
+                comp("powerCoreFrame"), silicon(SiliconMaterial.CONTROLLER), comp("energyCellMV"));
         // Nano blade: a polymer hilt, a titanium guard, the focus lens and coil that shape the blade,
         // the Nano suit's power core frame. Quantum / Exo are Upgrade Station recipes, like the suit.
         OreRecipes.shapeless(new ItemStack(ModItems.BLADES.get(com.sc.util.BladeType.NANO)),

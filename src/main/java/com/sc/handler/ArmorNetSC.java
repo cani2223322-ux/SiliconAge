@@ -66,6 +66,8 @@ public final class ArmorNetSC {
      * the free branch choice of the Singular tool in hand (value: the blade, else the drill; feature = the branch).
      */
     public static final byte BLADE_ACTION = 26, BLADE_FORM = 27, DRILL_ACTION = 28, DRILL_MODE = 29, TOOL_BRANCH = 30;
+    /** The saw in hand: switch one of its functions (feature = SawFeature ordinal), fire a key function (the laser). */
+    public static final byte SAW_TOGGLE = 31, SAW_ACTION = 32;
 
     /**
      * Pure: a BLADE_FORM message's signed steps - one from the wheel, several from the K menu's form buttons (С-1: sent
@@ -578,6 +580,37 @@ public final class ArmorNetSC {
                                 ItemStack drill = com.sc.item.DrillLogicSC.held(p);
                                 if (drill != null) {
                                     com.sc.item.DrillLogicSC.toggle(p, drill, f, on);
+                                }
+                            }
+                        });
+                    }
+                    break;
+                }
+                case SAW_TOGGLE: {
+                    final com.sc.util.SawFeature f = com.sc.util.SawFeature.of(msg.feature);
+                    final boolean on = msg.value;
+                    if (f != null) {
+                        com.sc.item.BladeSingularSC.queueTask(p, new Runnable() {
+                            @Override
+                            public void run() {
+                                ItemStack saw = com.sc.item.SawLogicSC.held(p);
+                                if (saw != null) {
+                                    com.sc.item.SawLogicSC.toggle(p, saw, f, on);
+                                }
+                            }
+                        });
+                    }
+                    break;
+                }
+                case SAW_ACTION: {
+                    final com.sc.util.SawFeature f = com.sc.util.SawFeature.of(msg.feature);
+                    if (f != null && f.isAction()) {
+                        com.sc.item.BladeSingularSC.queueTask(p, new Runnable() {    // capped per player, next server tick (it cuts)
+                            @Override
+                            public void run() {
+                                ItemStack saw = com.sc.item.SawLogicSC.held(p);
+                                if (saw != null && f.availableIn(com.sc.item.ItemSawSC.typeOf(saw))) {
+                                    com.sc.item.SawLogicSC.action(p, f);
                                 }
                             }
                         });
