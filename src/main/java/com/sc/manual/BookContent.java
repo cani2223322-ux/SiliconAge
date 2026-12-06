@@ -603,6 +603,9 @@ public final class BookContent {
                 new Object[]{}, new Object[]{}));
         list.add(plant("factoryChem", c, ModBlocks.factoryChem, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{}, new Object[]{},
                 new Object[]{}));
+        list.add(plant("factoryChemAdv", c, ModBlocks.factoryChemAdv, new Object[]{}, new Object[]{}, new Object[]{},
+                new Object[]{com.sc.tileentity.TileEntityFactoryChemAdvSC.TANK_BASE, com.sc.tileentity.TileEntityFactoryChemAdvSC.TANK_STEP},
+                new Object[]{}, new Object[]{}, new Object[]{}));
         int clear = com.sc.machine.UpgradeType.CLEAR_MB_PER_EU;
         list.add(simple("sides", c, new ItemStack(ModBlocks.pipeSC), "sc.manual.machines.sideshead", "sc.manual.machines.sides")
                 .addAll(paras("sc.manual.machines.vent", new Object[]{clear})));

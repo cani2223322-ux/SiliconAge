@@ -42,11 +42,13 @@ public final class GuiShotSC {
     private static final boolean CHIPS = "elecadv".equals(System.getProperty("sc.guishot"));
     /** -Dsc.guishot=adv: the improved plant; its box and the controller's place. */
     private static final boolean ADV = "adv".equals(System.getProperty("sc.guishot"));
-    private static final int S = ADV || CHIPS ? 6 : 4, MID = S / 2;
+    /** -Dsc.guishot=chemadv: the Improved Chemical Plant (2026-12-06). */
+    private static final boolean CHEMADV = "chemadv".equals(System.getProperty("sc.guishot"));
+    private static final int S = ADV || CHIPS || CHEMADV ? 6 : 4, MID = S / 2;
     /** -Dsc.guishot=chem: the Chemical Plant. */
     private static final boolean CHEM = "chem".equals(System.getProperty("sc.guishot"));
     /** -Dsc.guishot=elec: the Electronics Plant. */
-    private static final boolean ELEC = CHIPS || CHEM || "elec".equals(System.getProperty("sc.guishot"));
+    private static final boolean ELEC = CHIPS || CHEM || CHEMADV || "elec".equals(System.getProperty("sc.guishot"));
     /** -Dsc.guishot=book: the handbook's articles of 2026-12-05 (id, scroll in pixels; past the end - the article's end). */
     private static final boolean BOOK = "book".equals(System.getProperty("sc.guishot"));
     private static final String[][] BOOK_SHOTS = {{"achievements", "0"}, {"achievements", "260"}, {"achievements", "99999"},
@@ -89,6 +91,8 @@ public final class GuiShotSC {
             w.setWorldTime(6000);
             p.playerNetServerHandler.setPlayerLocation(X + 2.5, Y, Z - 4.5, 0F, 5F);
             build(w);
+        } else if (server == 40 && CHEMADV) {
+            feedChemAdv((com.sc.tileentity.TileEntityFactoryChemAdvSC) c);
         } else if (server == 40 && CHEM) {
             feedChem((com.sc.tileentity.TileEntityFactoryChemSC) c);
         } else if (server == 40 && CHIPS) {
@@ -131,7 +135,7 @@ public final class GuiShotSC {
     }
 
     private static BlockFactorySC wall() {
-        return CHEM ? ModBlocks.factoryChem : ADV ? ModBlocks.factoryAdv : CHIPS ? ModBlocks.factoryElecAdv : ELEC ? ModBlocks.factoryElec : ModBlocks.factory;
+        return CHEMADV ? ModBlocks.factoryChemAdv : CHEM ? ModBlocks.factoryChem : ADV ? ModBlocks.factoryAdv : CHIPS ? ModBlocks.factoryElecAdv : ELEC ? ModBlocks.factoryElec : ModBlocks.factory;
     }
 
     private static void build(World w) {
@@ -179,6 +183,24 @@ public final class GuiShotSC {
             ((TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z)).setFacing(2);
             return;
         }
+        if (CHEMADV) {
+            String plan = "RRRREEEA.F..D..F........";
+            for (int k = 0; k < plan.length(); k++) {
+                int t = "REAF".indexOf(plan.charAt(k));
+                if (t >= 0) {
+                    machine(w, new MachineType[]{MachineType.CHEM_REACTOR, MachineType.CHLOR_ALKALI_ELECTROLYZER, MachineType.AIR_SEPARATOR,
+                            MachineType.REFINERY}[t], 1 + k % 5, 1 + k / 5);
+                } else if (plan.charAt(k) == 'D') {
+                    w.setBlock(X + 1 + k % 5, Y + 1, Z + 1 + k / 5, ModBlocks.disposalTank, 0, 3);
+                }
+            }
+            w.setBlock(X + 1, Y + 1, Z, wall, BlockFactorySC.FLUID_HATCH, 3);
+            w.setBlock(X, Y + 1, Z + 2, wall, BlockFactorySC.ITEM_HATCH, 3);
+            w.setBlock(X + S, Y + 1, Z + 4, wall, BlockFactorySC.SOCKET, 3);
+            w.setBlock(X + 5, Y + 2, Z, wall, BlockFactorySC.VENT, 3);
+            ((TileEntityFactorySC) w.getTileEntity(X + MID, Y + 1, Z)).setFacing(2);
+            return;
+        }
         if (CHEM) {
             for (int k = 0; k < 6; k++) {
                 machine(w, com.sc.tileentity.TileEntityFactoryChemSC.MACHINES[k % 4], 1 + k % 3, 1 + k / 3);
@@ -222,6 +244,46 @@ public final class GuiShotSC {
         com.sc.tileentity.TileEntityFactoryAdvSC a = (com.sc.tileentity.TileEntityFactoryAdvSC) c;
         a.changeOrder(com.sc.tileentity.TileEntityFactoryAdvSC.TITANIUM, 64);
         a.toggleLine(com.sc.tileentity.TileEntityFactoryAdvSC.STEEL);
+    }
+
+    private static void feedChemAdv(com.sc.tileentity.TileEntityFactoryChemAdvSC c) {
+        for (int m = 0; m < com.sc.tileentity.TileEntityFactoryChemAdvSC.MATERIALS; m++) {
+            ItemStack s = com.sc.tileentity.TileEntityFactoryChemAdvSC.sample(m);
+            s.stackSize = 48 - m * 3;
+            c.setInventorySlotContents(m < 9 ? m : TileEntityFactorySC.SLOTS + m - 9, s);
+        }
+        c.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(com.sc.init.ModItems.upgrade, 3,
+                com.sc.machine.UpgradeType.OVERCLOCKER.ordinal()));
+        c.fillInput(new FluidStack(FluidRegistry.WATER, 40000), true);
+        c.own(com.sc.tileentity.TileEntityFactoryChemAdvSC.OWN_MODE, com.sc.tileentity.TileEntityFactoryChemAdvSC.DIESEL - 1);
+        c.toggleLine(com.sc.tileentity.TileEntityFactoryChemAdvSC.SIHCL3 - 1);
+        c.changeOrder(0, 64);
+    }
+
+    /** The Improved Chemical Plant: the list, a mode, the groups, three schemes, a machine close up, the other tabs. */
+    private void shootChemAdv(GuiFactorySC g, int left, int top) {
+        int[][] clicks = {{10, 257, 74}, {22, 280, 46}, {32, 290, 87}, {47, 62, 66}, {72, 30, 146}, {80, 30, 146}, {82, 192, 46}, {90, 290, 87},
+                {102, 30, 146}, {104, 148, 46}, {110, 290, 74}, {122, 30, 146}, {124, 25, 46}};
+        String[] shots = {"k1-list", "k2-mode", "k3-metals", "k4-scheme-silane", "k5-machine", "k6-scheme-resist", "k7-scheme-hf"};
+        int[] at = {5, 20, 30, 45, 70, 100, 120};
+        for (int[] c : clicks) {
+            if (client == c[0]) {
+                click(g, left + c[1], top + c[2]);
+            }
+        }
+        for (int i = 0; i < at.length; i++) {
+            shot = client == at[i] ? shots[i] : shot;
+        }
+        if (client >= 140 && client < 220) {
+            int i = (client - 140) / 20 + 1;
+            if ((client - 140) % 20 == 1) {
+                click(g, left + 18 + i * 61, top + 26);
+            } else if ((client - 140) % 20 == 14) {
+                shot = "k8-tab" + i;
+            }
+        } else if (client == 230) {
+            Minecraft.getMinecraft().shutdown();
+        }
     }
 
     private static void feedChem(com.sc.tileentity.TileEntityFactoryChemSC c) {
@@ -465,6 +527,8 @@ public final class GuiShotSC {
         if (ADV || ELEC) {
             if (ADV) {
                 shootAdv(g, left, top);
+            } else if (CHEMADV) {
+                shootChemAdv(g, left, top);
             } else if (CHEM) {
                 shootChem(g, left, top);
             } else if (CHIPS) {

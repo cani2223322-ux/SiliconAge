@@ -283,6 +283,21 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     public void own(int what) {
     }
 
+    /** The same for a row picked on the screen first (ContainerFactorySC: a negative button). */
+    public void own(int what, int picked) {
+        own(what);
+    }
+
+    /** A Disposal Tank may stand inside. */
+    boolean takesDisposal() {
+        return advanced();
+    }
+
+    /** Where the screen shows slot i: x, y (null - the usual place). */
+    public int[] slotPlace(int i) {
+        return null;
+    }
+
     /** What a fluid hatch gives a pipe; `give` - of the fluid asked for. */
     FluidStack given(TileEntityFactoryHatchSC hatch) {
         return outTank.getFluid();
@@ -1393,7 +1408,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         if (te instanceof TileEntityMachineSC) {
             return machineCode(((TileEntityMachineSC) te).getMachineType());
         }
-        return advanced() && block == com.sc.init.ModBlocks.disposalTank ? C_DISPOSAL : C_WRONG | BAD;
+        return takesDisposal() && block == com.sc.init.ModBlocks.disposalTank ? C_DISPOSAL : C_WRONG | BAD;
     }
 
     // ------------------------------------------------------------------ the screen's buttons
@@ -1434,7 +1449,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     }
 
     /** A neighbour of hatch `h` (no part of a plant), null - none / not loaded. */
-    private TileEntity outside(int[] h, ForgeDirection d) {
+    TileEntity outside(int[] h, ForgeDirection d) {
         int x = h[0] + d.offsetX, y = h[1] + d.offsetY, z = h[2] + d.offsetZ;
         TileEntity te = worldObj.blockExists(x, y, z) ? worldObj.getTileEntity(x, y, z) : null;
         return te instanceof FactoryLinkSC.Part || te instanceof TileEntityFactorySC || inside(x, y, z) ? null : te;
@@ -1613,7 +1628,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** What a busy machine's job drops. */
     void drops(Station s, List<ItemStack> to) {
         to.add(s.job);
-        to.add(s.with);
+        if (s.with != null) {
+            to.add(s.with);
+        }
     }
 
     // ------------------------------------------------------------------ IInventory (the screen and the item hatches)

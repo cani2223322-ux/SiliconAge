@@ -248,6 +248,17 @@ public final class ModRecipesComponents {
                 'T', silicon(SiliconMaterial.TRANSISTOR), 'M', silicon(SiliconMaterial.MEMORY_CHIP), 'K', silicon(SiliconMaterial.CONTROLLER),
                 'R', com.sc.block.BlockMachineSC.stackOf(MachineType.CHEM_REACTOR, 1), 'E', comp("energyCellHV"));
         factoryParts(block);
+        registerFactoryChemAdv(new ItemStack(block, 1, com.sc.block.BlockFactorySC.CASING));
+    }
+
+    /** The Improved Chemical Plant (2026-12-06): the Chemical Plant's casings round titanium; its controller - with processors. */
+    private static void registerFactoryChemAdv(ItemStack plain) {
+        com.sc.block.BlockFactorySC block = ModBlocks.factoryChemAdv;
+        OreRecipes.shaped(new ItemStack(block, 8, com.sc.block.BlockFactorySC.CASING), "CCC", "CTC", "CCC", 'C', plain, 'T', ingot(Material.TITANIUM));
+        OreRecipes.shaped(new ItemStack(block, 1, com.sc.block.BlockFactorySC.CONTROLLER), "PTP", "EFE", "PTP",
+                'P', silicon(SiliconMaterial.PROCESSOR), 'T', ingot(Material.TITANIUM),
+                'F', new ItemStack(ModBlocks.factoryChem, 1, com.sc.block.BlockFactorySC.CONTROLLER), 'E', comp("energyCellHV"));
+        factoryParts(block);
     }
 
     private static void radiator(com.sc.block.BlockFactorySC block) {

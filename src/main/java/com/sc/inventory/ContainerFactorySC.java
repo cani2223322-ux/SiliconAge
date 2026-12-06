@@ -49,6 +49,8 @@ public class ContainerFactorySC extends Container {
     /** detectAndSendChanges' values, reused every tick. */
     private final int[] values;
     private int tab;
+    /** The row picked by a negative button (-1: none): a button id is a byte, too few for many rows (the Improved Chemical Plant). */
+    private int picked = -1;
 
     // ---- the client's copy
     public int euPerTick, perMinute, inWork, processed, byproducts, hatchCount;
@@ -121,6 +123,9 @@ public class ContainerFactorySC extends Container {
 
     /** Where the plant's slot i sits on the window (inputs 3 x 3, outputs 4 x 3, filters in a row, modules 2 x 2). */
     public int slotX(int i) {
+        if (te.slotPlace(i) != null) {
+            return te.slotPlace(i)[0];
+        }
         if (te.inputs() > 0 && !module(i)) {
             return elecX(i);
         }
@@ -140,6 +145,9 @@ public class ContainerFactorySC extends Container {
     }
 
     public int slotY(int i) {
+        if (te.slotPlace(i) != null) {
+            return te.slotPlace(i)[1];
+        }
         if (te.inputs() > 0 && !module(i)) {
             return elecY(i);
         }
@@ -192,12 +200,14 @@ public class ContainerFactorySC extends Container {
             te.toggleOff();
         } else if (id >= BTN_TAKE && id < BTN_TAKE + te.stages()) {
             te.take(id - BTN_TAKE, player);
+        } else if (id < 0) {
+            picked = -1 - id;
         } else if (id >= BTN_OWN && id < BTN_HATCH) {
-            te.own(id - BTN_OWN);
+            te.own(id - BTN_OWN, picked);
         } else if (id >= BTN_HATCH && id < BTN_HATCH + TileEntityFactorySC.HATCHES_SHOWN * 3) {
             te.setHatchMode((id - BTN_HATCH) / 3, (id - BTN_HATCH) % 3);
         } else if (id >= BTN_LINE && te instanceof FactoryLinesSC) {
-            int line = (id - BTN_LINE) / LINE_BTNS, what = (id - BTN_LINE) % LINE_BTNS;
+            int line = (id - BTN_LINE) / LINE_BTNS + Math.max(0, picked), what = (id - BTN_LINE) % LINE_BTNS;
             if (what == 0) {
                 ((FactoryLinesSC) te).toggleLine(line);
             } else {

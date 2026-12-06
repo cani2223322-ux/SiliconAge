@@ -383,6 +383,10 @@ abstract class GuiFactoryViewSC {
         return list != null && list.action(b);
     }
 
+    /** The mouse wheel on the first tab: rows down (by > 0) or up. */
+    void scroll(int by) {
+    }
+
     // ------------------------------------------------------------------ pieces
 
     void left(int x, int w) {
