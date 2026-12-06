@@ -385,7 +385,7 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
         return gives(f) ? Math.max(0, info[f] - reserve[f]) : 0;
     }
 
-    /** For a pipe that takes whatever there is - the fluid chosen for the hatch only. */
+    /** For a pipe that takes whatever there is - the fluid chosen for the hatch only («Всё» pushes by itself, see push). */
     @Override
     FluidStack given(TileEntityFactoryHatchSC hatch) {
         int f = hatch.fluid();
@@ -443,9 +443,9 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
         return te instanceof IFluidHandler ? (IFluidHandler) te : null;
     }
 
-    /** «Всё, что примут»: a plant or a machine takes what its recipes need; any other tank - only a fluid it already holds. */
-    private static boolean accepts(IFluidHandler to, ForgeDirection d, int f) {
-        if (to instanceof TileEntityFactoryHatchSC || to instanceof TileEntityMachineSC) {
+    /** «Всё, что примут»: a plant, a machine or an ME network takes what it will; any other tank - only a fluid it already holds. */
+    static boolean accepts(IFluidHandler to, ForgeDirection d, int f) {
+        if (to instanceof TileEntityFactoryHatchSC || to instanceof TileEntityMachineSC || isMeNetwork(to)) {
             return true;
         }
         FluidTankInfo[] tanks = to.getTankInfo(d.getOpposite());
@@ -456,6 +456,19 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
             }
         }
         return false;
+    }
+
+    /**
+     * An ME network's fluid entry (Extra Cells' ME Fluid Interface, a part on an AE2 cable): its tank always looks
+     * empty, yet it stores every fluid it is offered - canFill and fill decide, as for a plant.
+     */
+    static boolean isMeNetwork(Object to) {
+        return to != null && isMeClass(to.getClass().getName());
+    }
+
+    /** A class of AE2 or Extra Cells (the self-test checks the names). */
+    public static boolean isMeClass(String name) {
+        return name.startsWith("extracells.") || name.startsWith("appeng.");
     }
 
     // ------------------------------------------------------------------ the screen's buttons

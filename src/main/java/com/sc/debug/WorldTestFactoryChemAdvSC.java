@@ -221,5 +221,11 @@ public class WorldTestFactoryChemAdvSC {
             bucket |= s.getItem() == net.minecraft.init.Items.bucket;
         }
         print(saved && !bucket, "improved chemical factory saved: " + saved + ", a bucket drops " + bucket);
+        boolean me = TileEntityFactoryChemAdvSC.isMeClass("extracells.tileentity.TileEntityFluidInterface")
+                && TileEntityFactoryChemAdvSC.isMeClass("appeng.tile.networking.TileCableBus");
+        boolean notMe = !TileEntityFactoryChemAdvSC.isMeClass(c.getClass().getName())
+                && !TileEntityFactoryChemAdvSC.isMeClass("com.sc.tileentity.TileEntityTankSC");
+        print(me && notMe, "improved chemical factory «All» hatch: ME fluid entries (Extra Cells, AE2) take any fluid " + me
+                + ", the mod's own blocks are not ME " + notMe);
     }
 }

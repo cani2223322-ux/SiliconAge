@@ -7,7 +7,11 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### Русский
 
+- Улучшенный химический завод: люк жидкостей в режиме „Всё, что примут“ сам отдаёт все вещества в МЭ-сеть — в жидкостный МЭ-интерфейс Extra Cells (блок или деталь на кабеле AE2). Раньше люк считал пустой бак интерфейса чужим и ничего в него не лил. Обычные пустые баки он по-прежнему не заполняет.
+
 ### English
+
+- Improved Chemical Plant: a fluid hatch on "All they take" gives every substance into an ME network by itself - into Extra Cells' ME Fluid Interface (the block or the part on an AE2 cable). The hatch used to take the interface's empty tank for someone else's and pour nothing in. Plain empty tanks are still never filled.
 
 ## 0.2.7-beta — 2026-12-06
 
