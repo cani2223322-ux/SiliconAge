@@ -96,7 +96,7 @@ public class ContainerSingularStationSC extends Container {
 
     /** slotInTab for this screen's open tab and the station's tool. */
     boolean open(int slot) {
-        return slotInTab(tab, slot, com.sc.util.ToolLevelSC.isDrill(te.getTool()));
+        return slotInTab(tab, slot, com.sc.util.ToolLevelSC.isDrill(te.getTool()) || com.sc.util.ToolLevelSC.isSaw(te.getTool()));
     }
 
     /** The tab a process kind belongs to. */

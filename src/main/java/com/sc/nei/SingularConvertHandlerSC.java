@@ -32,8 +32,8 @@ public class SingularConvertHandlerSC extends TemplateRecipeHandler {
 
     static final String ID = "sc.singconvert";
     private static final int IN_X = 4, Y = 6, MAT_X = 28, OUT_X = 142, ARROW_X = 104;
-    /** Page types: 0..3 the armour pieces, then the blade and the drill (tool kind = type - 3). */
-    private static final int T_BLADE = 4, T_DRILL = 5, TYPES = 6;
+    /** Page types: 0..3 the armour pieces, then the blade, the drill and the saw (tool kind = type - 3). */
+    private static final int T_BLADE = 4, T_DRILL = 5, T_SAW = 6, TYPES = 7;
 
     public SingularConvertHandlerSC() {
         transferRects.add(new RecipeTransferRect(new java.awt.Rectangle(ARROW_X, Y, 30, 16), ID));
@@ -71,6 +71,9 @@ public class SingularConvertHandlerSC extends TemplateRecipeHandler {
         if (type == T_DRILL) {
             return new ItemStack(ModItems.DRILLS.get(suit == ArmorSuit.EXO ? com.sc.util.DrillType.EXO : com.sc.util.DrillType.SINGULAR));
         }
+        if (type == T_SAW) {
+            return new ItemStack(ModItems.SAWS.get(suit == ArmorSuit.EXO ? com.sc.util.SawType.EXO : com.sc.util.SawType.SINGULAR));
+        }
         return new ItemStack(ModItems.ARMOR.get(suit)[type]);
     }
 
@@ -85,7 +88,7 @@ public class SingularConvertHandlerSC extends TemplateRecipeHandler {
     /** The page type of a blade / drill stack (any tier), or -1. */
     private static int toolType(ItemStack s) {
         int k = TileEntitySingularStationSC.toolKindOf(s);
-        return k == SingularStationMath.TOOL_BLADE ? T_BLADE : k == SingularStationMath.TOOL_DRILL ? T_DRILL : -1;
+        return k == SingularStationMath.TOOL_BLADE ? T_BLADE : k == SingularStationMath.TOOL_DRILL ? T_DRILL : k == SingularStationMath.TOOL_SAW ? T_SAW : -1;
     }
 
     @Override

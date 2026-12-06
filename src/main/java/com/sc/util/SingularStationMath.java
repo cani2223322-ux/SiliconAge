@@ -150,23 +150,25 @@ public final class SingularStationMath {
      *    CRUMB_SM mB each (taken whole at the start, given back whole on «Отменить»);
      *  - branch re-choice: BRANCH_SM, as the chestplate.
      */
-    public static final int TOOL_NONE = 0, TOOL_BLADE = 1, TOOL_DRILL = 2;
+    public static final int TOOL_NONE = 0, TOOL_BLADE = 1, TOOL_DRILL = 2, TOOL_SAW = 3;   // the saw (2026-12-06): as the drill
     private static final long[][] TOOL_CONVERT = {
         {400000000L, 1000, 4000, 0, 0},
         {200000000L, 600, 2000, 0, 0},
+        {200000000L, 600, 2000, 0, 0},
     };
-    private static final int[] TOOL_CONVERT_MINUTES = {3, 2};
+    private static final int[] TOOL_CONVERT_MINUTES = {3, 2, 2};
     private static final int[][] TOOL_CONVERT_MATERIALS = {
         {0, 0, 4, 0, 0, 0, 1},
         {0, 0, 2, 0, 0, 0, 1},
+        {0, 0, 2, 0, 0, 0, 1},
     };
-    /** Modernisation: the tool pays this percent of the whole set's row (blade, drill). */
-    private static final int[] TOOL_SHARE = {50, 25};
+    /** Modernisation: the tool pays this percent of the whole set's row (blade, drill, saw). */
+    private static final int[] TOOL_SHARE = {50, 25, 25};
     /** A crumb pays this much SM (mB); crumbs pay at most this percent of the drill's SM. */
     public static final int CRUMB_SM = 10, CRUMB_MAX_PERCENT = 50;
 
     private static boolean toolKind(int tool) {
-        return tool == TOOL_BLADE || tool == TOOL_DRILL;
+        return tool == TOOL_BLADE || tool == TOOL_DRILL || tool == TOOL_SAW;
     }
 
     /** The conversion of an Exo tool `tool` (TOOL_*): [EU, SM, He, D, Kr]; none: zeros. */
@@ -246,7 +248,7 @@ public final class SingularStationMath {
         for (int i = 0; i < RESOURCES; i++) {
             out[i] += t[i];
         }
-        if (tool == TOOL_DRILL && crumbs > 0) {
+        if ((tool == TOOL_DRILL || tool == TOOL_SAW) && crumbs > 0) {   // the saw's vortex makes crumbs too
             out[R_SM] = Math.max(0L, out[R_SM] - Math.min((long) crumbs * CRUMB_SM, t[R_SM] * CRUMB_MAX_PERCENT / 100));
         }
         return out;

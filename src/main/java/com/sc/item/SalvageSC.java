@@ -58,7 +58,7 @@ public final class SalvageSC {
     }
 
     /**
-     * БР-2, pure: what the salvage slot takes - any trophy, any of the mod's armour pieces, blades, drills, weapons and the ПЭ-1 (also
+     * БР-2, pure: what the salvage slot takes - any trophy, any of the mod's armour pieces, blades, drills, saws, weapons and the ПЭ-1 (also
      * those refusal() refuses: the slot's tooltip then says why in red and the button stays grey).
      */
     public static boolean accepts(ItemStack s) {
@@ -67,7 +67,7 @@ public final class SalvageSC {
         }
         Item it = s.getItem();
         return (MobItemsSC.trophy != null && it == MobItemsSC.trophy) || it instanceof ItemArmorSC || it instanceof ItemBladeSC
-                || it instanceof ItemDrillSC || it instanceof ItemWeaponSC || com.sc.emp.ItemEmpGunSC.isGun(s);
+                || it instanceof ItemDrillSC || it instanceof ItemSawSC || it instanceof ItemWeaponSC || com.sc.emp.ItemEmpGunSC.isGun(s);
     }
 
     /**

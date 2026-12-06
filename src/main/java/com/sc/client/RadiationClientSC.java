@@ -131,7 +131,7 @@ public class RadiationClientSC {
      */
     private static int topY(EntityPlayer p) {
         int y = 4;
-        if (ToolLevelSC.isDrill(p.getCurrentEquippedItem()) && ArmorKeyBindsSC.hudPos() != ArmorKeyBindsSC.HUD_RIGHT) {
+        if ((ToolLevelSC.isDrill(p.getCurrentEquippedItem()) || ToolLevelSC.isSaw(p.getCurrentEquippedItem())) && ArmorKeyBindsSC.hudPos() != ArmorKeyBindsSC.HUD_RIGHT) {
             y += DRILL_PANEL_H + 3;
         }
         if (ArmorLogicSC.active(p, ArmorFeature.HUD)) {

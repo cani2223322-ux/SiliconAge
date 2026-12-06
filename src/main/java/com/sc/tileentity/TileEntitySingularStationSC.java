@@ -246,9 +246,10 @@ public class TileEntitySingularStationSC extends TileEntityArmorStationSC {
         return s != null && s.getItem() != null && s.getItem() == com.sc.init.ModItems.singularCrumb;
     }
 
-    /** An Exo blade or drill - the tool conversion's input. */
+    /** An Exo blade, drill or saw - the tool conversion's input. */
     public static boolean isExoTool(ItemStack s) {
-        return com.sc.item.ItemBladeSC.typeOf(s) == com.sc.util.BladeType.EXO || com.sc.item.ItemDrillSC.typeOf(s) == com.sc.util.DrillType.EXO;
+        return com.sc.item.ItemBladeSC.typeOf(s) == com.sc.util.BladeType.EXO || com.sc.item.ItemDrillSC.typeOf(s) == com.sc.util.DrillType.EXO
+                || com.sc.item.ItemSawSC.typeOf(s) == com.sc.util.SawType.EXO;
     }
 
     /** What the tool slot takes: an Exo or Singular blade / drill. */
@@ -259,7 +260,8 @@ public class TileEntitySingularStationSC extends TileEntityArmorStationSC {
     /** SingularStationMath.TOOL_* of a blade / drill (any tier), TOOL_NONE otherwise. */
     public static int toolKindOf(ItemStack s) {
         return com.sc.item.ItemBladeSC.typeOf(s) != null ? SingularStationMath.TOOL_BLADE
-                : com.sc.item.ItemDrillSC.typeOf(s) != null ? SingularStationMath.TOOL_DRILL : SingularStationMath.TOOL_NONE;
+                : com.sc.item.ItemDrillSC.typeOf(s) != null ? SingularStationMath.TOOL_DRILL
+                : com.sc.item.ItemSawSC.typeOf(s) != null ? SingularStationMath.TOOL_SAW : SingularStationMath.TOOL_NONE;
     }
 
     public ItemStack getTool() {
@@ -290,10 +292,11 @@ public class TileEntitySingularStationSC extends TileEntityArmorStationSC {
 
     /** Crumbs the drill's modernisation from `toolLevel` would take now (a blade / no tool: 0). */
     public int crumbsFor(int toolLevel) {
-        if (toolKindOf(getTool()) != SingularStationMath.TOOL_DRILL || toolLevel <= 0) {
+        int kind = toolKindOf(getTool());
+        if (kind != SingularStationMath.TOOL_DRILL && kind != SingularStationMath.TOOL_SAW || toolLevel <= 0) {
             return 0;
         }
-        long sm = SingularStationMath.toolModerniseCost(SingularStationMath.TOOL_DRILL, toolLevel, false)[SingularStationMath.R_SM];
+        long sm = SingularStationMath.toolModerniseCost(kind, toolLevel, false)[SingularStationMath.R_SM];
         return SingularStationMath.crumbsUsable(sm, crumbsHave());
     }
 
@@ -856,7 +859,7 @@ public class TileEntitySingularStationSC extends TileEntityArmorStationSC {
     /** NBT keys a fresh Singular tool must not inherit (levels, branch, scheme, cooldowns, form / hole modes, heat). */
     private static final String[] TOOL_FRESH_KEYS = {com.sc.util.ToolLevelSC.LEVEL, com.sc.util.ToolLevelSC.PTS, com.sc.util.ToolLevelSC.BRANCH,
         com.sc.util.ToolLevelSC.SCHEME, com.sc.util.ToolLevelSC.COOLDOWNS, com.sc.util.BladeForm.NBT, com.sc.item.ItemDrillSC.HOLE,
-        com.sc.item.ItemDrillSC.HOLE_DEPTH, "HeatSC", "OverheatSC"};
+        com.sc.item.ItemDrillSC.HOLE_DEPTH, com.sc.item.ItemSawSC.VORTEX, com.sc.item.ItemSawSC.VORTEX_LAST, "HeatSC", "OverheatSC"};
 
     /** The tool conversion with the default scheme A. */
     public static ItemStack convertTool(ItemStack exo) {
@@ -873,8 +876,9 @@ public class TileEntitySingularStationSC extends TileEntityArmorStationSC {
         if (!isExoTool(exo)) {
             return exo;
         }
-        boolean blade = com.sc.item.ItemBladeSC.typeOf(exo) != null;
+        boolean blade = com.sc.item.ItemBladeSC.typeOf(exo) != null, saw = com.sc.item.ItemSawSC.isSaw(exo);
         ItemStack out = new ItemStack(blade ? com.sc.init.ModItems.BLADES.get(com.sc.util.BladeType.SINGULAR)
+                : saw ? com.sc.init.ModItems.SAWS.get(com.sc.util.SawType.SINGULAR)
                 : com.sc.init.ModItems.DRILLS.get(com.sc.util.DrillType.SINGULAR));
         NBTTagCompound tag = exo.hasTagCompound() ? (NBTTagCompound) exo.getTagCompound().copy() : new NBTTagCompound();
         for (String k : TOOL_FRESH_KEYS) {
@@ -884,6 +888,8 @@ public class TileEntitySingularStationSC extends TileEntityArmorStationSC {
         if (blade) {
             com.sc.item.ItemBladeSC.setCharge(out, com.sc.item.ItemBladeSC.chargeOf(exo));
             com.sc.item.ItemBladeSC.syncLooting(out);
+        } else if (saw) {
+            com.sc.item.ItemSawSC.setCharge(out, com.sc.item.ItemSawSC.chargeOf(exo));
         } else {
             com.sc.item.ItemDrillSC.setCharge(out, com.sc.item.ItemDrillSC.chargeOf(exo));
         }
@@ -1230,7 +1236,7 @@ public class TileEntitySingularStationSC extends TileEntityArmorStationSC {
     /** The tool's branch re-choice: `choice` (ToolLevelSC branch) for BRANCH_SM mB of singular matter (the first choice: free), as the chestplate's. */
     public String changeToolBranch(int choice) {
         ItemStack t = getTool();
-        if (!com.sc.util.ToolLevelSC.isSingularTool(t) || !com.sc.util.ToolLevelSC.validBranch(com.sc.util.ToolLevelSC.isBlade(t), choice)) {
+        if (!com.sc.util.ToolLevelSC.isSingularTool(t) || !com.sc.util.ToolLevelSC.validBranch(t, choice)) {
             return "sc.singStation.err.notool";
         }
         if (isLocked(TOOL_SLOT)) {

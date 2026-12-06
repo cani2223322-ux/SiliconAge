@@ -678,8 +678,8 @@ public class GuiArmorSC extends GuiScreen {
 
     /** A Singular branch function the chestplate's choice (or no choice yet) keeps off; creative: none. */
     private boolean branchLocked(Enum<?> f) {
-        if (f instanceof BladeFeature || f instanceof DrillFeature) {
-            ItemStack t = f instanceof BladeFeature ? blade() : drill();
+        if (f instanceof BladeFeature || f instanceof DrillFeature || f instanceof SawFeature) {
+            ItemStack t = f instanceof BladeFeature ? blade() : f instanceof SawFeature ? saw() : drill();
             return t != null && !toolUnlocked(f) && lockedLevel(f) == 0;
         }
         if (!(f instanceof ArmorFeature) || mc.thePlayer.capabilities.isCreativeMode) {
@@ -1368,6 +1368,10 @@ public class GuiArmorSC extends GuiScreen {
             ItemStack d = drill();
             return ToolLevelSC.isDrill(d) ? d : null;
         }
+        if (selectedPiece == SAW_TAB) {
+            ItemStack s = saw();
+            return ToolLevelSC.isSaw(s) ? s : null;
+        }
         return null;
     }
 
@@ -1378,6 +1382,7 @@ public class GuiArmorSC extends GuiScreen {
             return "";
         }
         int mode = ToolLevelSC.isBlade(t) ? ItemBladeSC.formOf(t).ordinal() * 10 + com.sc.item.BladeSingularSC.effectiveForm(mc.thePlayer, t).ordinal()
+                : ToolLevelSC.isSaw(t) ? com.sc.item.SawLogicSC.vortexSize(mc.thePlayer, t) * 10
                 : DrillLogicSC.holeSize(mc.thePlayer, t) * 10 + ItemDrillSC.tunnelDepth(t);
         return "|t" + ToolLevelSC.levelOf(t) + ToolLevelSC.branchOf(t) + ":" + mode + ":" + toolPage
                 + (mc.thePlayer.capabilities.isCreativeMode ? 'c' : 's') + (com.sc.util.SingularLevel.wearsSingular(mc.thePlayer) ? 'w' : '-');
@@ -1385,11 +1390,13 @@ public class GuiArmorSC extends GuiScreen {
 
     // the feature metadata of the Singular tools (old functions: level 1, no branch, no gas, no cooldown)
     private static int singLevelOf(Enum<?> f) {
-        return f instanceof BladeFeature ? ((BladeFeature) f).singLevel() : f instanceof DrillFeature ? ((DrillFeature) f).singLevel() : 1;
+        return f instanceof BladeFeature ? ((BladeFeature) f).singLevel() : f instanceof DrillFeature ? ((DrillFeature) f).singLevel()
+                : f instanceof SawFeature ? ((SawFeature) f).singLevel() : 1;
     }
 
     private static int branchOfFeature(Enum<?> f) {
-        return f instanceof BladeFeature ? ((BladeFeature) f).branch() : f instanceof DrillFeature ? ((DrillFeature) f).branch() : 0;
+        return f instanceof BladeFeature ? ((BladeFeature) f).branch() : f instanceof DrillFeature ? ((DrillFeature) f).branch()
+                : f instanceof SawFeature ? ((SawFeature) f).branch() : 0;
     }
 
     /** The Singular blade's form that counts now: FORM_ATTACK's gas, cost and cooldown follow it. */
@@ -1401,18 +1408,21 @@ public class GuiArmorSC extends GuiScreen {
         if (f == BladeFeature.FORM_ATTACK) {
             return BladeFeature.formAttackGas(attackForm());
         }
-        return f instanceof BladeFeature ? ((BladeFeature) f).gas() : f instanceof DrillFeature ? ((DrillFeature) f).gas() : null;
+        return f instanceof BladeFeature ? ((BladeFeature) f).gas() : f instanceof DrillFeature ? ((DrillFeature) f).gas()
+                : f instanceof SawFeature ? ((SawFeature) f).gas() : null;
     }
 
     private int toolGasMb(Enum<?> f) {
         if (f == BladeFeature.FORM_ATTACK) {
             return BladeFeature.formAttackGasMb(attackForm());
         }
-        return f instanceof BladeFeature ? ((BladeFeature) f).gasMb() : f instanceof DrillFeature ? ((DrillFeature) f).gasMb() : 0;
+        return f instanceof BladeFeature ? ((BladeFeature) f).gasMb() : f instanceof DrillFeature ? ((DrillFeature) f).gasMb()
+                : f instanceof SawFeature ? ((SawFeature) f).gasMb() : 0;
     }
 
     private static boolean toolGasPerSecond(Enum<?> f) {
-        return f instanceof BladeFeature ? ((BladeFeature) f).gasPerSecond() : f instanceof DrillFeature && ((DrillFeature) f).gasPerSecond();
+        return f instanceof BladeFeature ? ((BladeFeature) f).gasPerSecond() : f instanceof DrillFeature ? ((DrillFeature) f).gasPerSecond()
+                : f instanceof SawFeature && ((SawFeature) f).gasPerSecond();
     }
 
     /** Base cooldown: FORM_ATTACK - the form's; the black hole - its zone's now (12x12 only, none for the Miner at 3). */
@@ -1425,16 +1435,21 @@ public class GuiArmorSC extends GuiScreen {
             int size = DrillLogicSC.holeSize(mc.thePlayer, d);
             return size > 0 ? DrillLogicSC.holeCooldown(mc.thePlayer, d, size) : 0;
         }
-        return f instanceof BladeFeature ? ((BladeFeature) f).cooldownTicks() : f instanceof DrillFeature ? ((DrillFeature) f).cooldownTicks() : 0;
+        if (f == SawFeature.VORTEX) {
+            return com.sc.item.SawLogicSC.vortexCooldown(com.sc.item.SawLogicSC.vortexSize(mc.thePlayer, saw()));
+        }
+        return f instanceof BladeFeature ? ((BladeFeature) f).cooldownTicks() : f instanceof DrillFeature ? ((DrillFeature) f).cooldownTicks()
+                : f instanceof SawFeature ? ((SawFeature) f).cooldownTicks() : 0;
     }
 
     private static String toolKey(Enum<?> f) {
-        return f instanceof BladeFeature ? ((BladeFeature) f).key() : ((DrillFeature) f).key();
+        return f instanceof BladeFeature ? ((BladeFeature) f).key() : f instanceof SawFeature ? ((SawFeature) f).key() : ((DrillFeature) f).key();
     }
 
     /** One of the Singular tools' own functions (not an Exo-era one). */
     private static boolean singularOnly(Enum<?> f) {
         return f instanceof BladeFeature ? ((BladeFeature) f).minType == BladeType.SINGULAR
+                : f instanceof SawFeature ? ((SawFeature) f).singular()
                 : f instanceof DrillFeature && ((DrillFeature) f).minType == DrillType.SINGULAR;
     }
 
@@ -1448,12 +1463,16 @@ public class GuiArmorSC extends GuiScreen {
             ItemStack t = drill();
             return !ToolLevelSC.isSingularTool(t) || DrillLogicSC.unlocked(mc.thePlayer, t, (DrillFeature) f);
         }
+        if (f instanceof SawFeature) {
+            ItemStack t = saw();
+            return !ToolLevelSC.isSingularTool(t) || com.sc.item.SawLogicSC.unlocked(mc.thePlayer, t, (SawFeature) f);
+        }
         return true;
     }
 
     /** The extra hover lines of a Singular tool's function: lock / level, the Exo-era discount, the gas, the cooldown. */
     private void toolTip(List<String> tip, Enum<?> f) {
-        ItemStack t = f instanceof BladeFeature ? blade() : drill();
+        ItemStack t = f instanceof BladeFeature ? blade() : f instanceof SawFeature ? saw() : drill();
         if (!ToolLevelSC.isSingularTool(t)) {
             return;
         }
@@ -1478,6 +1497,9 @@ public class GuiArmorSC extends GuiScreen {
         } else if (f == DrillFeature.BLACK_HOLE) {             // a mode: the zone as the level lets it work
             tip.add("§d" + SingularHudSC.holeLine(mc.thePlayer, t));
             tip.add("§7" + Lang.tr("sc.toolgui.tip.holemode"));
+        } else if (f == SawFeature.VORTEX) {
+            tip.add("§d" + SingularHudSC.vortexLine(mc.thePlayer, t));
+            tip.add("§7" + Lang.tr("sc.toolgui.tip.vortexmode"));
         }
         Gas g = toolGas(f);
         if (g != null) {
@@ -1548,7 +1570,8 @@ public class GuiArmorSC extends GuiScreen {
                     buttonList.add(b);
                 }
             } else {
-                buttonList.add(new TextFitSC.Button(TL_HOLE, x, y, Math.min(cw, 200), 14, "§d" + SingularHudSC.holeLine(p, t)));
+                buttonList.add(new TextFitSC.Button(TL_HOLE, x, y, Math.min(cw, 200), 14, "§d"
+                        + (ToolLevelSC.isSaw(t) ? SingularHudSC.vortexLine(p, t) : SingularHudSC.holeLine(p, t))));
             }
             y += 18;
         }
@@ -1590,7 +1613,7 @@ public class GuiArmorSC extends GuiScreen {
     private String branchGives(ItemStack t, int b) {
         StringBuilder sb = new StringBuilder();
         boolean isBlade = ToolLevelSC.isBlade(t);
-        Enum<?>[] all = isBlade ? (Enum<?>[]) BladeFeature.values() : (Enum<?>[]) DrillFeature.values();
+        Enum<?>[] all = isBlade ? (Enum<?>[]) BladeFeature.values() : ToolLevelSC.isSaw(t) ? (Enum<?>[]) SawFeature.values() : (Enum<?>[]) DrillFeature.values();
         for (Enum<?> f : all) {
             if (branchOfFeature(f) == b) {
                 sb.append(sb.length() > 0 ? ", " : "").append(Lang.tr("sc.toolgui.lv", nameOf(f), singLevelOf(f)));
@@ -1611,7 +1634,7 @@ public class GuiArmorSC extends GuiScreen {
         StringBuilder sb = new StringBuilder();
         boolean isBlade = ToolLevelSC.isBlade(t);
         int chosen = ToolLevelSC.branchOf(t);
-        Enum<?>[] all = isBlade ? (Enum<?>[]) BladeFeature.values() : (Enum<?>[]) DrillFeature.values();
+        Enum<?>[] all = isBlade ? (Enum<?>[]) BladeFeature.values() : ToolLevelSC.isSaw(t) ? (Enum<?>[]) SawFeature.values() : (Enum<?>[]) DrillFeature.values();
         for (Enum<?> f : all) {
             int br = branchOfFeature(f);
             if (singularOnly(f) && singLevelOf(f) == lv && (br == 0 || chosen == 0 || br == chosen)) {
@@ -1658,16 +1681,16 @@ public class GuiArmorSC extends GuiScreen {
         if (!top) {
             lvTip.add("§7" + Lang.tr("sc.toolgui.points", pts, need));
         }
-        lvTip.add("§7" + Lang.tr(isBlade ? "sc.toolgui.earn.blade" : "sc.toolgui.earn.drill"));
+        lvTip.add("§7" + Lang.tr("sc.toolgui.earn." + ToolLevelSC.kindKey(ToolLevelSC.kindOf(t))));
         if (creative) {
             lvTip.add("§a" + Lang.tr("sc.toolgui.creative"));
         }
         TextFitSC.hover(x, tlLevelY - 1, cw, 10, lvTip);
         String ready = top ? Lang.tr("sc.toolgui.ready.top") : ToolLevelSC.readyToUpgrade(t) ? Lang.tr("sc.toolgui.ready")
-                : Lang.tr(isBlade ? "sc.toolgui.earn.blade" : "sc.toolgui.earn.drill");
+                : Lang.tr("sc.toolgui.earn." + ToolLevelSC.kindKey(ToolLevelSC.kindOf(t)));
         fit(ready, x, tlReadyY, cw, !top && ToolLevelSC.readyToUpgrade(t) ? 0x60FF60 : 0x808080);
         if (tlFormY >= 0) {
-            int hw = fit(Lang.tr(isBlade ? "sc.toolgui.form.head" : "sc.toolgui.hole.head"), x, tlFormY, cw, HEAD);
+            int hw = fit(Lang.tr(isBlade ? "sc.toolgui.form.head" : ToolLevelSC.isSaw(t) ? "sc.toolgui.vortex.head" : "sc.toolgui.hole.head"), x, tlFormY, cw, HEAD);
             if (isBlade && cw - hw > 60) {
                 fit(Lang.tr("sc.toolgui.form.grey"), x + hw + 8, tlFormY, cw - hw - 8, 0x707070);
             }
@@ -1712,6 +1735,12 @@ public class GuiArmorSC extends GuiScreen {
             List<String> tip = new ArrayList<String>();
             if (b.id == TL_PAGE) {
                 tip.add(Lang.tr(toolPage == 0 ? "sc.toolgui.page.level.tip" : "sc.toolgui.page.functions.tip"));
+            } else if (b.id == TL_HOLE && ToolLevelSC.isSaw(t)) {
+                tip.add(SingularHudSC.vortexLine(p, t));
+                if (com.sc.item.ItemSawSC.vortexSize(t) > com.sc.item.SawLogicSC.vortexSize(p, t)) {
+                    tip.add("§c" + Lang.tr("sc.toolgui.hole.capped", com.sc.item.ItemSawSC.vortexSize(t)));
+                }
+                tip.add("§7" + Lang.tr("sc.toolgui.vortex.tip"));
             } else if (b.id == TL_HOLE) {
                 tip.add(SingularHudSC.holeLine(p, t));
                 if (ItemDrillSC.blackHoleSize(t) > DrillLogicSC.holeSize(p, t)) {   // a size kept from creative / above the level
@@ -1763,7 +1792,7 @@ public class GuiArmorSC extends GuiScreen {
         }
         EntityPlayer p = mc.thePlayer;
         if (b.id == TL_HOLE) {                                  // the server steps it; the button follows by the signature
-            ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.DRILL_MODE, 1));
+            ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ToolLevelSC.isSaw(t) ? ArmorNetSC.SAW_MODE : ArmorNetSC.DRILL_MODE, 1));
         } else if (b.id >= TL_BRANCH && b.id < TL_BRANCH + 3) {  // the free first choice; the server checks and answers
             ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.TOOL_BRANCH, b.id - TL_BRANCH + 1, ToolLevelSC.isBlade(t)));
             b.enabled = false;
@@ -2310,8 +2339,8 @@ public class GuiArmorSC extends GuiScreen {
 
     /** The level a locked Singular function opens at (SingularLevel; creative: nothing locked), 0 when it's open. */
     private int lockedLevel(Enum<?> f) {
-        if (f instanceof BladeFeature || f instanceof DrillFeature) {
-            ItemStack t = f instanceof BladeFeature ? blade() : drill();
+        if (f instanceof BladeFeature || f instanceof DrillFeature || f instanceof SawFeature) {
+            ItemStack t = f instanceof BladeFeature ? blade() : f instanceof SawFeature ? saw() : drill();
             if (t == null || toolUnlocked(f)) {
                 return 0;
             }
@@ -2397,6 +2426,7 @@ public class GuiArmorSC extends GuiScreen {
         }
         if (f instanceof SawFeature) {
             tip.add(Lang.tr("sc.sawfn." + ((SawFeature) f).key() + ".desc"));
+            toolTip(tip, f);
             return tip;
         }
         if (f instanceof DrillFeature) {
@@ -2613,7 +2643,7 @@ public class GuiArmorSC extends GuiScreen {
         } else if (featureOf(b.id) instanceof SawFeature) {
             SawFeature f = (SawFeature) featureOf(b.id);
             ItemStack saw = saw();
-            if (saw != null) {
+            if (saw != null && lockedLevel(f) == 0 && !branchLocked(f)) {     // a Singular function its level keeps closed: no
                 boolean want = !ItemSawSC.isEnabled(saw, f);
                 ItemSawSC.setEnabled(saw, f, want);
                 ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.SAW_TOGGLE, f.ordinal(), want));

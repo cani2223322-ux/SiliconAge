@@ -201,7 +201,7 @@ public class GuiSingularStationSC extends GuiContainer {
 
     /** A Singular drill in the tool slot: the modernisation tab shows the material slots (crumbs). */
     private boolean crumbMode() {
-        return com.sc.util.ToolLevelSC.isDrill(te.getTool());
+        return com.sc.util.ToolLevelSC.isDrill(te.getTool()) || com.sc.util.ToolLevelSC.isSaw(te.getTool());
     }
 
     private EntityPlayer me() {
@@ -372,7 +372,7 @@ public class GuiSingularStationSC extends GuiContainer {
     /** «Преобразование»; the tool alone: «Экзо-клинок -> Сингулярный клинок (ур. 1)». */
     private static String convertHeader(int mask, int tool) {
         if ((mask & 15) == 0 && (mask & TOOL_MASK) != 0 && tool != SingularStationMath.TOOL_NONE) {
-            return Lang.tr(tool == SingularStationMath.TOOL_BLADE ? "sc.singStation.head.convert.blade" : "sc.singStation.head.convert.drill");
+            return Lang.tr("sc.singStation.head.convert." + com.sc.util.ToolLevelSC.kindKey(tool));
         }
         return Lang.tr("sc.singStation.head.convert");
     }
@@ -1547,7 +1547,7 @@ public class GuiSingularStationSC extends GuiContainer {
         for (int k = 0; k < toolBranch.length; k++) {
             if (on(toolBranch[k])) {
                 tip.add(toolBranch[k].displayString);
-                tip.add("§7" + Lang.tr("sc.singStation.toolbranch." + (com.sc.util.ToolLevelSC.isBlade(te.getTool()) ? "blade" : "drill")
+                tip.add("§7" + Lang.tr("sc.singStation.toolbranch." + com.sc.util.ToolLevelSC.kindKey(com.sc.util.ToolLevelSC.kindOf(te.getTool()))
                         + "." + (k + 1) + ".hint"));
                 tip.add(toolBranch[k].selected ? "§a" + Lang.tr("sc.singStation.branches.current")
                         : com.sc.util.ToolLevelSC.branchOf(te.getTool()) == com.sc.util.ToolLevelSC.BRANCH_NONE
@@ -1804,7 +1804,7 @@ public class GuiSingularStationSC extends GuiContainer {
         }
         if (proc.kind == SingularProcessSC.KIND_CONVERT) {
             tip.add("§7" + Lang.tr("sc.singStation.cancel.materials"));
-        } else if (proc.locks(TileEntitySingularStationSC.TOOL_BIT) && com.sc.util.ToolLevelSC.isDrill(te.getTool())) {
+        } else if (proc.locks(TileEntitySingularStationSC.TOOL_BIT) && (com.sc.util.ToolLevelSC.isDrill(te.getTool()) || com.sc.util.ToolLevelSC.isSaw(te.getTool()))) {
             tip.add("§7" + Lang.tr("sc.singStation.cancel.crumbs"));
         }
         if (proc.kind != SingularProcessSC.KIND_CONVERT && proc.catalystEu > 0) {
@@ -1900,7 +1900,7 @@ public class GuiSingularStationSC extends GuiContainer {
         tip.add("§7" + s.getDisplayName());
         int kind = TileEntitySingularStationSC.toolKindOf(s);
         if (TileEntitySingularStationSC.isExoTool(s)) {
-            tip.add("§e" + Lang.tr(kind == SingularStationMath.TOOL_BLADE ? "sc.singStation.tool.exo.blade" : "sc.singStation.tool.exo.drill"));
+            tip.add("§e" + Lang.tr("sc.singStation.tool.exo." + com.sc.util.ToolLevelSC.kindKey(kind)));
             costLines(tip, SingularStationMath.toolConvertCost(kind), SingularStationMath.toolConvertTicks(kind));
             int[] m = SingularStationMath.toolConvertMaterials(kind);
             for (int k = 0; k < m.length; k++) {
@@ -1928,7 +1928,7 @@ public class GuiSingularStationSC extends GuiContainer {
                 tip.add(Lang.tr("sc.singStation.tool.branch", b == com.sc.util.ToolLevelSC.BRANCH_NONE
                         ? Lang.tr("sc.singStation.branches.notchosen") : Lang.tr(com.sc.util.ToolLevelSC.branchLangKey(s, b))));
             }
-            if (kind == SingularStationMath.TOOL_DRILL) {
+            if (kind == SingularStationMath.TOOL_DRILL || kind == SingularStationMath.TOOL_SAW) {
                 tip.add("§7" + Lang.tr("sc.singStation.crumbs.hint", SingularStationMath.CRUMB_SM, SingularStationMath.CRUMB_MAX_PERCENT, te.crumbsHave()));
             }
             tip.add("§7" + Lang.tr("sc.singStation.scheme") + ": " + Lang.tr(com.sc.util.ToolLevelSC.schemeOf(s).langKey()));

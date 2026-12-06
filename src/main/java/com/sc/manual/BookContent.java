@@ -1370,7 +1370,9 @@ public final class BookContent {
         for (com.sc.util.SawType type : com.sc.util.SawType.values()) {
             saws.add(BookEl.dim(Lang.tr("sc.sawgui.set." + type.key())));
         }
+        saws.add(BookEl.link("singularsaw", new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.SINGULAR)).getDisplayName()));
         list.add(saws);
+        singularSaw(list, c);
     }
 
     // ------------------------------------------------------------------ the Singular blade and drill (docs/plan-singular-tools.md)
@@ -1388,10 +1390,11 @@ public final class BookContent {
 
     /** The conversion card of an Exo tool (TOOL_BLADE / TOOL_DRILL): Exo -> (the station) -> Singular, materials, EU / gases, time. */
     private static void toolConvertCard(BookEntry e, int tool) {
-        boolean blade = tool == com.sc.util.SingularStationMath.TOOL_BLADE;
-        ItemStack exo = blade ? new ItemStack(ModItems.BLADES.get(com.sc.util.BladeType.EXO)) : new ItemStack(ModItems.DRILLS.get(com.sc.util.DrillType.EXO));
+        boolean blade = tool == com.sc.util.SingularStationMath.TOOL_BLADE, saw = tool == com.sc.util.SingularStationMath.TOOL_SAW;
+        ItemStack exo = blade ? new ItemStack(ModItems.BLADES.get(com.sc.util.BladeType.EXO))
+                : saw ? new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.EXO)) : new ItemStack(ModItems.DRILLS.get(com.sc.util.DrillType.EXO));
         ItemStack sing = blade ? new ItemStack(ModItems.BLADES.get(com.sc.util.BladeType.SINGULAR))
-                : new ItemStack(ModItems.DRILLS.get(com.sc.util.DrillType.SINGULAR));
+                : saw ? new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.SINGULAR)) : new ItemStack(ModItems.DRILLS.get(com.sc.util.DrillType.SINGULAR));
         e.add(BookEl.chain(listOf(exo, sing), listOf(new ItemStack(ModBlocks.singularStation))));
         int[] need = com.sc.util.SingularStationMath.toolConvertMaterials(tool);
         List<ItemStack> mats = new ArrayList<ItemStack>();
@@ -1417,7 +1420,8 @@ public final class BookContent {
     }
 
     /** The level table of a Singular tool: points to the next level, what each level opens (functions, forms, zone, branch). */
-    private static BookEl toolLevels(boolean blade) {
+    private static BookEl toolLevels(int tool) {
+        boolean blade = tool == com.sc.util.SingularStationMath.TOOL_BLADE, saw = tool == com.sc.util.SingularStationMath.TOOL_SAW;
         BookEl t = BookEl.table(Lang.tr("sc.manual.singtool.t.level"), Lang.tr("sc.manual.singtool.t.points"), Lang.tr("sc.manual.singtool.t.opens"));
         for (int lv = com.sc.util.ToolLevelSC.MIN; lv <= com.sc.util.ToolLevelSC.MAX; lv++) {
             StringBuilder opens = new StringBuilder();
@@ -1432,6 +1436,20 @@ public final class BookContent {
                     if (f.isSingular() && f.singLevel() == lv && f != com.sc.util.BladeFeature.FORM_ATTACK) {
                         opens.append(opens.length() > 0 ? ", " : "").append(Lang.tr("sc.bladefn." + f.key()));
                     }
+                }
+            } else if (saw) {
+                for (com.sc.util.SawFeature f : com.sc.util.SawFeature.values()) {
+                    if (f.singular() && f.singLevel() == lv) {
+                        opens.append(opens.length() > 0 ? ", " : "").append(Lang.tr("sc.sawfn." + f.key()));
+                    }
+                }
+                int r = lv >= 4 ? com.sc.util.SawFeature.GRAV_RADIUS_4 : lv >= com.sc.util.SawFeature.GRAV_FELL.singLevel() ? com.sc.util.SawFeature.GRAV_RADIUS : 0;
+                if (r > 0 && (lv == com.sc.util.SawFeature.GRAV_FELL.singLevel() || lv == 4)) {
+                    opens.append(opens.length() > 0 ? ", " : "").append(Lang.tr("sc.manual.singsaw.gravzone", r * 2 + 1, r * 2 + 1));
+                }
+                int h = com.sc.util.DrillZoneSC.maxHole(lv);
+                if (lv == com.sc.util.ToolLevelSC.MIN || h > com.sc.util.DrillZoneSC.maxHole(lv - 1)) {
+                    opens.append(opens.length() > 0 ? ", " : "").append(Lang.tr("sc.toolgui.vortex.size", h, h));
                 }
             } else {
                 for (com.sc.util.DrillFeature f : com.sc.util.DrillFeature.values()) {
@@ -1448,7 +1466,7 @@ public final class BookContent {
                 opens.append(opens.length() > 0 ? "; " : "").append(Lang.tr(lv == com.sc.util.ToolLevelSC.BRANCH_LEVEL
                         ? "sc.manual.singtool.t.branch" : "sc.manual.singtool.t.perk"));
             }
-            int need = com.sc.util.ToolLevelSC.threshold(blade, lv);
+            int need = com.sc.util.ToolLevelSC.threshold(tool, lv);
             t.row(null, String.valueOf(lv), need > 0 ? num(need) : "-", opens.length() > 0 ? opens.toString() : "-");
         }
         return t;
@@ -1468,7 +1486,7 @@ public final class BookContent {
         toolConvertCard(e, tool);
         // levels: points, the table, the station's price
         e.add(BookEl.head(Lang.tr("sc.manual.singtool.levelhead"))).addAll(paras("sc.manual.singblade.level"));
-        e.add(toolLevels(true));
+        e.add(toolLevels(tool));
         toolModerniseRows(e, tool);
         // forms (Shift + wheel) and their special attacks
         e.add(BookEl.head(Lang.tr("sc.manual.singblade.formshead"))).addAll(paras("sc.manual.singblade.forms"));
@@ -1519,7 +1537,7 @@ public final class BookContent {
         toolConvertCard(e, tool);
         e.add(BookEl.head(Lang.tr("sc.manual.singtool.levelhead"))).addAll(paras("sc.manual.singdrill.level",
                 new Object[]{com.sc.util.DrillFeature.BLOCKS_PER_POINT, com.sc.item.ItemSingularCrumbSC.CRUMB_POINTS}));
-        e.add(toolLevels(false));
+        e.add(toolLevels(tool));
         toolModerniseRows(e, tool);
         e.add(BookEl.dim(Lang.tr("sc.manual.singdrill.crumbpay", com.sc.util.SingularStationMath.CRUMB_SM, com.sc.util.SingularStationMath.CRUMB_MAX_PERCENT)));
         // its own functions, by level
@@ -1557,6 +1575,56 @@ public final class BookContent {
         list.add(e);
     }
 
+    /** The Singular saw: what it is, how to get it, levels, functions, gravitational felling, the vortex and its crumbs, branches. */
+    private static void singularSaw(List<BookEntry> list, BookChapter c) {
+        com.sc.util.SawType type = com.sc.util.SawType.SINGULAR;
+        ItemStack s = new ItemStack(ModItems.SAWS.get(type));
+        int tool = com.sc.util.SingularStationMath.TOOL_SAW;
+        BookEntry e = new BookEntry("singularsaw", c, s, s.getDisplayName());
+        e.add(BookEl.title(s.getDisplayName())).add(BookEl.item(s, s.getDisplayName(), Lang.tr("sc.manual.armor.sawline", type.euPerBlock,
+                (int) type.speed, type.harvestLevel, type.fortune, type.maxCharge, type.chargeTier.name())));
+        e.addAll(paras("sc.manual.singsaw.intro", null, new Object[]{Math.round((1F - com.sc.util.ToolLevelSC.LEGACY_MUL) * 100)}));
+        e.add(BookEl.head(Lang.tr("sc.manual.singtool.gethead"))).addAll(paras("sc.manual.singtool.get"));
+        toolConvertCard(e, tool);
+        e.add(BookEl.head(Lang.tr("sc.manual.singtool.levelhead"))).addAll(paras("sc.manual.singsaw.level",
+                new Object[]{com.sc.util.SawFeature.BLOCKS_PER_POINT, com.sc.item.ItemSingularCrumbSC.CRUMB_POINTS}));
+        e.add(toolLevels(tool));
+        toolModerniseRows(e, tool);
+        e.add(BookEl.head(Lang.tr("sc.manual.singtool.fnhead")));
+        for (com.sc.util.SawFeature f : com.sc.util.SawFeature.values()) {
+            if (f.singular()) {
+                e.add(BookEl.item(null, Lang.tr("sc.sawfn." + f.key()), Lang.tr("sc.manual.singtool.fnline", f.singLevel(),
+                        Lang.tr("sc.sawfn." + f.key() + ".desc"))));
+            }
+        }
+        // gravitational felling and the vortex
+        e.add(BookEl.head(Lang.tr("sc.manual.singsaw.gravhead"))).addAll(paras("sc.manual.singsaw.grav",
+                new Object[]{com.sc.util.SawFeature.GRAV_RADIUS * 2 + 1, com.sc.util.SawFeature.GRAV_RADIUS * 2 + 1,
+                        com.sc.util.SawFeature.GRAV_RADIUS_4 * 2 + 1, com.sc.util.SawFeature.GRAV_RADIUS_4 * 2 + 1,
+                        com.sc.util.SawFeature.GRAV_RADIUS_LUMBER * 2 + 1, com.sc.util.SawFeature.GRAV_RADIUS_LUMBER * 2 + 1,
+                        com.sc.util.SawFeature.GRAV_FELL.gasMb()}));
+        e.add(BookEl.head(Lang.tr("sc.manual.singsaw.vortexhead"))).addAll(paras("sc.manual.singsaw.vortex",
+                new Object[]{com.sc.util.DrillZoneSC.maxHole(1), com.sc.util.DrillZoneSC.maxHole(1), com.sc.util.DrillZoneSC.maxHole(3),
+                        com.sc.util.DrillZoneSC.maxHole(3), com.sc.util.DrillZoneSC.maxHole(5), com.sc.util.DrillZoneSC.maxHole(5)},
+                new Object[]{Math.round(com.sc.util.SawFeature.VORTEX_EU_MUL * 100), com.sc.util.SawFeature.VORTEX_BLOCKS_PER_MB,
+                        number(com.sc.util.SawFeature.VORTEX.cooldownTicks() / 20F)}));
+        e.add(BookEl.link("singularcrumb", Lang.tr("sc.manual.singcrumb.head")));
+        e.add(BookEl.head(Lang.tr("sc.manual.singtool.branchhead"))).addAll(paras("sc.manual.singtool.branch",
+                new Object[]{com.sc.util.ToolLevelSC.BRANCH_LEVEL, com.sc.util.ToolLevelSC.BRANCH_PERK_LEVEL, com.sc.util.SingularStationMath.branchSm()}));
+        for (int b = 1; b <= com.sc.util.ToolLevelSC.branchCountOf(com.sc.util.ToolLevelSC.KIND_SAW); b++) {
+            e.add(BookEl.item(null, Lang.tr("sc.toolbranch.saw." + b), Lang.tr("sc.toolbranch.saw." + b + ".desc")));
+        }
+        e.add(BookEl.head(Lang.tr("sc.manual.singtool.gashead"))).addAll(paras("sc.manual.singtool.gas", null,
+                new Object[]{Math.round((1F - com.sc.util.ToolLevelSC.SET_COOLDOWN_MUL) * 100)}));
+        e.add(BookEl.dim(Lang.tr("sc.sawgui.set.singular")));
+        e.add(BookEl.head(Lang.tr("sc.manual.singtool.keyshead"))).addAll(paras("sc.manual.singsaw.keys"));
+        e.add(BookEl.link("singularstation", new ItemStack(ModBlocks.singularStation).getDisplayName()))
+                .add(BookEl.link("singulararmor", Lang.tr("sc.manual.singular.head"))).add(BookEl.link("saws", Lang.tr("sc.manual.armor.sawshead")))
+                .add(BookEl.link("keys", Lang.tr("sc.book.keys.title")));
+        e.about(new ItemStack(s.getItem(), 1, OreDictionary.WILDCARD_VALUE));
+        list.add(e);
+    }
+
     /** Singularity crumbs and the clot: only from the black hole; points, the station, the compressor. */
     private static void singularCrumbs(List<BookEntry> list, BookChapter c) {
         ItemStack crumb = new ItemStack(ModItems.singularCrumb), clot = new ItemStack(ModItems.singularClot);
@@ -1571,6 +1639,7 @@ public final class BookContent {
         ItemStack sm = com.sc.item.ItemSingularCellSC.filled(ModItems.singularCell, com.sc.item.ItemSingularClotSC.SM_PER_CLOT);
         e.add(BookEl.chain(listOf(clot, sm), listOf(machineStack(MachineType.MATTER_COMPRESSOR))));
         e.add(BookEl.link("singulardrill", new ItemStack(ModItems.DRILLS.get(com.sc.util.DrillType.SINGULAR)).getDisplayName()))
+                .add(BookEl.link("singularsaw", new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.SINGULAR)).getDisplayName()))
                 .add(BookEl.link("machine." + MachineType.MATTER_COMPRESSOR.name().toLowerCase(Locale.ROOT), MachineType.MATTER_COMPRESSOR.localizedName()))
                 .add(BookEl.link("singularstation", new ItemStack(ModBlocks.singularStation).getDisplayName()));
         e.about(new ItemStack(ModItems.singularCrumb, 1, OreDictionary.WILDCARD_VALUE), new ItemStack(ModItems.singularClot, 1, OreDictionary.WILDCARD_VALUE));
@@ -1612,8 +1681,10 @@ public final class BookContent {
                         com.sc.util.SingularStationMath.branchSm()}));
         toolConvertCard(e, com.sc.util.SingularStationMath.TOOL_BLADE);
         toolConvertCard(e, com.sc.util.SingularStationMath.TOOL_DRILL);
+        toolConvertCard(e, com.sc.util.SingularStationMath.TOOL_SAW);
         e.add(BookEl.link("singularblade", new ItemStack(ModItems.BLADES.get(com.sc.util.BladeType.SINGULAR)).getDisplayName()))
-                .add(BookEl.link("singulardrill", new ItemStack(ModItems.DRILLS.get(com.sc.util.DrillType.SINGULAR)).getDisplayName()));
+                .add(BookEl.link("singulardrill", new ItemStack(ModItems.DRILLS.get(com.sc.util.DrillType.SINGULAR)).getDisplayName()))
+                .add(BookEl.link("singularsaw", new ItemStack(ModItems.SAWS.get(com.sc.util.SawType.SINGULAR)).getDisplayName()));
         e.add(BookEl.dim(Lang.tr("sc.manual.singstation.carry")));      // МК-3: the Armour Station's contents go over
         crafting(e, stab);
         e.about(st, stab);

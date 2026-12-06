@@ -67,7 +67,7 @@ public final class ArmorNetSC {
      */
     public static final byte BLADE_ACTION = 26, BLADE_FORM = 27, DRILL_ACTION = 28, DRILL_MODE = 29, TOOL_BRANCH = 30;
     /** The saw in hand: switch one of its functions (feature = SawFeature ordinal), fire a key function (the laser). */
-    public static final byte SAW_TOGGLE = 31, SAW_ACTION = 32;
+    public static final byte SAW_TOGGLE = 31, SAW_ACTION = 32, SAW_MODE = 33;
 
     /**
      * Pure: a BLADE_FORM message's signed steps - one from the wheel, several from the K menu's form buttons (С-1: sent
@@ -602,6 +602,17 @@ public final class ArmorNetSC {
                     }
                     break;
                 }
+                case SAW_MODE:                              // the Singular saw's vortex: Shift + wheel / the K menu's button
+                    if (com.sc.util.ToolLevelSC.isSaw(com.sc.item.SawLogicSC.held(p)) && step(msg.feature) != 0) {
+                        final int delta = step(msg.feature);
+                        com.sc.item.BladeSingularSC.queueTask(p, new Runnable() {
+                            @Override
+                            public void run() {
+                                com.sc.item.SawLogicSC.cycleMode(p, delta);
+                            }
+                        });
+                    }
+                    break;
                 case SAW_ACTION: {
                     final com.sc.util.SawFeature f = com.sc.util.SawFeature.of(msg.feature);
                     if (f != null && f.isAction()) {
@@ -734,10 +745,11 @@ public final class ArmorNetSC {
         });
     }
 
-    /** Server thread: the free first branch choice of the Singular tool in hand (`blade`: the blade, else the drill). */
+    /** Server thread: the free first branch choice of the Singular tool in hand (`blade`: the blade, else the drill or the saw). */
     private static void toolBranch(EntityPlayerMP p, boolean blade, int branch) {
-        ItemStack tool = blade ? com.sc.item.BladeLogicSC.held(p) : com.sc.item.DrillLogicSC.held(p);
-        boolean kind = blade ? com.sc.util.ToolLevelSC.isBlade(tool) : com.sc.util.ToolLevelSC.isDrill(tool);
+        ItemStack tool = blade ? com.sc.item.BladeLogicSC.held(p)
+                : com.sc.item.DrillLogicSC.held(p) != null ? com.sc.item.DrillLogicSC.held(p) : com.sc.item.SawLogicSC.held(p);
+        boolean kind = blade ? com.sc.util.ToolLevelSC.isBlade(tool) : com.sc.util.ToolLevelSC.isDrill(tool) || com.sc.util.ToolLevelSC.isSaw(tool);
         if (kind && com.sc.util.ToolLevelSC.chooseFree(p, tool, branch)) {
             p.inventoryContainer.detectAndSendChanges();
             p.addChatComponentMessage(new ChatComponentTranslation("sc.toolgui.branch.chosen",

@@ -6,7 +6,7 @@ import com.sc.energy.Tier;
  * The electric saws (ItemSawSC), one per suit like the drills: axe + shears work, EU per block, no
  * durability, a small battery - worn energy armour feeds it (SawLogicSC.pay) and its weapon charger
  * tops it up. Heat is the saw's own. Ordinals and registry names are saved: only ever append (the
- * Singular saw comes later, from the Exo saw in the Singular station).
+ * Singular saw comes from the Exo saw in the Singular station).
  *
  * TODO(not in the design doc): all the numbers are this mod's own (the drills' with a cheaper block - wood is soft).
  */
@@ -14,7 +14,9 @@ public enum SawType {
 
     NANO(ArmorSuit.NANO, Tier.MV, 10000, 12F, 40, 3, 0, 6F),
     QUANTUM(ArmorSuit.QUANTUM, Tier.HV, 40000, 24F, 120, 4, 3, 8F),
-    EXO(ArmorSuit.EXO, Tier.EV, 100000, 48F, 240, 5, 5, 10F);
+    EXO(ArmorSuit.EXO, Tier.EV, 100000, 48F, 240, 5, 5, 10F),
+    /** From the Exo saw in the Singular station (2026-12-06); level, branches, scheme: ToolLevelSC. */
+    SINGULAR(ArmorSuit.SINGULAR, Tier.SV, 1000000, 64F, 192, 5, 5, 12F);
 
     /** The suit it belongs to (its set bonus). */
     public final ArmorSuit suit;
@@ -41,8 +43,8 @@ public enum SawType {
         this.harvestLevel = harvestLevel;
         this.fortune = fortune;
         this.damage = damage;
-        this.heatCapacity = 100 << ordinal();   // 100, 200, 400 - like the drills
-        this.heatDissipation = 2 << ordinal();  // 2, 4, 8
+        this.heatCapacity = 100 << ordinal();   // 100, 200, 400, 800 - like the drills
+        this.heatDissipation = 2 << ordinal();  // 2, 4, 8, 16
     }
 
     /** Exo or above: the halved cost of the blocks beyond the first with its set. */

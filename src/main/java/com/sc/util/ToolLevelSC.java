@@ -9,7 +9,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
 /**
- * The Singular blade's and drill's levels, branches, colour scheme and cooldowns (docs/plan-singular-tools.md),
+ * The Singular blade's, drill's and saw's levels, branches, colour scheme and cooldowns (docs/plan-singular-tools.md),
  * all kept in the tool's own NBT like the Singular armour's (SingularLevel): "SingLevel" 1..5 (none: 1),
  * "SingPts" towards the next level (capped at the threshold), "SingBranch" (chosen once at level 3 - free in
  * the K menu, re-chosen in the station; the same choice gives its level-5 perk), "SingScheme" and "SingCd"
@@ -29,6 +29,10 @@ public final class ToolLevelSC {
     public static final int BRANCH_NONE = 0;
     public static final int BLADE_DESTROYER = 1, BLADE_DUELIST = 2, BLADE_GUARDIAN = 3;
     public static final int DRILL_MINER = 1, DRILL_PROSPECTOR = 2;
+    /** The saw's two (2026-12-06): Lumberjack (speed, a wider gravitational felling), Gardener (trunk grab reach, fortune, big trees). */
+    public static final int SAW_LUMBERJACK = 1, SAW_GARDENER = 2;
+    /** Tool kinds (the station's SingularStationMath.TOOL_* use the same numbers). */
+    public static final int KIND_NONE = 0, KIND_BLADE = 1, KIND_DRILL = 2, KIND_SAW = 3;
     /** The level the branch is chosen at, and the level of its second perk. */
     public static final int BRANCH_LEVEL = 3, BRANCH_PERK_LEVEL = 5;
 
@@ -39,6 +43,8 @@ public final class ToolLevelSC {
      */
     private static final int[] BLADE_THRESHOLD = {0, 3000, 10000, 25000, 60000, 0};
     private static final int[] DRILL_THRESHOLD = {0, 2000, 8000, 20000, 50000, 0};
+    /** The saw: 1 point per 16 natural blocks cut plus 10 a crumb fed - like the drill. */
+    private static final int[] SAW_THRESHOLD = {0, 2000, 8000, 20000, 50000, 0};
 
     private ToolLevelSC() {
     }
@@ -53,9 +59,23 @@ public final class ToolLevelSC {
         return ItemDrillSC.typeOf(s) == DrillType.SINGULAR;
     }
 
-    /** A Singular blade or drill. */
+    public static boolean isSaw(ItemStack s) {
+        return com.sc.item.ItemSawSC.typeOf(s) == SawType.SINGULAR;
+    }
+
+    /** A Singular blade, drill or saw. */
     public static boolean isSingularTool(ItemStack s) {
-        return isBlade(s) || isDrill(s);
+        return isBlade(s) || isDrill(s) || isSaw(s);
+    }
+
+    /** KIND_BLADE / KIND_DRILL / KIND_SAW, KIND_NONE for anything else. */
+    public static int kindOf(ItemStack s) {
+        return isBlade(s) ? KIND_BLADE : isDrill(s) ? KIND_DRILL : isSaw(s) ? KIND_SAW : KIND_NONE;
+    }
+
+    /** blade / drill / saw (lang keys). */
+    public static String kindKey(int kind) {
+        return kind == KIND_BLADE ? "blade" : kind == KIND_SAW ? "saw" : "drill";
     }
 
     private static NBTTagCompound tag(ItemStack s) {
@@ -92,12 +112,18 @@ public final class ToolLevelSC {
 
     /** Pure: points a blade (or a drill) at `level` needs for the next one (0 at 5 / out of range). */
     public static int threshold(boolean blade, int level) {
-        return level >= MIN && level < MAX ? ConfigSC.scale((blade ? BLADE_THRESHOLD : DRILL_THRESHOLD)[level], ConfigSC.singularScore, 1) : 0;
+        return threshold(blade ? KIND_BLADE : KIND_DRILL, level);
+    }
+
+    /** Pure: the same by kind. */
+    public static int threshold(int kind, int level) {
+        int[] table = kind == KIND_BLADE ? BLADE_THRESHOLD : kind == KIND_SAW ? SAW_THRESHOLD : DRILL_THRESHOLD;
+        return level >= MIN && level < MAX ? ConfigSC.scale(table[level], ConfigSC.singularScore, 1) : 0;
     }
 
     /** Points this tool at `level` needs for the next one (its kind's table; not a Singular tool: 0). */
     public static int threshold(ItemStack t, int level) {
-        return isSingularTool(t) ? threshold(isBlade(t), level) : 0;
+        return isSingularTool(t) ? threshold(kindOf(t), level) : 0;
     }
 
     /** Points this tool needs at its own level (contract's threshold(level) with the tool for the table). */
@@ -184,14 +210,24 @@ public final class ToolLevelSC {
         return blade ? 3 : 2;
     }
 
+    /** Pure: by kind - blade 3, drill and saw 2. */
+    public static int branchCountOf(int kind) {
+        return kind == KIND_BLADE ? 3 : kind == KIND_NONE ? 0 : 2;
+    }
+
     /** 3 for the blade, 2 for the drill, 0 for anything else. */
     public static int branchCount(ItemStack t) {
-        return isSingularTool(t) ? branchCount(isBlade(t)) : 0;
+        return branchCountOf(kindOf(t));
     }
 
     /** Pure: `b` is a branch of a blade / drill (BRANCH_NONE is not). */
     public static boolean validBranch(boolean blade, int b) {
         return b >= 1 && b <= branchCount(blade);
+    }
+
+    /** Pure: b is a branch of this tool. */
+    public static boolean validBranch(ItemStack t, int b) {
+        return b >= 1 && b <= branchCount(t);
     }
 
     /** The chosen branch, BRANCH_NONE while none (or an invalid value). */
@@ -200,7 +236,7 @@ public final class ToolLevelSC {
             return BRANCH_NONE;
         }
         int b = t.getTagCompound().getInteger(BRANCH);
-        return validBranch(isBlade(t), b) ? b : BRANCH_NONE;
+        return validBranch(t, b) ? b : BRANCH_NONE;
     }
 
     /** Sets the branch (BRANCH_NONE clears it - the station's re-choice). @return whether `b` was valid for this tool */
@@ -214,7 +250,7 @@ public final class ToolLevelSC {
             }
             return true;
         }
-        if (!validBranch(isBlade(t), b)) {
+        if (!validBranch(t, b)) {
             return false;
         }
         tag(t).setInteger(BRANCH, b);
@@ -228,7 +264,7 @@ public final class ToolLevelSC {
 
     /** Server, the K menu (TOOL_BRANCH): the free first choice, only while pending. @return whether it was taken */
     public static boolean chooseFree(EntityPlayer p, ItemStack t, int b) {
-        if (p == null || !branchPending(t) || !validBranch(isBlade(t), b)) {
+        if (p == null || !branchPending(t) || !validBranch(t, b)) {
             return false;
         }
         return setBranch(t, b);
@@ -247,7 +283,7 @@ public final class ToolLevelSC {
 
     /** Lang key of a branch name: sc.toolbranch.blade.1 / sc.toolbranch.drill.2 ... */
     public static String branchLangKey(ItemStack t, int b) {
-        return "sc.toolbranch." + (isBlade(t) ? "blade" : "drill") + "." + b;
+        return "sc.toolbranch." + kindKey(kindOf(t)) + "." + b;
     }
 
     // ------------------------------------------------------------------ colour scheme

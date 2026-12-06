@@ -374,6 +374,9 @@ public final class ArmorKeyBindsSC {
             mc.ingameGUI.func_110326_a(Lang.tr("sc.sawkey.unavailable", name), false);
             return;
         }
+        if (toolLocked(mc, saw, f, name)) {
+            return;
+        }
         if (f.isAction()) {
             if (com.sc.item.ItemSawSC.isEnabled(saw, f)) {
                 ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.SAW_ACTION, f.ordinal()));
@@ -421,14 +424,15 @@ public final class ArmorKeyBindsSC {
      * says so on the action bar («с ур. N» / «нужна ветка») and returns true.
      */
     private static boolean toolLocked(Minecraft mc, ItemStack tool, Enum<?> f, String name) {
-        boolean blade = f instanceof BladeFeature;
+        boolean blade = f instanceof BladeFeature, saw = f instanceof com.sc.util.SawFeature;
         boolean open = blade ? BladeLogicSC.unlocked(mc.thePlayer, tool, (BladeFeature) f)
+                : saw ? com.sc.item.SawLogicSC.unlocked(mc.thePlayer, tool, (com.sc.util.SawFeature) f)
                 : com.sc.item.DrillLogicSC.unlocked(mc.thePlayer, tool, (com.sc.util.DrillFeature) f);
         if (open) {
             return false;
         }
-        int level = blade ? ((BladeFeature) f).singLevel() : ((com.sc.util.DrillFeature) f).singLevel();
-        int branch = blade ? ((BladeFeature) f).branch() : ((com.sc.util.DrillFeature) f).branch();
+        int level = blade ? ((BladeFeature) f).singLevel() : saw ? ((com.sc.util.SawFeature) f).singLevel() : ((com.sc.util.DrillFeature) f).singLevel();
+        int branch = blade ? ((BladeFeature) f).branch() : saw ? ((com.sc.util.SawFeature) f).branch() : ((com.sc.util.DrillFeature) f).branch();
         if (branch != 0 && com.sc.util.ToolLevelSC.effectiveLevel(mc.thePlayer, tool) >= level) {   // the level is there: the branch isn't
             mc.ingameGUI.func_110326_a(Lang.tr("sc.toolkey.branch", name, Lang.tr(com.sc.util.ToolLevelSC.branchLangKey(tool, branch))), false);
         } else {

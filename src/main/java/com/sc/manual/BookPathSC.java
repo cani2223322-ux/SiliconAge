@@ -172,7 +172,8 @@ final class BookPathSC {
         }
         // the Singular blade and drill: no step of their own (the Exo tools converted in the Singular station)
         su.add(BookEl.para(Lang.tr("sc.book.path.suits.tools"))).add(BookEl.link("singularblade", linkTitle("singularblade")))
-                .add(BookEl.link("singulardrill", linkTitle("singulardrill")));
+                .add(BookEl.link("singulardrill", linkTitle("singulardrill")))
+                .add(BookEl.link("singularsaw", linkTitle("singularsaw")));
         su.add(BookEl.gap()).add(BookEl.link("chips", Lang.tr("sc.manual.armor.chipshead"))).add(BookEl.link("armorfn", Lang.tr("sc.manual.armor.fnhead")));
         list.add(su);
 

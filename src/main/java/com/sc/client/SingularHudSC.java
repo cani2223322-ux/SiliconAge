@@ -253,8 +253,36 @@ public class SingularHudSC {
             if (ic != null) {
                 out.add(ic);
             }
+        } else if (ToolLevelSC.isSaw(held)) {
+            for (com.sc.util.SawFeature f : com.sc.util.SawFeature.values()) {
+                if (!f.isAction() || !f.singular()) {
+                    continue;
+                }
+                Icon ic = toolIcon(p, held, f, Lang.tr("sc.sawfn." + f.key()), com.sc.item.SawLogicSC.unlocked(p, held, f),
+                        com.sc.item.ItemSawSC.isEnabled(held, f), f.cooldownTicks(), f.gas(), f.gasMb(), f.key());
+                if (ic != null) {
+                    out.add(ic);
+                }
+            }
+            com.sc.util.SawFeature vx = com.sc.util.SawFeature.VORTEX;
+            int size = com.sc.item.SawLogicSC.vortexSize(p, held);
+            int cd = com.sc.item.SawLogicSC.vortexCooldown(size);
+            if (cd <= 0 && ToolLevelSC.cooldownEnd(held, vx.key()) > p.worldObj.getTotalWorldTime()) {
+                cd = vx.cooldownTicks();
+            }
+            Icon ic = toolIcon(p, held, vx, Lang.tr("sc.sawfn." + vx.key()), com.sc.item.SawLogicSC.unlocked(p, held, vx), size > 0,
+                    cd, vx.gas(), vx.gasMb(), vx.key());
+            if (ic != null) {
+                out.add(ic);
+            }
         }
         return out;
+    }
+
+    /** The saw's vortex as it works now (the size its level opens); «Обычный режим» while off. Client-safe. */
+    public static String vortexLine(EntityPlayer p, ItemStack saw) {
+        int size = com.sc.item.SawLogicSC.vortexSize(p, saw);
+        return size <= 0 ? Lang.tr("sc.toolgui.hole.off") : Lang.tr("sc.toolgui.vortex.size", size, size);
     }
 
     /**
@@ -306,17 +334,18 @@ public class SingularHudSC {
         }
     }
 
-    /** Top right (top left while the icons are on the right): the Singular drill's mode, the crumb, SM in the armour, heat. */
+    /** Top right (top left while the icons are on the right): the Singular drill's (saw's) mode, the crumb, SM in the armour, heat. */
     private static void drawDrillPanel(FontRenderer fr, EntityPlayer p, int w, int pos) {
         ItemStack held = p.getCurrentEquippedItem();
-        if (!ToolLevelSC.isDrill(held)) {
+        boolean saw = ToolLevelSC.isSaw(held);
+        if (!ToolLevelSC.isDrill(held) && !saw) {
             return;
         }
         List<String> lines = new ArrayList<String>();
         List<Integer> colors = new ArrayList<Integer>();
-        lines.add(Lang.tr("sc.toolhud.drill.head"));
+        lines.add(Lang.tr(saw ? "sc.toolhud.saw.head" : "sc.toolhud.drill.head"));
         colors.add(0xFFFFFF);
-        lines.add(holeLine(p, held));
+        lines.add(saw ? vortexLine(p, held) : holeLine(p, held));
         colors.add(PURPLE);
         int per = com.sc.item.ItemSingularCrumbSC.CRUMB_BLOCKS;
         int prog = Math.max(0, Math.min(per, ItemDrillSC.crumbProgress(held)));
@@ -325,8 +354,8 @@ public class SingularHudSC {
         int sm = ArmorGasSC.suitAmount(p, Gas.SINGULAR_MATTER);
         lines.add(Lang.tr("sc.toolhud.drill.sm", sm));
         colors.add(sm > 0 ? 0xE0E0E0 : RED);
-        int heat = ItemDrillSC.heatPercent(held);
-        boolean hot = ItemDrillSC.overheated(held);
+        int heat = saw ? com.sc.item.ItemSawSC.heatPercent(held) : ItemDrillSC.heatPercent(held);
+        boolean hot = saw ? com.sc.item.ItemSawSC.overheated(held) : ItemDrillSC.overheated(held);
         lines.add(Lang.tr(hot ? "sc.drillhud.overheat" : "sc.toolhud.drill.heat", heat));
         colors.add(hot || heat > 80 ? RED : heat > 0 ? ORANGE : 0xA0A0A0);
         int tw = 0;

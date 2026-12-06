@@ -55,15 +55,15 @@ public class ItemSingularCrumbSC extends Item {
         return Math.min(have, (left + per - 1) / per);
     }
 
-    /** The first Singular drill in the hotbar (the held one first), or null. */
+    /** The first Singular drill or saw in the hotbar (the held one first), or null. */
     public static ItemStack hotbarDrill(EntityPlayer p) {
         ItemStack held = p.getCurrentEquippedItem();
-        if (ToolLevelSC.isDrill(held)) {
+        if (ToolLevelSC.isDrill(held) || ToolLevelSC.isSaw(held)) {
             return held;
         }
         for (int i = 0; i < 9; i++) {
             ItemStack s = p.inventory.mainInventory[i];
-            if (ToolLevelSC.isDrill(s)) {
+            if (ToolLevelSC.isDrill(s) || ToolLevelSC.isSaw(s)) {
                 return s;
             }
         }

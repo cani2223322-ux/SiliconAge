@@ -348,7 +348,7 @@ public class ArmorClientSC {
         String a = Lang.tr("sc.armorhud.sing.ready", next, Lang.tr("sc.armorhud.piece." + piece).toLowerCase(Locale.ROOT));
         String b = Lang.tr("sc.armorhud.sing.ready2");
         int y0 = 4;
-        if (ToolLevelSC.isDrill(p.getCurrentEquippedItem()) && ArmorKeyBindsSC.hudPos() != ArmorKeyBindsSC.HUD_RIGHT) {
+        if ((ToolLevelSC.isDrill(p.getCurrentEquippedItem()) || ToolLevelSC.isSaw(p.getCurrentEquippedItem())) && ArmorKeyBindsSC.hudPos() != ArmorKeyBindsSC.HUD_RIGHT) {
             y0 += 62 + 3;                                       // under SingularHudSC's drill panel (same corner)
         }
         mc.fontRenderer.drawStringWithShadow(a, width - 4 - mc.fontRenderer.getStringWidth(a), y0, 0x60FF60);

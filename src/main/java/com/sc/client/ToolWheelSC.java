@@ -53,7 +53,7 @@ public class ToolWheelSC {
         ItemStack held = mc.thePlayer.getCurrentEquippedItem();
         int delta = event.dwheel > 0 ? -1 : 1;              // the hotbar's direction: up = back
         boolean gun = com.sc.emp.ItemEmpGunSC.isGun(held);
-        if (!ToolLevelSC.isBlade(held) && !ToolLevelSC.isDrill(held) && !gun) {
+        if (!ToolLevelSC.isBlade(held) && !ToolLevelSC.isDrill(held) && !ToolLevelSC.isSaw(held) && !gun) {
             return;
         }
         event.setCanceled(true);                            // the hotbar doesn't scroll with a Singular tool in hand
@@ -79,7 +79,7 @@ public class ToolWheelSC {
             }
             mc.ingameGUI.func_110326_a(Lang.tr(to == from ? "sc.toolwheel.form.only" : "sc.toolwheel.form", Lang.tr(to.langKey())), false);
         } else {
-            ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ArmorNetSC.DRILL_MODE, delta));
+            ArmorNetSC.CHANNEL.sendToServer(new ArmorNetSC.Message(ToolLevelSC.isSaw(held) ? ArmorNetSC.SAW_MODE : ArmorNetSC.DRILL_MODE, delta));
             watch = WATCH_TICKS;
             watchSlot = mc.thePlayer.inventory.currentItem;
             watchMode = modeName(mc.thePlayer, held);
@@ -103,19 +103,19 @@ public class ToolWheelSC {
             return;
         }
         ItemStack held = mc.thePlayer.getCurrentEquippedItem();
-        if (!ToolLevelSC.isDrill(held)) {
+        if (!ToolLevelSC.isDrill(held) && !ToolLevelSC.isSaw(held)) {
             watch = 0;
             return;
         }
         String now = modeName(mc.thePlayer, held);
         if (!now.equals(watchMode)) {
-            mc.ingameGUI.func_110326_a(Lang.tr("sc.toolwheel.mode", now), false);
+            mc.ingameGUI.func_110326_a(Lang.tr(ToolLevelSC.isSaw(held) ? "sc.toolwheel.sawmode" : "sc.toolwheel.mode", now), false);
             watch = 0;
         }
     }
 
     /** «Обычный» / «Чёрная дыра 9×9» / «Чёрная дыра 9×9 · туннель 3» - the size the drill's level lets it work at. */
     public static String modeName(net.minecraft.entity.player.EntityPlayer p, ItemStack drill) {
-        return SingularHudSC.holeLine(p, drill);
+        return ToolLevelSC.isSaw(drill) ? SingularHudSC.vortexLine(p, drill) : SingularHudSC.holeLine(p, drill);
     }
 }

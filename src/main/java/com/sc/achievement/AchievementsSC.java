@@ -181,10 +181,11 @@ public final class AchievementsSC {
                         && SingularLevel.levelOf(s) >= SingularLevel.MAX;
             }
         });
-        final Item sBlade = ModItems.BLADES.get(BladeType.SINGULAR), sDrill = ModItems.DRILLS.get(DrillType.SINGULAR);
+        final Item sBlade = ModItems.BLADES.get(BladeType.SINGULAR), sDrill = ModItems.DRILLS.get(DrillType.SINGULAR),
+                sSaw = ModItems.SAWS.get(com.sc.util.SawType.SINGULAR);
         add("singularTool", 0, -2, new ItemStack(sBlade), singular, false, new Test() {
             public boolean has(ItemStack s) {
-                return s.getItem() == sBlade || s.getItem() == sDrill;
+                return s.getItem() == sBlade || s.getItem() == sDrill || s.getItem() == sSaw;
             }
         });
 

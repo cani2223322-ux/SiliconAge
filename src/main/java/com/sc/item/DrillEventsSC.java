@@ -71,7 +71,7 @@ public final class DrillEventsSC {
             return;
         }
         EntityPlayer p = e.getPlayer();
-        if (p != null && com.sc.util.ToolLevelSC.isDrill(p.getCurrentEquippedItem())) {
+        if (p != null && (com.sc.util.ToolLevelSC.isDrill(p.getCurrentEquippedItem()) || com.sc.util.ToolLevelSC.isSaw(p.getCurrentEquippedItem()))) {
             NBTTagCompound data = p.getEntityData();
             if (PlacedChunksSC.placed(e.world, e.x, e.y, e.z)) {
                 data.setIntArray(BROKE_PLACED, new int[]{e.world.provider.dimensionId, e.x, e.y, e.z});

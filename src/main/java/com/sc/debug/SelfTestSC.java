@@ -80,6 +80,7 @@ public final class SelfTestSC {
             singToolsPolish();
             singToolsUi();
             singToolsStation();
+            singSaw();
             singToolsDrill();
             singToolsBlade();
             singToolsStage1();
@@ -6657,6 +6658,54 @@ public final class SelfTestSC {
                             && sdU[0] == -30000000 && sdU[1] == 255 && sdU[2] == 29999999,
                     "placed-block record: newest 1000 kept, remove / re-add, oldest first, packed positions round-trip");
         }
+    }
+
+    /** The Singular saw: functions, levels, kinds, branches, the station (2026-12-06). */
+    private static void singSaw() {
+        com.sc.util.SawFeature[] sf = com.sc.util.SawFeature.values();
+        int singular = 0;
+        for (com.sc.util.SawFeature f : sf) {
+            singular += f.singular() ? 1 : 0;
+        }
+        check(sf.length == 18 && singular == 6 && com.sc.util.SawFeature.GRAV_FELL.ordinal() == 12 && com.sc.util.SawFeature.VORTEX.ordinal() == 17
+                        && com.sc.util.SawFeature.TRUNK_GRAB.isAction() && !com.sc.util.SawFeature.VORTEX.isAction()
+                        && com.sc.util.SawFeature.GRAV_FELL.gas() == com.sc.util.ArmorGasSC.Gas.ARGON
+                        && com.sc.util.SawFeature.VORTEX.gas() == com.sc.util.ArmorGasSC.Gas.SINGULAR_MATTER
+                        && com.sc.util.SawFeature.TRUNK_GRAB.singLevel() == 3 && !com.sc.util.SawFeature.LASER.singular()
+                        && com.sc.util.SawFeature.VORTEX.availableIn(com.sc.util.SawType.SINGULAR) && !com.sc.util.SawFeature.VORTEX.availableIn(com.sc.util.SawType.EXO),
+                "Singular saw: 18 functions (6 own, appended), trunk grab a key action at lv 3, argon / SM gases");
+        ItemStack exoSaw = new ItemStack(com.sc.init.ModItems.SAWS.get(com.sc.util.SawType.EXO));
+        ItemStack sSaw = new ItemStack(com.sc.init.ModItems.SAWS.get(com.sc.util.SawType.SINGULAR));
+        final int S = com.sc.util.ToolLevelSC.KIND_SAW;
+        check(S == com.sc.util.SingularStationMath.TOOL_SAW && com.sc.util.ToolLevelSC.isSaw(sSaw) && !com.sc.util.ToolLevelSC.isSaw(exoSaw)
+                        && com.sc.util.ToolLevelSC.kindOf(sSaw) == S && com.sc.util.ToolLevelSC.isSingularTool(sSaw)
+                        && com.sc.util.ToolLevelSC.threshold(S, 1) == 2000 && com.sc.util.ToolLevelSC.threshold(S, 4) == 50000
+                        && com.sc.util.ToolLevelSC.threshold(S, 5) == 0 && com.sc.util.ToolLevelSC.branchCountOf(S) == 2
+                        && com.sc.util.ToolLevelSC.validBranch(sSaw, 2) && !com.sc.util.ToolLevelSC.validBranch(sSaw, 3)
+                        && "saw".equals(com.sc.util.ToolLevelSC.kindKey(S)),
+                "Singular saw: its own kind, thresholds 2000..50000, 2 branches");
+        long[] cs = com.sc.util.SingularStationMath.toolConvertCost(S);
+        check(cs[0] == 200000000L && cs[1] == 600 && cs[2] == 2000 && com.sc.util.SingularStationMath.toolConvertTicks(S) == 2 * 1200
+                        && com.sc.util.SingularStationMath.toolConvertMaterials(S)[com.sc.util.SingularStationMath.M_NB3SN] == 2
+                        && com.sc.util.SingularStationMath.toolModerniseCost(S, 4, false)[0]
+                            == com.sc.util.SingularStationMath.toolModerniseCost(com.sc.util.SingularStationMath.TOOL_DRILL, 4, false)[0],
+                "Singular station: the saw converts and modernises like the drill (200M EU / 600 SM / 2000 He / 2 min)");
+        com.sc.tileentity.TileEntitySingularStationSC ts = new com.sc.tileentity.TileEntitySingularStationSC();
+        com.sc.item.ItemSawSC.setCharge(exoSaw, 50000);
+        ItemStack conv = com.sc.tileentity.TileEntitySingularStationSC.convertTool(exoSaw);
+        check(ts.isItemValidForSlot(com.sc.tileentity.TileEntitySingularStationSC.TOOL_SLOT, exoSaw)
+                        && ts.isItemValidForSlot(com.sc.tileentity.TileEntitySingularStationSC.TOOL_SLOT, sSaw)
+                        && com.sc.tileentity.TileEntitySingularStationSC.toolKindOf(exoSaw) == S
+                        && conv != null && com.sc.util.ToolLevelSC.isSaw(conv) && com.sc.util.ToolLevelSC.levelOf(conv) == 1
+                        && com.sc.item.ItemSawSC.chargeOf(conv) == 50000,
+                "Singular station: an Exo saw in the tool slot converts to a level-1 Singular saw, the charge kept");
+        com.sc.item.ItemSawSC.setVortexSize(sSaw, 9);
+        check(com.sc.item.SawLogicSC.vortexTakes(net.minecraft.init.Blocks.log, 0) && com.sc.item.SawLogicSC.vortexTakes(net.minecraft.init.Blocks.leaves, 0)
+                        && com.sc.item.SawLogicSC.vortexTakes(net.minecraft.init.Blocks.tallgrass, 1)
+                        && !com.sc.item.SawLogicSC.vortexTakes(net.minecraft.init.Blocks.stone, 0) && !com.sc.item.SawLogicSC.vortexTakes(net.minecraft.init.Blocks.chest, 0)
+                        && !com.sc.item.SawLogicSC.vortexTakes(net.minecraft.init.Blocks.dirt, 0)
+                        && com.sc.item.ItemSawSC.vortexSize(sSaw) == 9 && com.sc.item.SawLogicSC.vortexCooldown(12) == 20 && com.sc.item.SawLogicSC.vortexCooldown(9) == 0,
+                "Singular saw vortex: takes logs, leaves, grass - never stone, dirt, chests; size stored; only 12x12 cools down");
     }
 
     /** Singular blade & drill, station (docs/plan-singular-tools.md). */

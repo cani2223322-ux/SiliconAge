@@ -729,7 +729,7 @@ public final class DrillLogicSC {
         boolean cross = l[3] != p.worldObj.provider.dimensionId;
         World lw = p.worldObj;
         if (cross) {
-            if (!on(p, drill, DrillFeature.CROSS_LINK)) {
+            if (!(ItemSawSC.isSaw(drill) ? SawLogicSC.on(p, drill, com.sc.util.SawFeature.CROSS_LINK) : on(p, drill, DrillFeature.CROSS_LINK))) {
                 return null;                                      // the old link: this dimension only
             }
             lw = net.minecraftforge.common.DimensionManager.getWorld(l[3]);   // null: that dimension isn't loaded
@@ -996,10 +996,10 @@ public final class DrillLogicSC {
 
     /** Level points: one per BLOCKS_PER_POINT natural (not player-placed) blocks the Singular drill digs (any mode; the rest kept in its NBT). */
     static void addDug(EntityPlayer p, ItemStack drill, int blocks) {
-        if (blocks <= 0 || !ToolLevelSC.isDrill(drill) || p.capabilities.isCreativeMode) {
+        if (blocks <= 0 || !(ToolLevelSC.isDrill(drill) || ToolLevelSC.isSaw(drill)) || p.capabilities.isCreativeMode) {   // the Singular saw counts the same way
             return;
         }
-        int[] r = DrillZoneSC.accrue(ItemDrillSC.digCounter(drill), blocks, DrillFeature.BLOCKS_PER_POINT);
+        int[] r = DrillZoneSC.accrue(ItemDrillSC.digCounter(drill), blocks, ToolLevelSC.isSaw(drill) ? com.sc.util.SawFeature.BLOCKS_PER_POINT : DrillFeature.BLOCKS_PER_POINT);
         ItemDrillSC.setDigCounter(drill, r[1]);
         if (r[0] > 0) {
             ToolLevelSC.addPoints(drill, r[0]);
@@ -1008,7 +1008,7 @@ public final class DrillLogicSC {
 
     /** Natural stone into crumb units: STONE_DIV blocks make one, the rest kept in the drill. */
     static long stoneUnits(ItemStack drill, int stone) {
-        if (stone <= 0 || !ToolLevelSC.isDrill(drill)) {
+        if (stone <= 0 || !(ToolLevelSC.isDrill(drill) || ToolLevelSC.isSaw(drill))) {
             return 0;
         }
         int[] r = DrillZoneSC.accrue(ItemDrillSC.stoneCounter(drill), stone, ItemSingularCrumbSC.STONE_DIV);
@@ -1018,7 +1018,7 @@ public final class DrillLogicSC {
 
     /** Singularity crumbs: one per CRUMB_BLOCKS units (the rest kept in the drill), into the inventory or dropped at the player. */
     static void addCrumbs(EntityPlayer p, ItemStack drill, long units) {
-        if (units <= 0 || !ToolLevelSC.isDrill(drill) || p.capabilities.isCreativeMode || ModItems.singularCrumb == null) {
+        if (units <= 0 || !(ToolLevelSC.isDrill(drill) || ToolLevelSC.isSaw(drill)) || p.capabilities.isCreativeMode || ModItems.singularCrumb == null) {
             return;
         }
         int[] r = DrillZoneSC.accrue(ItemDrillSC.crumbCounter(drill), units, ItemSingularCrumbSC.CRUMB_BLOCKS);
