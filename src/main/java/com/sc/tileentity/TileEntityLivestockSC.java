@@ -34,6 +34,12 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
     /** Chickens (2026-12-05, the user's addition): seeds, breeding and slaughter; the eggs in the zone go to the output. */
     public static final int MODE_SHEEP = 0, MODE_COWS = 1, MODE_PIGS = 2, MODE_CHICKENS = 3, MODES = 4;
     public static final int MIN_LIMIT = 2, MAX_LIMIT = 40, DEFAULT_LIMIT = 10;
+    /**
+     * «Откорм» (2026-12-06, the user's idea): the limit is the herd of adults kept, and LITTER young are raised over it - pairs are
+     * fed while adults + young stay under herd + litter, the adults over the herd (the grown young) are slaughtered: meat without end,
+     * the animals never past herd + litter. Not for sheep (no mutton in 1.7.10).
+     */
+    public static final int MIN_LITTER = 1, MAX_LITTER = 40, DEFAULT_LITTER = 8;
     public static final int BASE_SIZE = 9, RANGE_STEP = 2, MAX_RANGE_MODULES = 2, ZONE_DY = 2;
     public static final int MAX_OFFSET = 8, MAX_OFFSET_Y = 4;
     /** EU: shearing a sheep, feeding a pair, one slaughter. */
@@ -52,10 +58,12 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
     private final ItemStack[] slots = new ItemStack[ALL_SLOTS];
     private ForgeDirection facing = ForgeDirection.NORTH;
     private int mode = MODE_SHEEP, limit = DEFAULT_LIMIT, offX, offY, offZ;
+    private boolean fatten;
+    private int litter = DEFAULT_LITTER;
     /** World tick the zone frame goes out at (0: not shown). */
     private long showUntil;
     /** Screen copies (the server's live, the client's synced). */
-    private int status, inZone;
+    private int status, inZone, young;
     private boolean showing;
 
     public TileEntityLivestockSC() {
@@ -94,6 +102,45 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
     public void changeLimit(int by) {
         limit = Math.max(MIN_LIMIT, Math.min(MAX_LIMIT, limit + by));
         markDirty();
+    }
+
+    /** «Откорм» on (never in the sheep mode - the switch is there, the work is the plain limit's). */
+    public boolean isFatten() {
+        return fatten;
+    }
+
+    public boolean fattening() {
+        return fatten && mode != MODE_SHEEP;
+    }
+
+    public void toggleFatten() {
+        fatten = !fatten;
+        markDirty();
+    }
+
+    public int getLitter() {
+        return litter;
+    }
+
+    public void changeLitter(int by) {
+        litter = Math.max(MIN_LITTER, Math.min(MAX_LITTER, litter + by));
+        markDirty();
+    }
+
+    /** Most animals the pen holds: the limit, with «Откорм» the herd and its young. */
+    public int ceiling() {
+        return fattening() ? limit + litter : limit;
+    }
+
+    /** Whether a pair may be fed: the herd and the babies on the way (inLove / 2) under the ceiling. */
+    public static boolean breedRoom(int herd, int inLove, int ceiling) {
+        return herd + (inLove + 1) / 2 < ceiling;
+    }
+
+    /** Whether one goes to slaughter: «Откорм» - adults over the herd; else the whole herd (babies too) over the limit; never below KEEP_AT_LEAST. */
+    public static boolean overHerd(boolean fatten, int herd, int adults, int limit) {
+        int n = fatten ? adults : herd;
+        return n > limit && n > KEEP_AT_LEAST;
     }
 
     public int getOffset(int axis) {
@@ -167,20 +214,27 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
         return inZone;
     }
 
-    /** Status, animals in the zone, the shown flag - one number for the screen's sync. */
+    /** The young (babies) of the mode's animals in the zone. */
+    public int getYoung() {
+        return young;
+    }
+
+    /** Status, animals in the zone (12 bits), the shown flag, the young (6 bits) - one number for the screen's sync. */
     public int screenFlags() {
-        return (status & 0xFF) | (Math.min(inZone, 0xFFFF) << 8) | (isShowing() ? 1 << 24 : 0);
+        return (status & 0xFF) | (Math.min(inZone, 0xFFF) << 8) | (isShowing() ? 1 << 20 : 0) | (Math.min(young, 63) << 21);
     }
 
     public void setScreenClient(int flags) {
         status = flags & 0xFF;
-        inZone = (flags >> 8) & 0xFFFF;
-        showing = (flags & (1 << 24)) != 0;
+        inZone = (flags >> 8) & 0xFFF;
+        showing = (flags & (1 << 20)) != 0;
+        young = (flags >> 21) & 63;
     }
 
-    /** Mode, limit and the offsets packed (offsets +16 each, 5 bits). */
+    /** Mode, limit and the offsets packed (offsets +16 each, 5 bits), «Откорм» (bit 23) and the litter (6 bits). */
     public int settingsFlags() {
-        return mode | (limit << 2) | ((offX + 16) << 8) | ((offY + 16) << 13) | ((offZ + 16) << 18);
+        return mode | (limit << 2) | ((offX + 16) << 8) | ((offY + 16) << 13) | ((offZ + 16) << 18) | (fatten ? 1 << 23 : 0)
+                | (litter << 24);
     }
 
     public void setSettingsClient(int f) {
@@ -189,6 +243,8 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
         offX = ((f >> 8) & 31) - 16;
         offY = ((f >> 13) & 31) - 16;
         offZ = ((f >> 18) & 31) - 16;
+        fatten = (f & (1 << 23)) != 0;
+        litter = (f >> 24) & 0x3F;
     }
 
     // ------------------------------------------------------------------ the zone
@@ -421,6 +477,10 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
     private void work() {
         List<net.minecraft.entity.passive.EntityAnimal> herd = herd();
         inZone = herd.size();
+        young = 0;
+        for (net.minecraft.entity.passive.EntityAnimal a : herd) {
+            young += a.isChild() ? 1 : 0;
+        }
         if (!switchedOn()) {
             status = ST_OFF;
             return;
@@ -467,7 +527,7 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
         for (net.minecraft.entity.passive.EntityAnimal a : herd) {
             inLove += a.isInLove() ? 1 : 0;
         }
-        if (herd.size() + (inLove + 1) / 2 < limit) {
+        if (breedRoom(herd.size(), inLove, ceiling())) {          // «Откорм»: the herd and its young
             net.minecraft.entity.passive.EntityAnimal[] pair = pair(herd);
             if (pair != null) {
                 if (feedCount() < 2) {
@@ -484,8 +544,8 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
                 }
             }
         }
-        // slaughter: cows, pigs, chickens over the limit, one a round
-        if (mode != MODE_SHEEP && herd.size() > limit && herd.size() > KEEP_AT_LEAST) {
+        // slaughter: cows, pigs, chickens over the limit, one a round («Откорм»: the adults over the herd - the grown young)
+        if (mode != MODE_SHEEP && overHerd(fattening(), herd.size(), herd.size() - young, limit)) {
             net.minecraft.entity.passive.EntityAnimal v = victim(herd);
             if (v != null) {
                 if (freeOutputSlots() < SLAUGHTER_ROOM) {
@@ -842,7 +902,7 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
         if (getEnergyStored() > 0) {
             nbt.setInteger("EnergySC", getEnergyStored());
         }
-        if (mode != MODE_SHEEP || limit != DEFAULT_LIMIT || offX != 0 || offY != 0 || offZ != 0) {
+        if (mode != MODE_SHEEP || limit != DEFAULT_LIMIT || offX != 0 || offY != 0 || offZ != 0 || fatten || litter != DEFAULT_LITTER) {
             writeSettings(nbt);
         }
         return nbt;
@@ -871,6 +931,8 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
         nbt.setInteger("HerdMode", mode);
         nbt.setInteger("HerdLimit", limit);
         nbt.setIntArray("HerdOffset", new int[]{offX, offY, offZ});
+        nbt.setBoolean("HerdFatten", fatten);
+        nbt.setInteger("HerdLitter", litter);
     }
 
     private void readSettings(NBTTagCompound nbt) {
@@ -882,6 +944,8 @@ public class TileEntityLivestockSC extends TileEntityEnergyBase implements ISide
             offY = clamp(o[1], MAX_OFFSET_Y);
             offZ = clamp(o[2], MAX_OFFSET);
         }
+        fatten = nbt.getBoolean("HerdFatten");
+        litter = nbt.hasKey("HerdLitter") ? Math.max(MIN_LITTER, Math.min(MAX_LITTER, nbt.getInteger("HerdLitter"))) : DEFAULT_LITTER;
     }
 
     // ------------------------------------------------------------------ saving, and what clients see

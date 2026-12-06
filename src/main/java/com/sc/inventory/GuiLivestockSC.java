@@ -25,6 +25,8 @@ public class GuiLivestockSC extends GuiContainer {
     /** The right column: its left edge, the − / + buttons' x. */
     private static final int RX = 138, MINUS_X = 166, PLUS_X = 194, BTN = 12, BTN_H = 10;
     private static final int LIMIT_Y = 47, ZONE_Y = 59, OFF_Y = 70, OFF_STEP = 11, CTRL_Y = 104;
+    /** «Откорм»: the switch (left, under the feed), the litter row (in place of the count line), the count line (left, under the switch). */
+    private static final int FATTEN_X = 14, FATTEN_Y = 96, FATTEN_W = 54, LITTER_Y = 57, COUNT_Y = 107;
     private static final String[] AXES = {"X", "Y", "Z"};
 
     public GuiLivestockSC(InventoryPlayer inv, TileEntityLivestockSC te) {
@@ -52,6 +54,10 @@ public class GuiLivestockSC extends GuiContainer {
             buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerLivestockSC.BTN_OFFSET + a * 2, x + MINUS_X, by, BTN, BTN_H, "-"));
             buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerLivestockSC.BTN_OFFSET + a * 2 + 1, x + PLUS_X, by, BTN, BTN_H, "+"));
         }
+        // «Откорм» (2026-12-06): the switch under the feed (where the sheep's shears go - not for sheep), the litter in the zone row
+        buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerLivestockSC.BTN_FATTEN, x + FATTEN_X, y + FATTEN_Y, FATTEN_W, 10, ""));
+        buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerLivestockSC.BTN_LITTER_DOWN, x + MINUS_X, y + LITTER_Y, BTN, BTN_H, "-"));
+        buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerLivestockSC.BTN_LITTER_UP, x + PLUS_X, y + LITTER_Y, BTN, BTN_H, "+"));
         buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerLivestockSC.BTN_CENTRE, x + RX, y + CTRL_Y, 33, 10, ""));
         buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerLivestockSC.BTN_SHOW, x + RX + 35, y + CTRL_Y, 33, 10, ""));
         refresh();
@@ -67,6 +73,11 @@ public class GuiLivestockSC extends GuiContainer {
                 b.displayString = Lang.tr("sc.livestock.btn.centre");
             } else if (b.id == ContainerLivestockSC.BTN_SHOW) {
                 b.displayString = (te.isShowing() ? "§a" : "") + Lang.tr("sc.livestock.btn.show");
+            } else if (b.id == ContainerLivestockSC.BTN_FATTEN) {
+                b.visible = te.getMode() != TileEntityLivestockSC.MODE_SHEEP;
+                b.displayString = (te.isFatten() ? "§a" : "§7") + Lang.tr(te.isFatten() ? "sc.livestock.btn.fatten" : "sc.livestock.btn.limitmode");
+            } else if (b.id == ContainerLivestockSC.BTN_LITTER_DOWN || b.id == ContainerLivestockSC.BTN_LITTER_UP) {
+                b.visible = te.fattening();
             }
         }
         // the shears slot: only in the sheep mode
@@ -107,7 +118,7 @@ public class GuiLivestockSC extends GuiContainer {
                     te.getStackInSlot(TileEntityLivestockSC.FIRST_OUT + i) != null);
         }
         rect(x + RX - 4, y + 47, 1, 66, 0xFF1E3444);              // the right column's divider
-        int limit = te.getLimit(), n = te.getInZone();              // the herd bar: how full the pen is
+        int limit = te.ceiling(), n = te.getInZone();              // the herd bar: how full the pen is («Откорм»: herd + young)
         GuiHoloSC.bar(x + RX, y + ZONE_Y + 9, 68, 1, Math.min(1F, n / (float) Math.max(1, limit)), 20,
                 n > limit ? 0xFFFFB040 : 0xFF5AE66E);
         GuiEnergyGaugeSC.draw(x + GuiBigSC.GAUGE_X, y + GuiPowerSC.GAUGE_Y, GuiBigSC.GAUGE_W, GuiPowerSC.GAUGE_H,
@@ -163,10 +174,18 @@ public class GuiLivestockSC extends GuiContainer {
             fit(Lang.tr("sc.livestock.shears"), ContainerLivestockSC.SHEARS_X + 20, ContainerLivestockSC.SHEARS_Y + 4, 40, dim);
         }
         // right: the limit, the count, the offsets
-        fit(Lang.tr("sc.livestock.limit"), RX, LIMIT_Y + 1, 26, dim);
+        boolean fat = te.fattening();
+        fit(Lang.tr(fat ? "sc.livestock.herd" : "sc.livestock.limit"), RX, LIMIT_Y + 1, 26, dim);
         centred(String.valueOf(te.getLimit()), MINUS_X + BTN, LIMIT_Y + 1, PLUS_X - MINUS_X - BTN, c);
         int n = te.getInZone();
-        fit(Lang.tr("sc.livestock.inzone", n, te.getLimit()), RX, ZONE_Y, 68, n > te.getLimit() ? GuiHoloSC.WARN : c);
+        if (fat) {
+            // «Откорм»: the litter where the count was; the count - adults and young - under the switch on the left
+            fit(Lang.tr("sc.livestock.litter"), RX, LITTER_Y + 1, 26, dim);
+            centred(String.valueOf(te.getLitter()), MINUS_X + BTN, LITTER_Y + 1, PLUS_X - MINUS_X - BTN, c);
+            fit(Lang.tr("sc.livestock.count", n - te.getYoung(), te.getYoung()), FATTEN_X, COUNT_Y, 56, n > te.ceiling() ? GuiHoloSC.WARN : c);
+        } else {
+            fit(Lang.tr("sc.livestock.inzone", n, te.getLimit()), RX, ZONE_Y, 68, n > te.getLimit() ? GuiHoloSC.WARN : c);
+        }
         for (int a = 0; a < 3; a++) {
             int oy = OFF_Y + a * OFF_STEP, v = te.getOffset(a);
             fit(Lang.tr("sc.livestock.offset", AXES[a]), RX, oy + 1, 26, dim);
@@ -197,7 +216,12 @@ public class GuiLivestockSC extends GuiContainer {
                 GuiButton b = (GuiButton) o;
                 if (mx >= b.xPosition - guiLeft && my >= b.yPosition - guiTop && mx < b.xPosition - guiLeft + b.width
                         && my < b.yPosition - guiTop + b.height) {
+                    if (!b.visible) {
+                        continue;
+                    }
                     String key = b.id == ContainerLivestockSC.BTN_SHOW ? "sc.livestock.tip.show"
+                            : b.id == ContainerLivestockSC.BTN_FATTEN ? "sc.livestock.tip.fatten"
+                            : b.id == ContainerLivestockSC.BTN_LITTER_DOWN || b.id == ContainerLivestockSC.BTN_LITTER_UP ? "sc.livestock.tip.litter"
                             : b.id == ContainerLivestockSC.BTN_CENTRE ? "sc.livestock.tip.centre"
                             : b.id >= ContainerLivestockSC.BTN_MODE && b.id < ContainerLivestockSC.BTN_MODE + TileEntityLivestockSC.MODES
                             ? "sc.livestock.tip.mode." + (b.id - ContainerLivestockSC.BTN_MODE) : null;

@@ -14,7 +14,7 @@ public class ContainerLivestockSC extends Container {
 
     /** BTN_MODE + mode; BTN_OFFSET + axis * 2 (+1: plus). */
     public static final int BTN_POWER = 10, BTN_REDSTONE = 11, BTN_MODE = 20, BTN_LIMIT_DOWN = 30, BTN_LIMIT_UP = 31,
-            BTN_OFFSET = 40, BTN_CENTRE = 50, BTN_SHOW = 51;
+            BTN_OFFSET = 40, BTN_CENTRE = 50, BTN_SHOW = 51, BTN_FATTEN = 32, BTN_LITTER_DOWN = 33, BTN_LITTER_UP = 34;
     /** Item coordinates: the feed 3 x 2, the shears under it, the output 3 x 3. */
     public static final int FEED_X = 14, FEED_Y = 57, SHEARS_X = 14, SHEARS_Y = 96, OUT_X = 76, OUT_Y = 57;
     /** Where the shears slot hides while the mode isn't sheep. */
@@ -89,6 +89,9 @@ public class ContainerLivestockSC extends Container {
             case BTN_REDSTONE: te.setRedstoneMode((te.getRedstoneMode() + 1) % 3); return true;
             case BTN_LIMIT_DOWN: te.changeLimit(-1); return true;
             case BTN_LIMIT_UP: te.changeLimit(1); return true;
+            case BTN_FATTEN: te.toggleFatten(); return true;
+            case BTN_LITTER_DOWN: te.changeLitter(-1); return true;
+            case BTN_LITTER_UP: te.changeLitter(1); return true;
             case BTN_CENTRE: te.centre(); return true;
             case BTN_SHOW: te.toggleShow(player); return true;
             default: return false;

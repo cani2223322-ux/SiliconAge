@@ -5671,6 +5671,26 @@ public final class SelfTestSC {
                         && !com.sc.tileentity.TileEntityLivestockSC.feeds(3, wheat) && ls.zoneSize() == 9
                         && ls.canInsertItem(0, seeds, 1) && !ls.canInsertItem(0, wheat, 1) && ls.isItemValidForSlot(0, wheat),
                 "livestock controller: settings sync, limit 2..40, offsets ±8 / ±4, feed per mode (tubes only the mode's), zone 9");
+        // «Откорм» (2026-12-06): the switch and the litter synced, the ceiling herd + litter, breeding under it, slaughter of adults over the herd
+        com.sc.tileentity.TileEntityLivestockSC lf = new com.sc.tileentity.TileEntityLivestockSC(), lg = new com.sc.tileentity.TileEntityLivestockSC();
+        lf.setMode(com.sc.tileentity.TileEntityLivestockSC.MODE_PIGS);
+        lf.changeLimit(6);                                   // 16
+        lf.toggleFatten();
+        lf.changeLitter(100);                                // 40
+        lf.changeLitter(-32);                                // 8
+        lf.changeOffset(0, -8);
+        lg.setSettingsClient(lf.settingsFlags());
+        lg.setScreenClient(lf.screenFlags() | (5 << 21) | (24 << 8));
+        net.minecraft.nbt.NBTTagCompound fnbt = lf.writeToItem();
+        com.sc.tileentity.TileEntityLivestockSC lh = new com.sc.tileentity.TileEntityLivestockSC();
+        lh.readFromItem(fnbt);
+        boolean sheepOff = new com.sc.tileentity.TileEntityLivestockSC() {{ toggleFatten(); }}.ceiling() == com.sc.tileentity.TileEntityLivestockSC.DEFAULT_LIMIT;
+        check(lg.isFatten() && lg.getLitter() == 8 && lg.getLimit() == 16 && lg.getMode() == 2 && lg.getOffset(0) == -8 && lg.ceiling() == 24
+                        && lg.getYoung() == 5 && lg.getInZone() == 24 && lh.isFatten() && lh.getLitter() == 8 && sheepOff
+                        && com.sc.tileentity.TileEntityLivestockSC.breedRoom(23, 0, 24) && !com.sc.tileentity.TileEntityLivestockSC.breedRoom(23, 2, 24)
+                        && com.sc.tileentity.TileEntityLivestockSC.overHerd(true, 24, 17, 16) && !com.sc.tileentity.TileEntityLivestockSC.overHerd(true, 24, 16, 16)
+                        && com.sc.tileentity.TileEntityLivestockSC.overHerd(false, 17, 10, 16) && !com.sc.tileentity.TileEntityLivestockSC.overHerd(true, 3, 2, 1),
+                "livestock fattening: switch + litter synced and saved, ceiling herd + litter (not for sheep), breeding under it, slaughter of adults over the herd");
         // the Autofarm (2026-12-05): settings packed for the screen, the crop of each cell per mode, seeds / fertiliser slots
         com.sc.tileentity.TileEntityAutofarmSC af = new com.sc.tileentity.TileEntityAutofarmSC(), ac = new com.sc.tileentity.TileEntityAutofarmSC();
         af.setMode(com.sc.tileentity.TileEntityAutofarmSC.MODE_SHARES);
