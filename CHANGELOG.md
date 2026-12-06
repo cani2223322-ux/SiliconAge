@@ -3,7 +3,13 @@
 Изменения, которые ещё не вышли в релизе, копятся в разделе «Не выпущено»; при следующем релизе он станет его описанием.
 Changes not yet released collect under "Unreleased"; at the next release it becomes its notes.
 
-## Не выпущено / Unreleased — готовится 0.2.7-beta
+## Не выпущено / Unreleased — готовится 0.2.8-beta
+
+### Русский
+
+### English
+
+## 0.2.7-beta — 2026-12-06
 
 ### Русский
 
