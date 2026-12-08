@@ -1491,6 +1491,7 @@ public final class SelfTestSC {
                 && rig.isItemValidForSlot(fu, qm.stackOf(com.sc.item.ItemQuarryModuleSC.Kind.DEEP_SCAN))
                 && qlv.isItemValidForSlot(fu, qm.stackOf(com.sc.item.ItemQuarryModuleSC.Kind.TRASH));
         boolean mTrash = com.sc.tileentity.TileEntityQuarrySC.trash(new ItemStack(net.minecraft.init.Blocks.cobblestone))
+                && com.sc.tileentity.TileEntityQuarrySC.trash(new ItemStack(net.minecraft.init.Blocks.sandstone, 1, 2))
                 && !com.sc.tileentity.TileEntityQuarrySC.trash(new ItemStack(net.minecraft.init.Blocks.diamond_ore))
                 && com.sc.tileentity.TileEntityQuarrySC.built(net.minecraft.init.Blocks.planks)
                 && !com.sc.tileentity.TileEntityQuarrySC.built(net.minecraft.init.Blocks.stone);

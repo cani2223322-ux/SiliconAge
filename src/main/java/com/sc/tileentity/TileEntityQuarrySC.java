@@ -1788,7 +1788,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         }
         Block b = Block.getBlockFromItem(s.getItem());
         if (b == Blocks.cobblestone || b == Blocks.stone || b == Blocks.dirt || b == Blocks.gravel || b == Blocks.sand
-                || b == Blocks.netherrack || b == Blocks.grass || b == Blocks.end_stone) {
+                || b == Blocks.netherrack || b == Blocks.grass || b == Blocks.end_stone || b == Blocks.sandstone) {   // sandstone: 2026-12-09
             return true;
         }
         if (b != null && b == com.sc.dim.SubstrateBlocksSC.rock) {
