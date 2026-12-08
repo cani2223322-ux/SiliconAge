@@ -391,8 +391,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
                 passStuck |= s.stackSize > 0;
             } else {
                 int line = NODE_LINE[node];
+                // a reagent (magnesium ingots) has its own cap, KEEP: the line's backlog - the ilmenite waiting for it - mustn't keep it out
                 if (most > 0 && !resting(line) && waiting[node] < (KEEP[f] > 0 ? KEEP[f] : QUEUE + 4 * chainBoost)
-                        && backlog[line] < BACKLOG + 8 * chainBoost) {
+                        && (KEEP[f] > 0 || backlog[line] < BACKLOG + 8 * chainBoost)) {
                     int n = Math.min(most, s.stackSize);
                     most -= n;
                     waiting[node] += n;

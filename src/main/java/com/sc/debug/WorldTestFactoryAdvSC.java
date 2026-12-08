@@ -51,12 +51,15 @@ public class WorldTestFactoryAdvSC {
         ticks++;
         if (ticks == 40) {
             build(w);
-            c2 = build(w, X2, true);
+            c2 = build(w, X2, true);                          // no kiln: titanium mustn't need one
         }
         if (ticks == 50) {
             structure(w);
             feed(w);
             feedIngots(w);
+        }
+        if (c2 != null && ticks == 2500) {
+            feedMagnesium(w);                                // after the ilmenite has filled the line (the 2026-12-09 deadlock)
         }
         if (c2 != null && ticks > 50 && ticks < 5200) {
             c2.setEnergyStoredClient(c2.getMaxEnergyStored());
@@ -118,15 +121,23 @@ public class WorldTestFactoryAdvSC {
         c2.changeOrder(TITANIUM, 8);
         ((TileEntityFactoryHatchSC) w.getTileEntity(X2 + S, Y + 1, Z + 3)).fill(ForgeDirection.EAST, new FluidStack(FluidRegistry.WATER, 16000), true);
         IInventory hatch = (IInventory) w.getTileEntity(X2, Y + 1, Z + 3);
-        ItemStack mg = ModItems.ingot.stackOf(Material.MAGNESIUM);
-        mg.stackSize = 8;
-        ItemStack[] in = {ore(OreEntry.ILMENITE, 6), mg, ore(OreEntry.HALITE, 16), new ItemStack(Items.coal, 32)};
+        ItemStack[] in = {ore(OreEntry.ILMENITE, 64), ore(OreEntry.ILMENITE, 64), ore(OreEntry.ILMENITE, 64), ore(OreEntry.HALITE, 32), new ItemStack(Items.coal, 64)};
         int left = 0;
         for (ItemStack s : in) {
             left += com.sc.util.InvUtilSC.insert(hatch, ForgeDirection.EAST, s);
         }
         System.out.println("[SC-WORLDTEST] " + (left == 0 && c2.formed() ? "PASS" : "FAIL") + " improved factory without a kiln: formed "
                 + c2.formed() + ", hatch left " + left + ", the titanium line " + c2.info(TITANIUM, INFO_STATE));
+    }
+
+    /** The magnesium comes when the titanium line is already full of ilmenite waiting for it. */
+    private void feedMagnesium(World w) {
+        IInventory hatch = (IInventory) w.getTileEntity(X2, Y + 1, Z + 3);
+        ItemStack mg = ModItems.ingot.stackOf(Material.MAGNESIUM);
+        mg.stackSize = 16;
+        int left = com.sc.util.InvUtilSC.insert(hatch, ForgeDirection.EAST, mg);
+        System.out.println("[SC-WORLDTEST] " + (left == 0 ? "PASS" : "FAIL") + " improved factory: magnesium ingots into a full titanium line, left "
+                + left + ", in work " + c2.inWork() + ", the line " + c2.info(TITANIUM, INFO_STATE));
     }
 
     private void checkIngots() {
