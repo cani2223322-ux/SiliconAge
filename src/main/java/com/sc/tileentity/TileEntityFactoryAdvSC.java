@@ -57,7 +57,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
             DUST_AT = {OUT, MG_CELL, AL_CELL, OUT, TI_REACT};
     /** What a line can't do without. */
     private static final int[][] NEEDS = {{K_CRUSHER}, {K_CRUSHER, K_KILN, K_CELL}, {K_CRUSHER, K_CENTRIFUGE, K_CELL}, {K_CRUSHER, K_BLAST},
-            {K_CRUSHER, K_CENTRIFUGE, K_KILN, K_CELL, K_REACTOR, K_BLAST}};
+            {K_CRUSHER, K_CENTRIFUGE, K_CELL, K_REACTOR, K_BLAST}};    // 2026-12-09: no kiln - magnesium ingots may come ready (the kiln is the magnesite's)
 
     /** What an item is here. */
     private static final int F_OTHER = 0, F_ORE = 1, F_CRUSHED = 2, F_DUST = 3, F_COAL = 4, F_CARBON = 5, F_HALITE = 6, F_IRON = 7, F_MG = 8, FORMS = 9;
@@ -189,8 +189,8 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         if (is(s, new ItemStack(Items.iron_ingot))) {
             return F_IRON;
         }
-        if (is(s, ModItems.ingot.stackOf(Material.MAGNESIUM))) {
-            return F_MG;
+        if (is(s, ModItems.ingot.stackOf(Material.MAGNESIUM)) || hasOreName(s, "ingotMagnesium")) {
+            return F_MG;                                         // any mod's magnesium ingot (Industrial Upgrade's too)
         }
         if (hasOrePrefix(s, "ore")) {
             MachineRecipe r = recipe(ORE_CRUSH, s);

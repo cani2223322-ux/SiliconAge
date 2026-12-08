@@ -38,6 +38,9 @@ public class WorldTestFactoryAdvSC {
     private final WorldTestChunksSC chunks = new WorldTestChunksSC();
     private int ticks, done;
     private TileEntityFactoryAdvSC c;
+    /** 2026-12-09: a second plant, no kiln, magnesium ingots instead of magnesite (X2: 20 blocks east). */
+    private static final int X2 = X + 20;
+    private TileEntityFactoryAdvSC c2;
 
     @SubscribeEvent
     public void onTick(TickEvent.ServerTickEvent e) {
@@ -48,10 +51,18 @@ public class WorldTestFactoryAdvSC {
         ticks++;
         if (ticks == 40) {
             build(w);
+            c2 = build(w, X2, true);
         }
         if (ticks == 50) {
             structure(w);
             feed(w);
+            feedIngots(w);
+        }
+        if (c2 != null && ticks > 50 && ticks < 5200) {
+            c2.setEnergyStoredClient(c2.getMaxEnergyStored());
+        }
+        if (c2 != null && ticks == 5100) {
+            checkIngots();
         }
         if (c != null && ticks > 50 && ticks < 5200) {
             c.setEnergyStoredClient(c.getMaxEnergyStored());
@@ -65,6 +76,10 @@ public class WorldTestFactoryAdvSC {
     }
 
     private void build(World w) {
+        c = build(w, X, false);
+    }
+
+    private TileEntityFactoryAdvSC build(World w, int X, boolean noKiln) {
         chunks.hold(w, X - 1, Z - 1, X + S + 1, Z + S + 1);
         for (int x = X - 1; x <= X + S + 1; x++) {
             for (int z = Z - 1; z <= Z + S + 1; z++) {
@@ -84,12 +99,45 @@ public class WorldTestFactoryAdvSC {
         w.setBlock(X + S, Y + 1, Z + 3, ModBlocks.factoryAdv, BlockFactorySC.FLUID_HATCH, 3);
         w.setBlock(X, Y, Z, ModBlocks.factoryAdv, BlockFactorySC.SOCKET, 3);
         for (int k = 0; k < KINDS * 2; k++) {
+            if (noKiln && k % KINDS == K_KILN) {
+                continue;
+            }
             MachineType t = typeOf(k % KINDS);
             w.setBlock(X + 1 + k % 5, Y + 1, Z + 1 + k / 5, BlockMachineSC.blockFor(t), BlockMachineSC.metaFor(t), 3);
         }
         w.setBlock(X + 5, Y + 1, Z + 5, ModBlocks.disposalTank, 0, 3);
-        c = (TileEntityFactoryAdvSC) w.getTileEntity(X + 3, Y + 1, Z);
-        c.setFacing(2);
+        TileEntityFactoryAdvSC made = (TileEntityFactoryAdvSC) w.getTileEntity(X + 3, Y + 1, Z);
+        made.setFacing(2);
+        return made;
+    }
+
+    /** No kiln, no magnesite: ilmenite, our and the dictionary's magnesium ingots, halite, coal, water - titanium all the same. */
+    private void feedIngots(World w) {
+        c2.scanForTest();
+        c2.setInventorySlotContents(TileEntityFactorySC.FIRST_UPGRADE, new ItemStack(ModItems.upgrade, 8, UpgradeType.OVERCLOCKER.ordinal()));
+        c2.changeOrder(TITANIUM, 8);
+        ((TileEntityFactoryHatchSC) w.getTileEntity(X2 + S, Y + 1, Z + 3)).fill(ForgeDirection.EAST, new FluidStack(FluidRegistry.WATER, 16000), true);
+        IInventory hatch = (IInventory) w.getTileEntity(X2, Y + 1, Z + 3);
+        ItemStack mg = ModItems.ingot.stackOf(Material.MAGNESIUM);
+        mg.stackSize = 8;
+        ItemStack[] in = {ore(OreEntry.ILMENITE, 6), mg, ore(OreEntry.HALITE, 16), new ItemStack(Items.coal, 32)};
+        int left = 0;
+        for (ItemStack s : in) {
+            left += com.sc.util.InvUtilSC.insert(hatch, ForgeDirection.EAST, s);
+        }
+        System.out.println("[SC-WORLDTEST] " + (left == 0 && c2.formed() ? "PASS" : "FAIL") + " improved factory without a kiln: formed "
+                + c2.formed() + ", hatch left " + left + ", the titanium line " + c2.info(TITANIUM, INFO_STATE));
+    }
+
+    private void checkIngots() {
+        int ti = 0;
+        for (int i = TileEntityFactorySC.FIRST_OUT; i < TileEntityFactorySC.FIRST_FILTER; i++) {
+            ItemStack s = c2.getStackInSlot(i);
+            ti += s != null && s.isItemEqual(ModItems.ingot.stackOf(Material.TITANIUM)) ? s.stackSize : 0;
+        }
+        boolean ok = ti >= 8;
+        System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " improved factory, magnesium ingots and no kiln: titanium " + ti
+                + ", states " + c2.info(TITANIUM, INFO_STATE) + " " + c2.info(MAGNESIUM, INFO_STATE) + (ok ? "" : " - " + c2.debugState()));
     }
 
     private void structure(World w) {

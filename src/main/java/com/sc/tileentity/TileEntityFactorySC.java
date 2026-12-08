@@ -1182,6 +1182,19 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         return false;
     }
 
+    /** Registered in the ore dictionary under exactly this name. */
+    public static boolean hasOreName(ItemStack s, String name) {
+        if (s == null || s.getItem() == null) {
+            return false;
+        }
+        for (int id : OreDictionary.getOreIDs(s)) {
+            if (OreDictionary.getOreName(id).equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The group a machine belongs to (-1: has no place here). */
     int groupOf(MachineType t) {
         for (int k = 0; k < stageCount.length; k++) {
