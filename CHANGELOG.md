@@ -12,6 +12,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Энергопередатчик: два слота для модулей — Трансформаторный модуль (вход на уровень выше за каждый, можно стопкой) и Универсальный модуль трансформатора (любое напряжение). Теперь передатчик можно ставить на линию выше своего уровня без взрыва и без трансформатора.
 - Беспроводная энергия: дальность передатчика и приёмника вдвое больше (LV 32, MV 64, HV 128, EV 256, IV 512, QV 1024 блока; XV и SV — всё измерение), потери на LV–EV вдвое меньше (1% на 16 блоков, на EV — на 24), а связь уровня IV и выше работает без потерь.
 - Улучшенный завод переработки: титановой линии хватает готовых слитков магния — любого мода (Silicon Age, Industrial Upgrade и других, по словарю руд), без магнезита и без Обжиговой печи (печь нужна только чтобы делать магний из магнезита). Состояние линии теперь «Нет магния», подсказка — «положите слитки магния или магнезит».
+- Порошок оксида алюминия можно получить и из слитка: Обжиговая печь обжигает алюминиевый слиток любого мода в 1 порошок оксида (200 тиков). Размножения нет — электролизёр делает из порошка обратно один слиток.
 
 ### English
 
@@ -20,6 +21,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Energy Transmitter: two module slots - the Transformer Module (one tier higher input each, a stack works) and the Universal Transformer Module (any voltage). A transmitter can now sit on a line above its own tier without exploding and without a transformer.
 - Wireless energy: transmitters and receivers reach twice as far (LV 32, MV 64, HV 128, EV 256, IV 512, QV 1024 blocks; XV and SV the whole dimension), LV-EV lose half as much (1% per 16 blocks, EV per 24), and a link of IV and up loses nothing.
 - Improved Ore Processing Plant: the titanium line is fine with ready magnesium ingots - any mod's (Silicon Age, Industrial Upgrade and others, by the ore dictionary), with no magnesite and no Kiln (the kiln is only for making magnesium of magnesite). The line's state now reads "No magnesium", the hint "put magnesium ingots or magnesite in".
+- Alumina powder from an ingot too: the Kiln burns an aluminium ingot of any mod into 1 alumina powder (200 ticks). Nothing multiplies - the electrolyzer makes the one ingot back of it.
 
 ## 0.2.7-beta — 2026-12-06
 

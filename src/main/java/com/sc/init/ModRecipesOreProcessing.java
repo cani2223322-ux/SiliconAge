@@ -412,6 +412,12 @@ public final class ModRecipesOreProcessing {
                 new ItemStack[]{ModItems.dust.stackOf(Material.ALUMINIUM)}, null, null,
                 new ItemStack[]{ModItems.ingot.stackOf(Material.ALUMINIUM)}, null, null,
                 300, 0f));
+        // 2026-12-09: an aluminium ingot (any mod's - ingotAluminum) burnt in the Kiln to Al2O3 powder, 1 to 1 - the electrolyzer
+        // makes the one ingot back, so nothing multiplies; the powder for ceramics with no bauxite around
+        RecipeRegistry.register(new MachineRecipe(MachineType.KILN,
+                new ItemStack[]{ModItems.ingot.stackOf(Material.ALUMINIUM)}, null, null,
+                new ItemStack[]{ModItems.dust.stackOf(Material.ALUMINIUM)}, null, null,
+                200, 0f));
     }
 
     /**

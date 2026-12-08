@@ -187,6 +187,14 @@ public final class SelfTestSC {
         MachineRecipe got = RecipeRegistry.findMatch(MachineType.KILN, slots, null, null);
         check(got != null && got.outputs[0].getItem() == ModItems.rubberHeatResist,
                 "Kiln with rubber x16 + alumina x64 makes heat-resistant rubber");
+        // 2026-12-09: an aluminium ingot burns to one alumina powder; the electrolyzer makes the one ingot back
+        MachineRecipe burn = RecipeRegistry.findMatch(MachineType.KILN, new ItemStack[]{ModItems.ingot.stackOf(Material.ALUMINIUM), null, null}, null, null);
+        MachineRecipe back = RecipeRegistry.findMatch(MachineType.CHLOR_ALKALI_ELECTROLYZER,
+                new ItemStack[]{ModItems.dust.stackOf(Material.ALUMINIUM)}, null, null);
+        check(burn != null && burn.outputs.length == 1 && burn.outputs[0].stackSize == 1
+                && MachineRecipe.isSameIngredient(burn.outputs[0], ModItems.dust.stackOf(Material.ALUMINIUM))
+                && back != null && back.outputs[0].stackSize == 1 && MachineRecipe.isSameIngredient(back.outputs[0], ModItems.ingot.stackOf(Material.ALUMINIUM)),
+                "Kiln burns an aluminium ingot to 1 alumina powder, the electrolyzer makes 1 ingot back (nothing multiplies)");
     }
 
     private static void fluidsMatchInEitherTank() {
