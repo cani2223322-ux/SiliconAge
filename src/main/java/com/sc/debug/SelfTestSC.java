@@ -3918,6 +3918,23 @@ public final class SelfTestSC {
         ok = wantOn > 0 && off.demandedEnergy() == 0 && off.receiveEnergy(net.minecraftforge.common.util.ForgeDirection.UNKNOWN, 512, 512, true) == 0
                 && giveOn > 0 && rxOff.offerableEnergy() == 0;
         check(ok, "wireless: switched off, a transmitter takes nothing from the grid and a receiver gives nothing");
+        // 2026-12-09: a transmitter's transformer modules - IV + 2 takes XV, a universal one any voltage; a receiver takes none
+        int m = com.sc.tileentity.TileEntityWirelessSC.SLOT_MODULE;
+        com.sc.tileentity.TileEntityWirelessSC iv = new com.sc.tileentity.TileEntityWirelessSC();
+        iv.setup(com.sc.tileentity.TileEntityWirelessSC.TRANSMITTER, com.sc.energy.Tier.IV);
+        boolean before = iv.inputTier() == com.sc.energy.Tier.IV && !iv.acceptsAnyVoltage();
+        ItemStack two = ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TRANSFORMER);
+        two.stackSize = 2;
+        boolean fits = iv.isItemValidForSlot(m, two) && !iv.isItemValidForSlot(m, ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.OVERCLOCKER))
+                && !rx.isItemValidForSlot(m, two);
+        iv.setInventorySlotContents(m, two);
+        boolean xv = iv.inputTier() == com.sc.energy.Tier.XV && !iv.acceptsAnyVoltage();
+        iv.setInventorySlotContents(m + 1, ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.UNIVERSAL_TRANSFORMER));
+        boolean any = iv.acceptsAnyVoltage() && iv.inputTier() == com.sc.energy.Tier.max();
+        iv.setInventorySlotContents(m, null);
+        iv.setInventorySlotContents(m + 1, null);
+        check(before && fits && xv && any && iv.inputTier() == com.sc.energy.Tier.IV,
+                "wireless: transmitter modules - IV + 2 transformers takes XV, a universal one any voltage, out again IV");
     }
 
     /** Radiation: what blocks let through, sources, the lead casing, the suits' shield, the field's switch, the shower. */

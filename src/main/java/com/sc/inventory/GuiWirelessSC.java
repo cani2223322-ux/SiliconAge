@@ -38,6 +38,16 @@ public class GuiWirelessSC extends GuiContainer {
         return te.getKind() == TileEntityWirelessSC.QUANTUM;
     }
 
+    private boolean transmitter() {
+        return te.getKind() == TileEntityWirelessSC.TRANSMITTER;
+    }
+
+    /** Over the module slots (both, and the label left of them). */
+    private boolean overModules(int mx, int my) {
+        return transmitter() && mx >= 148 && mx < ContainerWirelessSC.MODULE_X + TileEntityWirelessSC.MODULE_SLOTS * 18
+                && my >= ContainerWirelessSC.MODULE_Y - 1 && my < ContainerWirelessSC.MODULE_Y + 17;
+    }
+
     /** The tier the link works at (range, loss): the lower of the two ends; unlinked, this block's own. */
     private Tier linkTier() {
         Tier own = te.getTier();
@@ -125,6 +135,12 @@ public class GuiWirelessSC extends GuiContainer {
                     te.getStackInSlot(TileEntityWirelessSC.SLOT_CRYSTAL) != null);
         } else {
             dishScene(x + SCENE_X, y + SCENE_Y, t);
+        }
+        if (transmitter()) {
+            for (int i = 0; i < TileEntityWirelessSC.MODULE_SLOTS; i++) {
+                GuiHoloSC.slot(x + ContainerWirelessSC.MODULE_X + i * 18, y + ContainerWirelessSC.MODULE_Y,
+                        te.getStackInSlot(TileEntityWirelessSC.SLOT_MODULE + i) != null);
+            }
         }
         rect(x + 12, y + 84, 194, 1, 0xFF1E3444);
         if (te.getKind() == TileEntityWirelessSC.TRANSMITTER && te.getStatus() != TileEntityWirelessSC.ST_NO_LINK) {
@@ -297,7 +313,10 @@ public class GuiWirelessSC extends GuiContainer {
             small(Lang.tr("sc.wl.hint.3"), 14, 66, 86, c);
             int range = TileEntityWirelessSC.range(te.getTier());
             small(range == Integer.MAX_VALUE ? Lang.tr("sc.wl.rangeall") : Lang.tr("sc.wl.range", te.getTier().name(), range), 14, 74, 86, dim);
-            small(Lang.tr(tx ? "sc.wl.nolink.tx" : "sc.wl.nolink.rx"), 14, 89, 190, GuiHoloSC.IDLE);
+            small(Lang.tr(tx ? "sc.wl.nolink.tx" : "sc.wl.nolink.rx"), 14, 89, tx ? 132 : 190, GuiHoloSC.IDLE);
+            if (tx) {
+                moduleLabel();
+            }
             return;
         }
         small(te.allowed(mc.thePlayer) ? Lang.tr("sc.wl.coords", p[0], p[1], p[2]) : Lang.tr("sc.wl.coords.hidden"), 14, 54, 86, dim);
@@ -317,6 +336,16 @@ public class GuiWirelessSC extends GuiContainer {
             small(Lang.tr(cols[i][0]), 14 + i * 42, 88, 40, dim);
             fit(cols[i][1], 14 + i * 42, 94, 40, colors[i]);
         }
+        if (tx) {
+            moduleLabel();
+        }
+    }
+
+    /** Left of the module slots: what the input takes now (the tier, or "any"). */
+    private void moduleLabel() {
+        small(Lang.tr("sc.wl.modules"), 148, 88, 19, GuiHoloSC.LABEL);
+        small(te.acceptsAnyVoltage() ? Lang.tr("sc.wl.modules.any") : te.inputTier().name(), 148, 94, 19,
+                te.acceptsAnyVoltage() || te.inputTier() != te.getTier() ? GuiHoloSC.OK : GuiHoloSC.VALUE);
     }
 
     private void quantumTexts(int[] p, int c, int dim) {
@@ -370,6 +399,16 @@ public class GuiWirelessSC extends GuiContainer {
             tip = new java.util.ArrayList<String>();
             tip.add(Lang.tr("sc.gui.energy"));
             tip.add(te.getEnergyStored() + " / " + te.getMaxEnergyStored() + " EU");
+        }
+        if (tip == null && overModules(mouseX - guiLeft, mouseY - guiTop)) {
+            int i = (mouseX - guiLeft - ContainerWirelessSC.MODULE_X) / 18;
+            ItemStack in = mouseX - guiLeft < ContainerWirelessSC.MODULE_X ? null : te.getStackInSlot(TileEntityWirelessSC.SLOT_MODULE + i);
+            if (in == null && mc.thePlayer.inventory.getItemStack() == null) {   // over an item: the item's own tooltip
+                tip = new java.util.ArrayList<String>();
+                tip.add(Lang.tr("sc.wl.modules.title"));
+                tip.add(Lang.tr("sc.wl.modules.hint"));
+                tip.add(Lang.tr("sc.wl.modules.input", te.acceptsAnyVoltage() ? Lang.tr("sc.wl.modules.any") : te.inputTier().name()));
+            }
         }
         if (tip == null) {
             tip = TextFitSC.hoverAt(mouseX, mouseY);

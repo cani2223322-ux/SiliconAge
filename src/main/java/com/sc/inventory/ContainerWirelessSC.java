@@ -16,6 +16,40 @@ import net.minecraft.item.ItemStack;
 public class ContainerWirelessSC extends Container {
 
     public static final int CRYSTAL_X = 186, CRYSTAL_Y = 86;
+    /** A transmitter's two module slots (transformer / universal transformer), where the translator has its crystal. */
+    public static final int MODULE_X = 168, MODULE_Y = 86;
+
+    /** A transmitter's module slot: transformer modules only, up to the count that still adds up; only the owner takes them. */
+    static class SlotModule extends Slot implements SlotMergeSC.Limited {
+        private final TileEntityWirelessSC te;
+        private final int index;
+
+        SlotModule(TileEntityWirelessSC te, int index, int x, int y) {
+            super(te, index, x, y);
+            this.te = te;
+            this.index = index;
+        }
+
+        @Override
+        public boolean isItemValid(ItemStack stack) {
+            return te.isItemValidForSlot(index, stack);
+        }
+
+        @Override
+        public int getSlotStackLimit() {
+            return com.sc.machine.UpgradeType.MAX_EFFECTIVE;
+        }
+
+        @Override
+        public int limitFor(ItemStack stack) {
+            return com.sc.machine.UpgradeType.MAX_EFFECTIVE;
+        }
+
+        @Override
+        public boolean canTakeStack(EntityPlayer player) {
+            return te.allowed(player);
+        }
+    }
     public static final int BTN_POWER = 10, BTN_REDSTONE = 11, BTN_BATTERY_MODE = 12, BTN_UNLINK = 20, BTN_BEAM = 21,
             BTN_PAUSE = 22, BTN_ROLE = 23;
 
@@ -44,6 +78,11 @@ public class ContainerWirelessSC extends Container {
                     return te.allowed(player);
                 }
             });
+        }
+        if (te.getKind() == TileEntityWirelessSC.TRANSMITTER) {
+            for (int i = 0; i < TileEntityWirelessSC.MODULE_SLOTS; i++) {
+                addSlotToContainer(new SlotModule(te, TileEntityWirelessSC.SLOT_MODULE + i, MODULE_X + i * 18, MODULE_Y));
+            }
         }
         if (te.getKind() != TileEntityWirelessSC.RECEIVER) {
             addSlotToContainer(new SlotBatterySC(te, TileEntityWirelessSC.SLOT_BATTERY,

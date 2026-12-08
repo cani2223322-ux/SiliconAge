@@ -33,7 +33,8 @@ import net.minecraftforge.common.util.ForgeDirection;
 public class TileEntityWirelessSC extends TileEntityEnergyBase implements net.minecraft.inventory.ISidedInventory {
 
     public static final int TRANSMITTER = 0, RECEIVER = 1, QUANTUM = 2;
-    public static final int SLOT_CRYSTAL = 0, SLOT_BATTERY = 1, SLOTS = 2;
+    /** SLOT_MODULE, SLOT_MODULE + 1 (2026-12-09): a transmitter's transformer / universal transformer modules. */
+    public static final int SLOT_CRYSTAL = 0, SLOT_BATTERY = 1, SLOT_MODULE = 2, MODULE_SLOTS = 2, SLOTS = 4;
     /** Status shown on the screen (sc.wl.status.N). */
     public static final int ST_OK = 0, ST_NO_LINK = 1, ST_UNLOADED = 2, ST_TOO_FAR = 3, ST_OFF = 4, ST_FULL = 5, ST_IDLE = 6,
             ST_NO_CRYSTAL = 7, ST_SPENT = 8, ST_PAIR_MISSING = 9, ST_ROLE = 10, ST_PAUSED = 11, ST_NO_ENERGY = 12, ST_OTHER_DIM = 13;
@@ -186,6 +187,59 @@ public class TileEntityWirelessSC extends TileEntityEnergyBase implements net.mi
     @Override
     public int receiveEnergy(ForgeDirection from, int voltage, int amount, boolean simulate) {
         return flowing() ? super.receiveEnergy(from, voltage, amount, simulate) : 0;
+    }
+
+    // ------------------------------------------------------------------ transformer modules (a transmitter only)
+
+    /** Whether a transmitter's module slot takes it: a transformer or a universal transformer module. */
+    public static boolean isModule(ItemStack s) {
+        if (s == null || !(s.getItem() instanceof com.sc.item.ItemUpgradeSC)) {
+            return false;
+        }
+        com.sc.machine.UpgradeType t = com.sc.item.ItemUpgradeSC.typeOf(s);
+        return t == com.sc.machine.UpgradeType.TRANSFORMER || t == com.sc.machine.UpgradeType.UNIVERSAL_TRANSFORMER;
+    }
+
+    /** How many modules of a kind are in, at most UpgradeType.MAX_EFFECTIVE (as the machines'). */
+    public int upgradeCount(com.sc.machine.UpgradeType type) {
+        int n = 0;
+        if (kind == TRANSMITTER) {
+            for (int i = SLOT_MODULE; i < SLOT_MODULE + MODULE_SLOTS; i++) {
+                ItemStack s = slots[i];
+                if (isModule(s) && com.sc.item.ItemUpgradeSC.typeOf(s) == type) {
+                    n += s.stackSize;
+                }
+            }
+        }
+        return Math.min(n, com.sc.machine.UpgradeType.MAX_EFFECTIVE);
+    }
+
+    @Override
+    public boolean acceptsAnyVoltage() {
+        return upgradeCount(com.sc.machine.UpgradeType.UNIVERSAL_TRANSFORMER) > 0;
+    }
+
+    /** Each transformer module: one tier higher input without exploding; a universal one: any voltage. */
+    @Override
+    public Tier inputTier() {
+        return acceptsAnyVoltage() ? Tier.max() : Tier.byOrdinal(getTier().ordinal() + upgradeCount(com.sc.machine.UpgradeType.TRANSFORMER));
+    }
+
+    /** The input as IC2 last heard it (-1: any) - re-announced to the energy net when the modules change it. */
+    private int lastSinkKey = Integer.MIN_VALUE;
+
+    private int sinkKey() {
+        return acceptsAnyVoltage() ? -1 : inputTier().ordinal();
+    }
+
+    private void modulesChanged() {
+        int key = sinkKey();
+        if (key != lastSinkKey) {
+            lastSinkKey = key;
+            if (worldObj != null && !worldObj.isRemote) {
+                refreshEnergyNet();
+            }
+        }
     }
 
     /** A transmitter or a giving translator takes energy on every face. */
@@ -766,6 +820,9 @@ public class TileEntityWirelessSC extends TileEntityEnergyBase implements net.mi
             slots[slot] = null;
         }
         markDirty();
+        if (slot >= SLOT_MODULE) {
+            modulesChanged();
+        }
         return out;
     }
 
@@ -779,6 +836,9 @@ public class TileEntityWirelessSC extends TileEntityEnergyBase implements net.mi
         if (slot >= 0 && slot < SLOTS) {
             slots[slot] = stack;
             markDirty();
+            if (slot >= SLOT_MODULE) {
+                modulesChanged();
+            }
         }
     }
 
@@ -837,6 +897,9 @@ public class TileEntityWirelessSC extends TileEntityEnergyBase implements net.mi
         if (slot == SLOT_CRYSTAL) {
             return kind == QUANTUM && ItemEntangledCrystalSC.pairOf(stack) != 0;
         }
+        if (slot >= SLOT_MODULE) {
+            return kind == TRANSMITTER && isModule(stack);
+        }
         return slot == SLOT_BATTERY && kind != RECEIVER && com.sc.item.BatteryFeedSC.accepts(stack);
     }
 
@@ -867,6 +930,7 @@ public class TileEntityWirelessSC extends TileEntityEnergyBase implements net.mi
         for (int i = 0; i < SLOTS; i++) {
             slots[i] = nbt.hasKey("Slot" + i) ? ItemStack.loadItemStackFromNBT(nbt.getCompoundTag("Slot" + i)) : null;
         }
+        lastSinkKey = sinkKey();                          // as loaded: what IC2 hears when it registers the tile
     }
 
     @Override
