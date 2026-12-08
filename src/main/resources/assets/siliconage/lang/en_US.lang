@@ -444,6 +444,7 @@ sc.update.changes=[What's new]
 sc.nei.smelt=%d EU/t, %s s a piece
 sc.nei.smelt.induction=%d EU/t for 2 streams, %s-%s s
 sc.nei.smelt.xp=XP a piece: %s
+sc.nei.info.cost=%s, %d EU/t, works with no recipes
 sc.nei.cost=%d EU/t, %s s
 sc.nei.defect=Defect chance: %d%%
 sc.nei.chance=Chance: %s%%

@@ -38,6 +38,12 @@ public class NEISiliconAgeConfig implements IConfigureNEI {
         API.registerRecipeHandler(compressor);
         API.registerUsageHandler(compressor);
         covered.add(compressor.getMachineType());
+        // 2026-12-08: the machines with no recipe list - a page of what they take and give
+        for (InfoMachineHandlerSC handler : new InfoMachineHandlerSC[]{new InfoMachineHandlerSC.WaterPump(), new InfoMachineHandlerSC.Plantation()}) {
+            API.registerRecipeHandler(handler);
+            API.registerUsageHandler(handler);
+            covered.add(handler.getMachineType());
+        }
         for (MachineType type : MachineType.values()) {
             if (!covered.contains(type)) {
                 cpw.mods.fml.common.FMLLog.warning("[Silicon Age] no NEI handler class for %s - add one to MachineHandlersSC", type);

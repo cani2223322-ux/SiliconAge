@@ -444,6 +444,7 @@ sc.update.changes=[Что нового]
 sc.nei.smelt=%d EU/t, %s с на предмет
 sc.nei.smelt.induction=%d EU/t на 2 потока, %s-%s с
 sc.nei.smelt.xp=Опыт за предмет: %s
+sc.nei.info.cost=%s, %d EU/t, работает без рецептов
 sc.nei.cost=%d EU/t, %s с
 sc.nei.defect=Шанс брака: %d%%
 sc.nei.chance=Шанс: %s%%
