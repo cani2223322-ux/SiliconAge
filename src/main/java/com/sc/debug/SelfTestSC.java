@@ -3887,13 +3887,16 @@ public final class SelfTestSC {
         rx.setup(com.sc.tileentity.TileEntityWirelessSC.RECEIVER, com.sc.energy.Tier.HV);
         tx.setEnergyStoredClient(10000);
         int took = tx.sendForTest(rx, 57);
-        boolean ok = com.sc.tileentity.TileEntityWirelessSC.range(com.sc.energy.Tier.HV) == 64
+        boolean ok = com.sc.tileentity.TileEntityWirelessSC.range(com.sc.energy.Tier.HV) == 128
                 && com.sc.tileentity.TileEntityWirelessSC.range(com.sc.energy.Tier.XV) == Integer.MAX_VALUE
-                && com.sc.tileentity.TileEntityWirelessSC.lossPct(57, com.sc.energy.Tier.HV) == 7
-                && com.sc.tileentity.TileEntityWirelessSC.lossPct(100000, com.sc.energy.Tier.XV) == 50
-                && took == 512 && rx.getEnergyStored() == 476 && tx.getEnergyStored() == 10000 - 512
+                && com.sc.tileentity.TileEntityWirelessSC.lossPct(57, com.sc.energy.Tier.HV) == 3
+                && com.sc.tileentity.TileEntityWirelessSC.lossPct(100000, com.sc.energy.Tier.XV) == 0
+                && com.sc.tileentity.TileEntityWirelessSC.lossPct(100000, com.sc.energy.Tier.IV) == 0
+                && com.sc.tileentity.TileEntityWirelessSC.lossPct(100000, com.sc.energy.Tier.EV) == 50
+                && com.sc.tileentity.TileEntityWirelessSC.range(com.sc.energy.Tier.IV) == 512
+                && took == 512 && rx.getEnergyStored() == 496 && tx.getEnergyStored() == 10000 - 512
                 && tx.isEnergySink() && !tx.isEnergySource() && rx.isEnergySource() && !rx.isEnergySink();
-        check(ok, "wireless: HV reaches 64, 7% lost over 57 blocks (512 sent, 476 arrive), roles right (took " + took + ")");
+        check(ok, "wireless: HV reaches 128, 3% lost over 57 blocks (512 sent, 496 arrive), IV and up lose nothing, roles right (took " + took + ")");
         ItemStack a1 = com.sc.item.ItemEntangledCrystalSC.half(ModItems.entangledCrystal, 12345L, 1);
         ItemStack a2 = com.sc.item.ItemEntangledCrystalSC.half(ModItems.entangledCrystal, 12345L, 2);
         com.sc.item.ItemEntangledCrystalSC.wear(a1, 1000);
@@ -4243,7 +4246,7 @@ public final class SelfTestSC {
             boolean ok = com.sc.tileentity.TileEntityEnergyStorageSC.capacityOf(com.sc.energy.Tier.LV) == base * 2
                     && com.sc.item.ItemBatterySC.capacity(0) == bat / 2
                     && chest != null && com.sc.item.ItemArmorSC.capacityOf(chest) == com.sc.util.ArmorSuit.NANO.maxCharge * 3
-                    && com.sc.tileentity.TileEntityWirelessSC.range(com.sc.energy.Tier.HV) == 128
+                    && com.sc.tileentity.TileEntityWirelessSC.range(com.sc.energy.Tier.HV) == 256
                     && com.sc.tileentity.TileEntityWirelessSC.range(com.sc.energy.Tier.XV) == Integer.MAX_VALUE
                     && com.sc.tileentity.TileEntityWirelessSC.lossPct(500, com.sc.energy.Tier.LV) == 0
                     && com.sc.tileentity.TileEntityWirelessSC.quantumUpkeep() == 1024

@@ -1130,7 +1130,9 @@ public final class BookContent {
         for (Tier tier : Tier.values()) {
             int range = com.sc.tileentity.TileEntityWirelessSC.range(tier);
             wl.row(new ItemStack(ModBlocks.wirelessTx, 1, tier.ordinal()), tier.name(), range == Integer.MAX_VALUE ? Lang.tr("sc.manual.energy.wirelessall")
-                    : String.valueOf(range), String.valueOf(tier.getVoltage()), "1% / " + com.sc.tileentity.TileEntityWirelessSC.blocksPerPercent(tier));
+                    : String.valueOf(range), String.valueOf(tier.getVoltage()),
+                    com.sc.tileentity.TileEntityWirelessSC.lossless(tier) ? Lang.tr("sc.wl.tooltip.noloss")
+                            : "1% / " + com.sc.tileentity.TileEntityWirelessSC.blocksPerPercent(tier));
         }
         list.add(new BookEntry("wireless", c, new ItemStack(ModBlocks.wirelessTx, 1, 0), Lang.tr("sc.manual.energy.wirelesshead"))
                 .add(BookEl.title(Lang.tr("sc.manual.energy.wirelesshead"))).add(wl).addAll(paras("sc.manual.energy.wireless"))

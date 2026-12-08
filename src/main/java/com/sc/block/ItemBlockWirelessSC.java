@@ -50,7 +50,8 @@ public class ItemBlockWirelessSC extends ItemBlock {
         int range = TileEntityWirelessSC.range(t);
         list.add("§7" + Lang.tr("sc.wl.tooltip.rate", t.getVoltage()));
         list.add("§7" + (range == Integer.MAX_VALUE ? Lang.tr("sc.wl.tooltip.rangeall")
-                : Lang.tr("sc.wl.tooltip.range", range)) + ", " + Lang.tr("sc.wl.tooltip.loss", TileEntityWirelessSC.blocksPerPercent(t)));
+                : Lang.tr("sc.wl.tooltip.range", range)) + ", " + (TileEntityWirelessSC.lossless(t) ? Lang.tr("sc.wl.tooltip.noloss")
+                : Lang.tr("sc.wl.tooltip.loss", TileEntityWirelessSC.blocksPerPercent(t))));
         if (stack.hasTagCompound() && stack.getTagCompound().hasKey("Partner")) {
             list.add("§b" + Lang.tr("sc.wl.tooltip.linked"));
         }

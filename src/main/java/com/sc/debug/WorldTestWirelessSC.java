@@ -50,7 +50,7 @@ public class WorldTestWirelessSC {
             placeSmelters(over);
         }
         if (ticks == 160 && tx != null) {
-            boolean a = rx.getEnergyStored() > 0 && tx.getLossPct() == 5
+            boolean a = rx.getEnergyStored() > 0 && tx.getLossPct() == 2
                     && (tx.getStatus() == TileEntityWirelessSC.ST_OK || tx.getStatus() == TileEntityWirelessSC.ST_IDLE);
             boolean d = qb.getEnergyStored() > 0
                     && (qa.getStatus() == TileEntityWirelessSC.ST_OK || qa.getStatus() == TileEntityWirelessSC.ST_NO_ENERGY);

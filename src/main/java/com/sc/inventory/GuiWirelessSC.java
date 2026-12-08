@@ -299,7 +299,8 @@ public class GuiWirelessSC extends GuiContainer {
             linkTexts(p, c, dim);
         }
         power.drawGaugeOff(fontRendererObj);
-        small(Lang.tr(quantum() ? "sc.wl.row.q" : "sc.wl.row.a", TileEntityWirelessSC.blocksPerPercent(linkTier())), 8, 124, 200, 0x505864);
+        small(Lang.tr(quantum() ? "sc.wl.row.q" : TileEntityWirelessSC.lossless(linkTier()) ? "sc.wl.row.a0" : "sc.wl.row.a",
+                TileEntityWirelessSC.blocksPerPercent(linkTier())), 8, 124, 200, 0x505864);
     }
 
     private void linkTexts(int[] p, int c, int dim) {

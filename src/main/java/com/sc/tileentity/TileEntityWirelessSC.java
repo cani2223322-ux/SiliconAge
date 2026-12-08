@@ -106,40 +106,42 @@ public class TileEntityWirelessSC extends TileEntityEnergyBase implements net.mi
         return r == Integer.MAX_VALUE ? r : com.sc.util.ConfigSC.scale(r, com.sc.util.ConfigSC.wirelessRange, 1);
     }
 
+    /** 2026-12-09: twice the old ranges (16 .. 512). */
     private static int baseRange(Tier t) {
         switch (t) {
-            case LV: return 16;
-            case MV: return 32;
-            case HV: return 64;
-            case EV: return 128;
-            case IV: return 256;
-            case QV: return 512;
+            case LV: return 32;
+            case MV: return 64;
+            case HV: return 128;
+            case EV: return 256;
+            case IV: return 512;
+            case QV: return 1024;
             default: return Integer.MAX_VALUE;     // XV, SV: the whole dimension
         }
     }
 
-    /** Blocks per 1% lost, by tier: the higher, the cleaner the link. */
-    public static int blocksPerPercent(Tier t) {
-        float loss = com.sc.util.ConfigSC.wirelessLoss;
-        return loss <= 0 ? Integer.MAX_VALUE / 4 : Math.max(1, Math.round(baseBlocksPerPercent(t) / loss));
+    /** No loss at all: a link of IV and up (2026-12-09), or the config's wirelessLoss at 0. */
+    public static boolean lossless(Tier t) {
+        return t.ordinal() >= Tier.IV.ordinal() || com.sc.util.ConfigSC.wirelessLoss <= 0;
     }
 
+    /** Blocks per 1% lost, by tier (a lossless one: Integer.MAX_VALUE / 4). */
+    public static int blocksPerPercent(Tier t) {
+        return lossless(t) ? Integer.MAX_VALUE / 4 : Math.max(1, Math.round(baseBlocksPerPercent(t) / com.sc.util.ConfigSC.wirelessLoss));
+    }
+
+    /** 2026-12-09: half the old loss (8 / 8 / 8 / 12 blocks per 1%); IV and up lose nothing. */
     private static int baseBlocksPerPercent(Tier t) {
         switch (t) {
             case LV:
             case MV:
-            case HV: return 8;
-            case EV: return 12;
-            case IV: return 16;
-            case QV: return 24;
-            case XV: return 32;
-            default: return 64;                    // SV
+            case HV: return 16;
+            default: return 24;                    // EV
         }
     }
 
-    /** % lost over this distance, at most 50. */
+    /** % lost over this distance, at most 50; none for a lossless tier. */
     public static int lossPct(double dist, Tier t) {
-        return (int) Math.min(50, dist / blocksPerPercent(t));
+        return lossless(t) ? 0 : (int) Math.min(50, dist / blocksPerPercent(t));
     }
 
     private static Tier lower(Tier a, Tier b) {
