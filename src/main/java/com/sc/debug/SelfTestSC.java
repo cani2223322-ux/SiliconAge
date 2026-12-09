@@ -1559,6 +1559,26 @@ public final class SelfTestSC {
             check(inTable && dust && gMin == 2 && gMax == 4 && g3Max == 7,
                     "Exo rig: glowstone in its table (weight 8), comes up as 2-4 glowstone dust, fortune III up to 7 (" + gMin + "-" + gMax + ", " + g3Max + ")");
         }
+        {   // the chestplate's charger tops up AE2's tools (2026-12-09); without AE2 nothing counts as one
+            boolean ae_none = !com.sc.compat.Ae2PowerSC.isItem(new ItemStack(net.minecraft.init.Items.diamond_sword))
+                    && com.sc.compat.Ae2PowerSC.charge(new ItemStack(net.minecraft.init.Items.diamond), 1000) == 0;
+            String ae_ae = "no AE2";
+            boolean ae_ok = ae_none;
+            net.minecraft.item.Item ae_wt = cpw.mods.fml.common.registry.GameRegistry.findItem("appliedenergistics2", "item.ToolWirelessTerminal");
+            if (ae_wt != null) {
+                ItemStack t = new ItemStack(ae_wt);
+                int ae_need = com.sc.compat.Ae2PowerSC.needEu(t);
+                int ae_took = com.sc.compat.Ae2PowerSC.charge(t, 10000);
+                int ae_need2 = com.sc.compat.Ae2PowerSC.needEu(t);
+                int ae_full = com.sc.compat.Ae2PowerSC.charge(t, Integer.MAX_VALUE);
+                net.minecraft.item.Item ae_cell = cpw.mods.fml.common.registry.GameRegistry.findItem("appliedenergistics2", "tile.BlockEnergyCell");
+                boolean ae_cellOut = ae_cell == null || !com.sc.compat.Ae2PowerSC.isItem(new ItemStack(ae_cell));
+                ae_ok &= com.sc.compat.Ae2PowerSC.isItem(t) && ae_need == 800000 && ae_took == 10000 && ae_need2 == ae_need - 10000
+                        && ae_full == ae_need2 && com.sc.compat.Ae2PowerSC.needEu(t) == 0 && com.sc.compat.Ae2PowerSC.charge(t, 100) == 0 && ae_cellOut;
+                ae_ae = "terminal needs " + ae_need + " EU, took " + ae_took + ", then " + ae_need2 + ", filled with " + ae_full + ", cell left out " + ae_cellOut;
+            }
+            check(ae_ok, "armour charger: AE2's tools (1 EU = 2 AE), not energy cells, nothing else counts (" + ae_ae + ")");
+        }
         net.minecraft.nbt.NBTTagCompound old18 = new net.minecraft.nbt.NBTTagCompound();
         qe.writeToNBT(old18);
         int[] st = old18.getIntArray("Settings");

@@ -531,7 +531,7 @@ sc.armorfn.solar.desc=Charges all pieces of the suit at once under open sky, the
 sc.armorfn.thermal=Thermal vision
 sc.armorfn.thermal.desc=Outlines living things through walls (hostiles in red). 60 EU/s
 sc.armorfn.charger=Weapon charger
-sc.armorfn.charger.desc=Charges the mod's weapons in the inventory from the chestplate
+sc.armorfn.charger.desc=Charges the mod's weapons, blades, drills and saws and AE2's tools (wireless terminal, portable cell etc.) in the inventory from the chestplate
 sc.armorfn.shield=Energy shield
 sc.armorfn.shield.desc=Turns arrows and fireballs back. 60 EU each. With the full Exo set, while it is on, nothing gets through: any damage (but the void, radiation, wither and Breakdown) is stopped completely, 1000 EU per point from the chestplate (times the power mode); when the charge runs out damage goes through as usual
 sc.armorfn.flight=Flight
@@ -4717,6 +4717,7 @@ sc.book.compat.nei.1=Recipe pages for every machine and generator - with fluids,
 sc.book.compat.waila.1=Look-at info on the mod's blocks: charge and output, machine progress, tank contents, wireless links, radiation.
 sc.book.compat.gc.1=On Galacticraft's airless worlds a suit helmet with breathing on and oxygen in its tank replaces the oxygen gear: %s mB of oxygen a second.
 sc.book.compat.ae2.1=The Crusher grinds certus quartz (plain, charged, purified) to certus quartz dust, nether quartz to AE2's nether quartz dust, fluix to fluix dust; 2 nether quartz dusts make a silica sand (in place of "2 quartz - sand"). Of 2 sand the Crusher makes 1 silicon (itemSilicon - Ender IO's in the pack) for AE2's printed silicon.
+sc.book.compat.ae2.2=The armour's "Weapon charger" function also charges AE2's tools in the inventory from the chestplate: the wireless terminal, the portable cell, the entropy manipulator, the charged staff, the matter cannon, the colour applicator (and addons' items on the same interface) - at AE2's rate, 1 EU = 2 AE, up to 10000 EU a second, never below the chestplate's reserve (like the drills). Energy cells are not charged.
 sc.book.compat.othershead=Other mods
 sc.book.compat.unidicthead=UniDict packs (unified metals)
 sc.book.compat.unidict.1=UniDict and similar mods keep one variant of each metal in a pack: copper, tin, zinc, lead, silver, platinum, aluminium, steel and more. The mod's ingots, dusts and blocks are then hidden in NEI, and furnaces and the crafting table give the pack's main mod's variant (usually Thermal Foundation). That's fine: every recipe and machine of the mod takes any mod's metals through the ore dictionary.

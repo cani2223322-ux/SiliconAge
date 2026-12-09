@@ -1352,6 +1352,8 @@ public final class ArmorLogicSC {
                 took = ItemDrillSC.charge(s, Math.min(offer, DrillLogicSC.spare(chest)));
             } else if (s.getItem() instanceof ItemSawSC && !DrillLogicSC.digging(p, s)) {
                 took = ItemSawSC.charge(s, Math.min(offer, DrillLogicSC.spare(chest)));   // the saws: the drills' rule
+            } else if (com.sc.compat.Ae2PowerSC.isItem(s)) {
+                took = com.sc.compat.Ae2PowerSC.charge(s, Math.min(offer, DrillLogicSC.spare(chest)));   // AE2's tools: the drills' rule
             } else {
                 continue;
             }
