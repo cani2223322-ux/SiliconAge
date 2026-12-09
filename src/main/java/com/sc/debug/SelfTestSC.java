@@ -7561,6 +7561,33 @@ public final class SelfTestSC {
                         && ((ord | 256) & 0xFF) == ord && ((ord | 256) & 256) != 0,
                 "machine defects (МШ-5): 12% plain, 2 Quality upgrades 3%, overheated 6% (" + plain + " / " + two + " / " + hot
                         + "); the overheat bit rides above the status");
+        // The AE2 addon re-sends a run that came out as scrap: the machine counts its runs and defects, and keeps them
+        boolean cntOk;
+        String cntWhy;
+        try {
+            TileEntityMachineSC cm = new TileEntityMachineSC();
+            cm.setMachineType(MachineType.CRUSHER);
+            java.lang.reflect.Method fin = TileEntityMachineSC.class.getDeclaredMethod("finishRecipe", MachineRecipe.class, boolean.class);
+            fin.setAccessible(true);
+            MachineRecipe always = new MachineRecipe(MachineType.CRUSHER, new ItemStack[]{new ItemStack(net.minecraft.init.Blocks.cobblestone)}, null, null,
+                    new ItemStack[]{new ItemStack(net.minecraft.init.Blocks.gravel)}, null, null, 100, 1.0F);
+            MachineRecipe never = new MachineRecipe(MachineType.CRUSHER, new ItemStack[]{new ItemStack(net.minecraft.init.Blocks.cobblestone)}, null, null,
+                    new ItemStack[]{new ItemStack(net.minecraft.init.Blocks.gravel)}, null, null, 100, 0.0F);
+            cm.setInventorySlotContents(0, new ItemStack(net.minecraft.init.Blocks.cobblestone, 3));
+            fin.invoke(cm, always, false);
+            fin.invoke(cm, never, false);
+            fin.invoke(cm, never, false);
+            net.minecraft.nbt.NBTTagCompound cnt = new net.minecraft.nbt.NBTTagCompound();
+            cm.writeToNBT(cnt);
+            TileEntityMachineSC cntBack = new TileEntityMachineSC();
+            cntBack.readFromNBT(cnt);
+            cntOk = cm.getRunsDone() == 3 && cm.getDefectsDone() == 1 && cntBack.getRunsDone() == 3 && cntBack.getDefectsDone() == 1;
+            cntWhy = cm.getRunsDone() + "/" + cm.getDefectsDone() + ", after NBT " + cntBack.getRunsDone() + "/" + cntBack.getDefectsDone();
+        } catch (Exception e) {
+            cntOk = false;
+            cntWhy = e.toString();
+        }
+        check(cntOk, "machine counts its runs and defects for the AE2 addon: 3 runs, 1 defect, kept in NBT (" + cntWhy + ")");
         // МШ-6: the induction furnace evens its two inputs out
         TileEntityMachineSC ind = new TileEntityMachineSC();
         ind.setMachineType(MachineType.INDUCTION_FURNACE);

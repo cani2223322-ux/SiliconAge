@@ -1772,10 +1772,28 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         overheatedThisRun = v;
     }
 
+    /**
+     * Operations finished and how many of them were defects, ever (saved). Read by the AE2 addon's pattern interface:
+     * it compares them with the values at the moment it fed the machine and re-sends a run that came out as scrap.
+     */
+    private int runsDone, defectsDone;
+
+    public int getRunsDone() {
+        return runsDone;
+    }
+
+    public int getDefectsDone() {
+        return defectsDone;
+    }
+
     private void finishRecipe(MachineRecipe recipe, boolean doubledDefect) {
         progressTicks = 0;
         float defectChance = effectiveDefect(recipe, doubledDefect);
         boolean defect = RANDOM.nextFloat() < defectChance;
+        runsDone++;
+        if (defect) {
+            defectsDone++;
+        }
 
         // A suit piece / energy blade going through the Upgrade Station keeps its whole NBT (§16):
         // chips, PowerMode, FnToggled, ChipsOffSC, HeatSC... - the output is a fresh stack, which
@@ -2427,6 +2445,8 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         matterLiquid = nbt.getBoolean("MatterLiquid");
         coolingDown = nbt.getBoolean("CoolingDown");
         overheatedThisRun = nbt.getBoolean("OverheatedRun");
+        runsDone = nbt.getInteger("RunsDone");
+        defectsDone = nbt.getInteger("DefectsDone");
         tankA.readFromNBT(nbt.getCompoundTag("TankA"));
         tankB.readFromNBT(nbt.getCompoundTag("TankB"));
         outputTankA.readFromNBT(nbt.getCompoundTag("TankOutA"));
@@ -2471,6 +2491,12 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         }
         nbt.setBoolean("CoolingDown", coolingDown);
         nbt.setBoolean("OverheatedRun", overheatedThisRun);
+        if (runsDone != 0) {
+            nbt.setInteger("RunsDone", runsDone);
+        }
+        if (defectsDone != 0) {
+            nbt.setInteger("DefectsDone", defectsDone);
+        }
         nbt.setTag("TankA", tankA.writeToNBT(new NBTTagCompound()));
         nbt.setTag("TankB", tankB.writeToNBT(new NBTTagCompound()));
         nbt.setTag("TankOutA", outputTankA.writeToNBT(new NBTTagCompound()));
