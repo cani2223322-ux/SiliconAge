@@ -79,6 +79,8 @@ public class ClientProxy extends CommonProxy {
                 com.sc.tileentity.TileEntityAutofarmSC.class, new com.sc.client.ZoneFrameRendererSC());
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
                 com.sc.tileentity.TileEntityTreeFarmSC.class, new com.sc.client.ZoneFrameRendererSC());
+        cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(       // the Plantation Controller's zone
+                com.sc.tileentity.TileEntityMachineSC.class, new com.sc.client.ZoneFrameRendererSC());
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
                 com.sc.tileentity.TileEntityArmorStationSC.class, new com.sc.client.ArmorStationRendererSC());
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(

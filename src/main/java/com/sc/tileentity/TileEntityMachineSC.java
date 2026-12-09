@@ -50,7 +50,8 @@ import net.minecraftforge.fluids.IFluidHandler;
  * Four upgrade slots (IC2 style, UpgradeType): overclocker, transformer, energy storage, ejector,
  * puller, heat sink, quality control. Not reachable by automation.
  */
-public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedInventory, IFluidHandler, com.sc.energy.IComparatorSC {
+public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedInventory, IFluidHandler, com.sc.energy.IComparatorSC,
+        IZoneFrameSC {
 
     public static final int INPUT_SLOTS = 3;
     public static final int OUTPUT_SLOTS = 3;
@@ -527,6 +528,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
             return;
         }
         if (machineType.isPlantation()) {
+            plantFrameTick();
             updatePlantation();
             return;
         }
@@ -1188,6 +1190,86 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         return 4 + 2 * Math.min(UpgradeType.MAX_FARM_RANGE, upgradeCount(UpgradeType.FARM_RANGE));
     }
 
+    /** The area moved off the controller (2026-12-09): X and Z, up to PLANT_MAX_OFFSET each way. */
+    public static final int PLANT_MAX_OFFSET = 8, PLANT_SHOW_TICKS = 1200;
+    private int plantOffX, plantOffZ;
+    /** «Показать»: the frame until then, for the player who pressed it (as the Tree Farm's). */
+    private long plantShowUntil;
+    private String plantShowBy = "";
+    private int[] plantShownZone, plantSentZone;
+
+    public int getPlantOffset(int axis) {
+        return axis == 0 ? plantOffX : plantOffZ;
+    }
+
+    public void changePlantOffset(int axis, int by) {
+        if (axis == 0) {
+            plantOffX = Math.max(-PLANT_MAX_OFFSET, Math.min(PLANT_MAX_OFFSET, plantOffX + by));
+        } else {
+            plantOffZ = Math.max(-PLANT_MAX_OFFSET, Math.min(PLANT_MAX_OFFSET, plantOffZ + by));
+        }
+        plantCursor = 0;
+        markDirty();
+    }
+
+    public void centrePlant() {
+        plantOffX = plantOffZ = 0;
+        plantCursor = 0;
+        markDirty();
+    }
+
+    public int plantOffsetFlags() {
+        return (plantOffX + 16) | ((plantOffZ + 16) << 5);
+    }
+
+    public void setPlantOffsetsClient(int f) {
+        plantOffX = (f & 31) - 16;
+        plantOffZ = ((f >> 5) & 31) - 16;
+    }
+
+    /** The area {x1, y1, z1, x2, y2, z2}, inclusive: the ground beside the controller up to the highest cuts it takes latex from. */
+    public int[] plantZone() {
+        int r = plantRadius(), cx = xCoord + plantOffX, cz = zCoord + plantOffZ;
+        return new int[]{cx - r, yCoord - 1, cz - r, cx + r, yCoord + PLANT_CUTS_UP, cz + r};
+    }
+
+    public void togglePlantShow(EntityPlayer p) {
+        if (worldObj == null) {
+            return;
+        }
+        boolean off = frameFor(p);
+        plantShowUntil = off ? 0 : worldObj.getTotalWorldTime() + PLANT_SHOW_TICKS;
+        plantShowBy = off || p == null ? "" : p.getCommandSenderName();
+        worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+    }
+
+    @Override
+    public boolean frameFor(EntityPlayer p) {
+        return worldObj != null && p != null && worldObj.getTotalWorldTime() < plantShowUntil && p.getCommandSenderName().equals(plantShowBy);
+    }
+
+    @Override
+    public int[] shownZone() {
+        return plantShownZone != null ? plantShownZone : plantZone();
+    }
+
+    /** The frame's end, and the zone sent anew while it is shown and moves (an offset, an area module). */
+    private void plantFrameTick() {
+        long now = worldObj.getTotalWorldTime();
+        if (plantShowUntil > 0 && now >= plantShowUntil) {
+            plantShowUntil = 0;
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        } else if (plantShowUntil > 0 && now % 5 == 0 && !java.util.Arrays.equals(plantZone(), plantSentZone)) {
+            worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+        }
+    }
+
+    @Override
+    @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+    public net.minecraft.util.AxisAlignedBB getRenderBoundingBox() {
+        return plantShowUntil > 0 ? INFINITE_EXTENT_AABB : super.getRenderBoundingBox();
+    }
+
     /** Whom the controller works for: other players' private fields and other mods' claims keep it out (2026-12-04). */
     private final com.sc.util.OwnerSC plantOwner = new com.sc.util.OwnerSC();
     /** The claims' answers, asked anew every sweep. */
@@ -1246,7 +1328,7 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
             if (plantCursor >= cells) {
                 plantCursor = 0;
             }
-            plantColumn(xCoord - r + plantCursor % side, zCoord - r + plantCursor / side);
+            plantColumn(xCoord + plantOffX - r + plantCursor % side, zCoord + plantOffZ - r + plantCursor / side);
             if (++plantCursor >= cells) {
                 pickUpDrops(r);
                 plantCursor = 0;
@@ -1293,8 +1375,8 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
             fellTree(x, ground + 1, z);
             return;
         }
-        int dx = x - xCoord, dz = z - zCoord;
-        if (above.isAir(worldObj, x, ground + 1, z) && (dx != 0 || dz != 0) && dx % PLANT_GRID == 0 && dz % PLANT_GRID == 0) {
+        int dx = x - xCoord - plantOffX, dz = z - zCoord - plantOffZ;      // the grid runs from the area's centre
+        if (above.isAir(worldObj, x, ground + 1, z) && (x != xCoord || z != zCoord) && dx % PLANT_GRID == 0 && dz % PLANT_GRID == 0) {
             int slot = inputWith(true);
             if (slot >= 0 && com.sc.init.ModBlocks.heveaSapling.canPlaceBlockAt(worldObj, x, ground + 1, z)) {
                 worldObj.setBlock(x, ground + 1, z, com.sc.init.ModBlocks.heveaSapling, 0, 3);
@@ -1380,8 +1462,8 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
 
     /** Saplings, latex and hevea wood lying in the area: the saplings into the inputs, the rest into the outputs. */
     private void pickUpDrops(int r) {
-        net.minecraft.util.AxisAlignedBB box = net.minecraft.util.AxisAlignedBB.getBoundingBox(xCoord - r, yCoord - PLANT_DOWN,
-                zCoord - r, xCoord + r + 1, yCoord + PLANT_CUTS_UP + 6, zCoord + r + 1);
+        net.minecraft.util.AxisAlignedBB box = net.minecraft.util.AxisAlignedBB.getBoundingBox(xCoord + plantOffX - r, yCoord - PLANT_DOWN,
+                zCoord + plantOffZ - r, xCoord + plantOffX + r + 1, yCoord + PLANT_CUTS_UP + 6, zCoord + plantOffZ + r + 1);
         for (Object o : worldObj.getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class, box)) {
             net.minecraft.entity.item.EntityItem e = (net.minecraft.entity.item.EntityItem) o;
             ItemStack s = e.getEntityItem();
@@ -2289,12 +2371,26 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
     public net.minecraft.network.Packet getDescriptionPacket() {
         NBTTagCompound nbt = new NBTTagCompound();
         nbt.setInteger("Facing", facing.ordinal());
+        if (machineType.isPlantation()) {
+            plantSentZone = plantZone();
+            nbt.setIntArray("Zone", plantSentZone);
+            if (plantShowUntil > 0) {
+                nbt.setLong("ShowUntil", plantShowUntil);
+                nbt.setString("ShowBy", plantShowBy);
+            }
+        }
         return new net.minecraft.network.play.server.S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 1, nbt);
     }
 
     @Override
     public void onDataPacket(net.minecraft.network.NetworkManager manager, net.minecraft.network.play.server.S35PacketUpdateTileEntity pkt) {
         NBTTagCompound nbt = pkt.func_148857_g();
+        if (nbt != null) {
+            plantShowUntil = nbt.getLong("ShowUntil");
+            plantShowBy = nbt.getString("ShowBy");
+            int[] z = nbt.getIntArray("Zone");
+            plantShownZone = z.length == 6 ? z : null;
+        }
         if (nbt != null && nbt.hasKey("Facing")) {
             facing = net.minecraftforge.common.util.ForgeDirection.getOrientation(nbt.getInteger("Facing"));
             if (worldObj != null) {
@@ -2322,6 +2418,9 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         smeltProgress[1] = nbt.getInteger("SmeltP1");
         plantOwner.read(nbt, "PlantOwner", "PlantOwnerId");
         plantClaims = null;
+        int[] po = nbt.getIntArray("PlantOffset");
+        plantOffX = po.length == 2 ? Math.max(-PLANT_MAX_OFFSET, Math.min(PLANT_MAX_OFFSET, po[0])) : 0;
+        plantOffZ = po.length == 2 ? Math.max(-PLANT_MAX_OFFSET, Math.min(PLANT_MAX_OFFSET, po[1])) : 0;
         storedXp = nbt.getDouble("StoredXp");                 // (an older float tag reads as well)
         keepWarm = nbt.getBoolean("KeepWarm");
         matter = nbt.getInteger("Matter");
@@ -2360,6 +2459,9 @@ public class TileEntityMachineSC extends TileEntityEnergyBase implements ISidedI
         nbt.setBoolean("KeepWarm", keepWarm);
         if (!plantOwner.isEmpty()) {
             plantOwner.write(nbt, "PlantOwner", "PlantOwnerId");
+        }
+        if (plantOffX != 0 || plantOffZ != 0) {
+            nbt.setIntArray("PlantOffset", new int[]{plantOffX, plantOffZ});
         }
         if (matter > 0) {
             nbt.setInteger("Matter", matter);

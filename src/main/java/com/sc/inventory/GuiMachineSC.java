@@ -43,6 +43,8 @@ public class GuiMachineSC extends GuiContainer {
     /** Without tanks: the picture window (a scene, or the pictogram) and two columns of numbers under it. */
     private static final int SCENE_Y = 38, SCENE_H = 40, STATS_Y = 82;
     /** The right-hand block starts here; tanks 31 x 70 each, 33 apart. */
+    /** The Plantation Controller's offset row and its two buttons under the texts (2026-12-09). */
+    private static final int PLANT_OFF_Y = 82, PLANT_BTN_Y = 94, PLANT_BTN = 11, PLANT_LABEL_W = 9;
     private static final int RIGHT_TANKS = 76, RIGHT_PLAIN = 88, CAPTION_Y = 25, TANK_Y = 42, TANK_LABEL_Y = 32, TANK_GAP = 33;
 
     private final TileEntityMachineSC machine;
@@ -238,6 +240,20 @@ public class GuiMachineSC extends GuiContainer {
                         SM_W - 58, 10, ""));
             }
         }
+        if (plant) {
+            int rx = guiLeft + rightX(), w = GuiBigSC.SCREEN_RIGHT - rightX(), half = (w - 2) / 2;
+            for (int a = 0; a < 2; a++) {
+                int gx = rx + a * (half + 2);
+                buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerMachineSC.BTN_PLANT_OFFSET + a * 2, gx + PLANT_LABEL_W,
+                        guiTop + PLANT_OFF_Y, PLANT_BTN, 9, "-"));
+                buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerMachineSC.BTN_PLANT_OFFSET + a * 2 + 1, gx + half - PLANT_BTN,
+                        guiTop + PLANT_OFF_Y, PLANT_BTN, 9, "+"));
+            }
+            buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerMachineSC.BTN_PLANT_CENTRE, rx, guiTop + PLANT_BTN_Y, half, 10,
+                    Lang.tr("sc.livestock.btn.centre")));
+            buttonList.add(new GuiFieldGeneratorSC.HoloButton(ContainerMachineSC.BTN_PLANT_SHOW, rx + half + 2, guiTop + PLANT_BTN_Y,
+                    w - half - 2, 10, ""));
+        }
     }
 
     /** The Clear buttons sit above the tanks shown (the Ore Washer: above its Water gauge). */
@@ -263,6 +279,15 @@ public class GuiMachineSC extends GuiContainer {
                     b.width = (compLiquid() ? COMP_RIGHT_L : GuiBigSC.SCREEN_RIGHT) - COMP_X;
                     b.displayString = (machine.isMatterLiquid() ? "§d" : "§b") + Lang.tr(machine.isMatterLiquid()
                             ? "sc.gui.comp.mode.liquid" : "sc.gui.comp.mode.capsule");
+                }
+            }
+        }
+        if (plant) {
+            boolean shown = machine.frameFor(mc.thePlayer);
+            for (Object o : buttonList) {
+                net.minecraft.client.gui.GuiButton b = (net.minecraft.client.gui.GuiButton) o;
+                if (b.id == ContainerMachineSC.BTN_PLANT_SHOW) {
+                    b.displayString = shown ? "§a" + Lang.tr("sc.gui.plant.hide") : Lang.tr("sc.livestock.btn.show");
                 }
             }
         }
@@ -1738,6 +1763,15 @@ public class GuiMachineSC extends GuiContainer {
         fit(Lang.tr("sc.gui.plant.saplings", saplings), rx, 49, w, saplings > 0 ? GuiHoloSC.LABEL : GuiHoloSC.WARN);
         fit(Lang.tr("sc.gui.plant.meal", meal), rx, 60, w, GuiHoloSC.LABEL);
         fit(Lang.tr(fell ? "sc.gui.plant.fell.on" : "sc.gui.plant.fell.off"), rx, 71, w, fell ? GuiHoloSC.OK : GuiHoloSC.IDLE);
+        int half = (w - 2) / 2;
+        for (int a = 0; a < 2; a++) {
+            int gx = rx + a * (half + 2), v = machine.getPlantOffset(a);
+            fontRendererObj.drawString(a == 0 ? "X" : "Z", gx + 1, PLANT_OFF_Y + 1, GuiHoloSC.LABEL);
+            String s = (v > 0 ? "+" : "") + v;
+            int from = gx + PLANT_LABEL_W + PLANT_BTN, to = gx + half - PLANT_BTN;
+            fontRendererObj.drawString(s, from + (to - from - fontRendererObj.getStringWidth(s)) / 2, PLANT_OFF_Y + 1,
+                    v == 0 ? GuiHoloSC.IDLE : GuiHoloSC.VALUE);
+        }
     }
 
     private void drawKilnText() {
@@ -2401,6 +2435,25 @@ public class GuiMachineSC extends GuiContainer {
                 int tank = ((GuiBigSC.ClearButton) o).id - ContainerMachineSC.BTN_CLEAR;
                 return GuiBigSC.clearTip(machine.getTank(tank).getFluidAmount(), machine.clearCost(tank), machine.getEnergyStored(),
                         ((GuiBigSC.ClearButton) o).armed());
+            }
+            if (plant && o instanceof net.minecraft.client.gui.GuiButton) {
+                net.minecraft.client.gui.GuiButton b = (net.minecraft.client.gui.GuiButton) o;
+                int ax = mouseX + guiLeft, ay = mouseY + guiTop;
+                if (b.visible && ax >= b.xPosition && ay >= b.yPosition && ax < b.xPosition + b.width && ay < b.yPosition + b.height) {
+                    if (b.id == ContainerMachineSC.BTN_PLANT_SHOW) {
+                        lines.add(Lang.tr("sc.livestock.tip.show", TileEntityMachineSC.PLANT_SHOW_TICKS / 20));
+                        return lines;
+                    }
+                    if (b.id == ContainerMachineSC.BTN_PLANT_CENTRE) {
+                        lines.add(Lang.tr("sc.livestock.tip.centre"));
+                        return lines;
+                    }
+                    if (b.id >= ContainerMachineSC.BTN_PLANT_OFFSET && b.id < ContainerMachineSC.BTN_PLANT_OFFSET + 4) {
+                        lines.add(Lang.tr("sc.gui.plant.tip.offset", (b.id - ContainerMachineSC.BTN_PLANT_OFFSET) / 2 == 0 ? "X" : "Z",
+                                TileEntityMachineSC.PLANT_MAX_OFFSET));
+                        return lines;
+                    }
+                }
             }
         }
 

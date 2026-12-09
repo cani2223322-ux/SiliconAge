@@ -95,6 +95,8 @@ public class ContainerMachineSC extends Container {
     public static final int BTN_XP = 13, BTN_KEEP_WARM = 14;
     /** The Matter Compressor: capsules / «жидкая материя» (СМ1). */
     public static final int BTN_MATTER_MODE = 15;
+    /** The Plantation Controller: X-, X+, Z-, Z+, «В центр», «Показать» (2026-12-09). */
+    public static final int BTN_PLANT_OFFSET = 16, BTN_PLANT_CENTRE = 20, BTN_PLANT_SHOW = 21;
 
     @Override
     public boolean enchantItem(EntityPlayer player, int id) {
@@ -130,6 +132,21 @@ public class ContainerMachineSC extends Container {
             machine.toggleMatterLiquid();
             return true;
         }
+        if (machine.getMachineType().isPlantation()) {
+            if (id >= BTN_PLANT_OFFSET && id < BTN_PLANT_OFFSET + 4) {
+                int k = id - BTN_PLANT_OFFSET;
+                machine.changePlantOffset(k / 2, k % 2 == 0 ? -1 : 1);
+                return true;
+            }
+            if (id == BTN_PLANT_CENTRE) {
+                machine.centrePlant();
+                return true;
+            }
+            if (id == BTN_PLANT_SHOW) {
+                machine.togglePlantShow(player);
+                return true;
+            }
+        }
         return false;
     }
 
@@ -160,10 +177,15 @@ public class ContainerMachineSC extends Container {
     private static final int ID_MATTER = ID_WARM + 1;
     /** Its liquid mode (СМ1). */
     private static final int ID_LIQUID = ID_MATTER + 1;
+    /** The plantation's offsets. */
+    private static final int ID_PLANT_OFF = ID_LIQUID + 1;
 
-    private final IntSyncSC sync = new IntSyncSC(ID_LIQUID + 1);
+    private final IntSyncSC sync = new IntSyncSC(ID_PLANT_OFF + 1);
 
     private int currentValue(int id) {
+        if (id == ID_PLANT_OFF) {
+            return machine.plantOffsetFlags();
+        }
         if (id == ID_SMELT2) {
             return machine.getSmeltProgress(1);
         }
@@ -213,6 +235,10 @@ public class ContainerMachineSC extends Container {
             return;
         }
         int data = sync.value(id);
+        if (id == ID_PLANT_OFF) {
+            machine.setPlantOffsetsClient(data);
+            return;
+        }
         if (id == ID_SMELT2) {
             machine.setSmeltProgressClient(1, data);
             return;

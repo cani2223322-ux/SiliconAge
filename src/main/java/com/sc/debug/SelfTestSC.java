@@ -7600,6 +7600,27 @@ public final class SelfTestSC {
                         && pumpTe.isItemValidForSlot(TileEntityMachineSC.FIRST_UPGRADE_SLOT, ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TANK_EXTENSION))
                         && pumpTe.pumpRate() == TileEntityMachineSC.PUMP_RATE && com.sc.tileentity.TileEntityWaterIntakeSC.RATE == 50,
                 "water: the pump (machineSC3:1) and the intake craft; the pump takes tank extensions, 100 mB/t; the intake 50 mB/t");
+        {   // the plantation's area moves along X and Z (up to 8), is saved, comes back with «В центр»; the frame is off at first
+            TileEntityMachineSC pl = new TileEntityMachineSC();
+            pl.setMachineType(MachineType.PLANTATION);
+            for (int i = 0; i < 12; i++) {
+                pl.changePlantOffset(0, 1);
+            }
+            pl.changePlantOffset(1, -3);
+            int[] z = pl.plantZone();
+            net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();
+            pl.writeToNBT(t);
+            TileEntityMachineSC plBack = new TileEntityMachineSC();
+            plBack.readFromNBT(t);
+            TileEntityMachineSC sync = new TileEntityMachineSC();
+            sync.setPlantOffsetsClient(pl.plantOffsetFlags());
+            boolean moved = z[0] == 8 - 4 && z[3] == 8 + 4 && z[2] == -3 - 4 && z[5] == -3 + 4 && z[1] == -1
+                    && z[4] == TileEntityMachineSC.PLANT_CUTS_UP;
+            boolean kept = plBack.getPlantOffset(0) == 8 && plBack.getPlantOffset(1) == -3 && sync.getPlantOffset(0) == 8 && sync.getPlantOffset(1) == -3;
+            pl.centrePlant();
+            check(moved && kept && pl.getPlantOffset(0) == 0 && pl.getPlantOffset(1) == 0 && !pl.frameFor(null),
+                    "plantation: the area moves along X/Z up to 8 (" + java.util.Arrays.toString(z) + "), saved and synced, «В центр» brings it back");
+        }
         ItemStack[] disposalOut = new ItemStack[1];
         craft3(disposalOut, new String[]{"ccc", "cbc", "ccc"}, 'c', new ItemStack(net.minecraft.init.Blocks.cobblestone), 'b', bucket);
         com.sc.tileentity.TileEntityDisposalSC disposal = new com.sc.tileentity.TileEntityDisposalSC();
