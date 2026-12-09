@@ -17,6 +17,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - Новый модуль карьера «Кирка» для Экзо-буровой установки: уголь, алмазы, лазурит, кварц, редстоун и изумруды (и камни-руды других модов) поднимаются сразу предметами, как из-под кирки; модули удачи работают как удача кирки. Железо, золото и прочие руды — как раньше. Рейс дороже на 1%. Рецепт: алмазная кирка и контроллер на схеме модуля.
 - Порошок оксида алюминия можно получить и из слитка: Обжиговая печь обжигает алюминиевый слиток любого мода в 1 порошок оксида (200 тиков). Размножения нет — электролизёр делает из порошка обратно один слиток.
 - Контроллер плантации: зону можно сдвигать по X и Z (до 8 блоков в каждую сторону, кнопки „-“ и „+“; „В центр“ возвращает), а кнопка „Показать“ рисует её зелёной рамкой на минуту (видна тому, кто включил; та же кнопка — „Скрыть“). Сетка саженцев идёт от центра зоны.
+- Экзо-буровая установка добывает и светокамень (так же часто, как лазурит): он всегда поднимается светопылью, по 2–4, а каждый уровень удачи может добавить ещё одну.
 
 ### English
 
@@ -30,6 +31,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 - New quarry module "Pickaxe" for the Exo Drilling Rig: coal, diamonds, lapis, quartz, redstone and emeralds (and other mods' gem ores) come up as items, as from a pickaxe; fortune modules work as a pickaxe's fortune. Iron, gold and other ores - as before. A haul costs 1% more. Recipe: a diamond pickaxe and a controller in the module frame.
 - Alumina powder from an ingot too: the Kiln burns an aluminium ingot of any mod into 1 alumina powder (200 ticks). Nothing multiplies - the electrolyzer makes the one ingot back of it.
 - Plantation Controller: its area can be moved along X and Z (up to 8 blocks each way, the - and + buttons; "Centre" puts it back), and "Show" draws it as a green frame for a minute (seen by whoever switched it on; the same button then reads "Hide"). The saplings' grid runs from the area's centre.
+- The Exo Drilling Rig brings up glowstone too (as often as lapis): always as glowstone dust, 2-4, and each fortune level may add one more.
 
 ## 0.2.7-beta — 2026-12-06
 

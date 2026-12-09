@@ -1540,6 +1540,25 @@ public final class SelfTestSC {
         pick &= dia3 > 400 * 18 / 10 && dia3 < 400 * 26 / 10;   // Fortune III: 2.2 on average
         check(pick, "quarry Pickaxe module: diamond, lapis 4-8, quartz, coal as items, iron / gold as ore, none without it, fortune III ~2.2 diamonds, +1% a haul ("
                 + cost3 + " -> " + rig3.haulCost() + ", fortune III " + dia3 + "/400)");
+        {   // glowstone in the rig's table (2026-12-09): always dust, 2-4, fortune III up to 7
+            boolean inTable = false;
+            for (com.sc.machine.ExoOreTableSC.Entry e : com.sc.machine.ExoOreTableSC.entries()) {
+                inTable |= e.ore.getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.glowstone)
+                        && e.weight == com.sc.machine.ExoOreTableSC.GLOWSTONE_WEIGHT && e.lens == -1;
+            }
+            java.util.Random gr = new java.util.Random(7);
+            int gMin = 99, gMax = 0, g3Max = 0;
+            boolean dust = true;
+            for (int i = 0; i < 400; i++) {
+                ItemStack g = com.sc.tileentity.TileEntityQuarrySC.glowDrops(0, gr).get(0);
+                dust &= g.getItem() == net.minecraft.init.Items.glowstone_dust;
+                gMin = Math.min(gMin, g.stackSize);
+                gMax = Math.max(gMax, g.stackSize);
+                g3Max = Math.max(g3Max, com.sc.tileentity.TileEntityQuarrySC.glowDrops(3, gr).get(0).stackSize);
+            }
+            check(inTable && dust && gMin == 2 && gMax == 4 && g3Max == 7,
+                    "Exo rig: glowstone in its table (weight 8), comes up as 2-4 glowstone dust, fortune III up to 7 (" + gMin + "-" + gMax + ", " + g3Max + ")");
+        }
         net.minecraft.nbt.NBTTagCompound old18 = new net.minecraft.nbt.NBTTagCompound();
         qe.writeToNBT(old18);
         int[] st = old18.getIntArray("Settings");

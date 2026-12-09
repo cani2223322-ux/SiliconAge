@@ -933,7 +933,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             progress -= 1;
             ItemStack ore = got.ore.copy();
             int f = fortune();
-            List<ItemStack> picked = pickDrops(ore, f);
+            List<ItemStack> picked = Block.getBlockFromItem(ore.getItem()) == Blocks.glowstone ? glowDrops(f, worldObj.rand) : pickDrops(ore, f);
             if (picked != null) {
                 for (ItemStack out : picked) {
                     store(out);                              // the Pick: what a pickaxe gets, its fortune already in
@@ -952,6 +952,14 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             markDirty();
         }
         setStatus(Status.RUNNING);
+    }
+
+    /** Glowstone always comes up as dust: 2-4 as broken by hand, and each fortune level may add one more (no cap of 4 here). */
+    public static List<ItemStack> glowDrops(int fortune, java.util.Random rand) {
+        int n = 2 + rand.nextInt(3) + (fortune > 0 ? rand.nextInt(fortune + 1) : 0);
+        List<ItemStack> out = new ArrayList<ItemStack>();
+        out.add(new ItemStack(net.minecraft.init.Items.glowstone_dust, n));
+        return out;
     }
 
     /** The Pick module: EU a haul x1.01. */

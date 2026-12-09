@@ -21,6 +21,8 @@ public final class ExoOreTableSC {
     public static final int LENS_BOOST = 4;
     /** The share (%) of the hauls all other mods' ores take together, however many there are. */
     public static final int FOREIGN_SHARE = 25;
+    /** Glowstone (2026-12-09): as often as lapis; the rig brings it up as glowstone dust (TileEntityQuarrySC.glowDrops). */
+    public static final int GLOWSTONE_WEIGHT = 8;
 
     public static final class Entry {
         public final ItemStack ore;
@@ -182,6 +184,7 @@ public final class ExoOreTableSC {
             l.add(new Entry(new ItemStack(Blocks.quartz_ore), 12, -1));
             l.add(new Entry(new ItemStack(Blocks.diamond_ore), 4, -1));
             l.add(new Entry(new ItemStack(Blocks.emerald_ore), 2, -1));
+            l.add(new Entry(new ItemStack(Blocks.glowstone), GLOWSTONE_WEIGHT, -1));    // 2026-12-09: comes up as dust
             for (OreEntry o : OreEntry.values()) {
                 // the mod's ores by how common they are in the world: vein size
                 l.add(new Entry(new ItemStack(com.sc.init.ModBlocks.oreSC, 1, o.meta()), o.defaultVeinSize * 4, o.meta()));
