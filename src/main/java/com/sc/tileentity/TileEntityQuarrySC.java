@@ -74,10 +74,10 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             F_SKIP_TILES = 8192, F_WARN_BUFFER = 16384, F_WARN_HEAD = 32768, F_WARN_ENERGY = 65536, F_WARN_DONE = 131072,
             F_TRASH = 1 << 18, F_CENTRIFUGE = 1 << 19, F_VEIN = 1 << 20, F_DOUBLE = 1 << 21, F_FLUID_GUARD = 1 << 22,
             F_GENTLE = 1 << 23, F_REPAIR = 1 << 24, F_ECONOMY = 1 << 25, F_STABILIZER = 1 << 26, F_DEEP_SCAN = 1 << 27,
-            F_CHUNKS = 1 << 28;
-    public static final int FLAG_COUNT = 29;
+            F_CHUNKS = 1 << 28, F_PICK = 1 << 29;
+    public static final int FLAG_COUNT = 30;
     /** The settings' version (their last number): 3 since F_CHUNKS - an older quarry gets it on, as it held chunks before. */
-    private static final int SETTINGS_VERSION = 3;
+    private static final int SETTINGS_VERSION = 4;   // 4: F_PICK (on in older saves)
     /** Everything on but silk touch and the repair (a request: it switches itself off when the head is whole). */
     public static final int DEFAULT_FLAGS = ~F_SILK & ~F_REPAIR & ((1 << FLAG_COUNT) - 1);
     /** The switches added after the first 18: on by default in quarries saved before them (the repair excepted). */
@@ -827,6 +827,9 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         if (active(ItemQuarryModuleSC.Kind.WASH, F_WASH)) {
             eu *= 1.25;
         }
+        if (active(ItemQuarryModuleSC.Kind.PICK, F_PICK)) {
+            eu *= PICK_COST;
+        }
         return energyScaled(eu);                        // КР-8: times balance.quarryEnergy
     }
 
@@ -930,9 +933,16 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             progress -= 1;
             ItemStack ore = got.ore.copy();
             int f = fortune();
-            ore.stackSize = 1 + (f > 0 ? worldObj.rand.nextInt(f + 1) : 0);
-            for (ItemStack out : process(ore)) {
-                store(out);
+            List<ItemStack> picked = pickDrops(ore, f);
+            if (picked != null) {
+                for (ItemStack out : picked) {
+                    store(out);                              // the Pick: what a pickaxe gets, its fortune already in
+                }
+            } else {
+                ore.stackSize = 1 + (f > 0 ? worldObj.rand.nextInt(f + 1) : 0);
+                for (ItemStack out : process(ore)) {
+                    store(out);
+                }
             }
             mined++;
             String key = Item.itemRegistry.getNameForObject(ore.getItem()) + "@" + ore.getItemDamage();
@@ -942,6 +952,44 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             markDirty();
         }
         setStatus(Status.RUNNING);
+    }
+
+    /** The Pick module: EU a haul x1.01. */
+    public static final double PICK_COST = 1.01;
+
+    /**
+     * The Pick module: what a player's pickaxe gets of this ore (Block.getDrops with the rig's fortune) - coal, diamonds, lapis, quartz,
+     * redstone, emeralds, another mod's gem ore. null: the module is off, or the ore drops itself (iron, gold...) - it comes up as ore.
+     */
+    public List<ItemStack> pickDrops(ItemStack ore, int fortune) {
+        if (!active(ItemQuarryModuleSC.Kind.PICK, F_PICK)) {
+            return null;
+        }
+        Block b = Block.getBlockFromItem(ore.getItem());
+        if (b == null || b == Blocks.air) {
+            return null;
+        }
+        return pickDrops(b, ore.getItemDamage(), fortune, worldObj != null ? worldObj.rand : new java.util.Random());
+    }
+
+    /** Block.getDrops' own sum without a world (quantityDropped x getItemDropped / damageDropped); null when the ore drops itself. */
+    public static List<ItemStack> pickDrops(Block b, int meta, int fortune, java.util.Random rand) {
+        Item item;
+        int n;
+        try {
+            item = b.getItemDropped(meta, rand, fortune);
+            n = b.quantityDropped(meta, fortune, rand);
+        } catch (RuntimeException e) {
+            return null;                                     // an ore that wants a world for it: as ore
+        }
+        if (item == null || n <= 0 || Block.getBlockFromItem(item) == b) {
+            return null;                                     // drops itself (iron, gold...): no different from the ore
+        }
+        List<ItemStack> drops = new ArrayList<ItemStack>();
+        for (int i = 0; i < n; i++) {
+            drops.add(new ItemStack(item, 1, b.damageDropped(meta)));
+        }
+        return drops;
     }
 
     /** A haul since the log last went to the client. */
@@ -3064,6 +3112,9 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
             }
             if (s.length < 19 || s[18] < 3) {
                 flags |= F_CHUNKS;                 // saved before the chunk switch: its Chunk Loader kept working
+            }
+            if (s.length < 19 || s[18] < 4) {
+                flags |= F_PICK;                   // saved before the Pick module: its switch on, as every module's
             }
         }
         owner = nbt.getString("Owner");

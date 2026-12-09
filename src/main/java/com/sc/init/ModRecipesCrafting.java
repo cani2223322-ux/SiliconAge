@@ -399,6 +399,7 @@ public final class ModRecipesCrafting {
                 {com.sc.item.ItemQuarryModuleSC.Kind.TANK, comp("steelCasing"), new ItemStack(ModBlocks.tankSC, 1, 0)},
                 {com.sc.item.ItemQuarryModuleSC.Kind.FLUID_VEIN, comp("sensor"), m.stackOf(com.sc.item.ItemQuarryModuleSC.Kind.PUMP)},
                 {com.sc.item.ItemQuarryModuleSC.Kind.CHUNK_LOADER, new ItemStack(Items.ender_eye), new ItemStack(Blocks.obsidian)},
+                {com.sc.item.ItemQuarryModuleSC.Kind.PICK, new ItemStack(Items.diamond_pickaxe), controller},
         };
         for (Object[] r : modules) {
             ItemStack out = m.stackOf((com.sc.item.ItemQuarryModuleSC.Kind) r[0]);

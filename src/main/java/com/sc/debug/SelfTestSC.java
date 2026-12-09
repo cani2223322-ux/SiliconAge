@@ -1516,6 +1516,30 @@ public final class SelfTestSC {
         rig2.setInventorySlotContents(fu + 1, qm.stackOf(com.sc.item.ItemQuarryModuleSC.Kind.STABILIZER));
         rig2.setInventorySlotContents(L + 5, lens);
         boolean stab = rig2.lensBoost() == 6 && rig2.haulCost() == 300000 && sp != null && rig2.weightOf(sp) == plainW * 7;
+        // the Pickaxe module (2026-12-09): gem ores come up as a pickaxe's drops with its fortune, ores that drop themselves as ore, +1% a haul
+        com.sc.tileentity.TileEntityQuarrySC rig3 = new com.sc.tileentity.TileEntityQuarrySC();
+        rig3.setQuarryTier(com.sc.energy.Tier.XV);
+        int cost3 = rig3.haulCost();
+        boolean pick = rig3.pickDrops(new ItemStack(net.minecraft.init.Blocks.diamond_ore), 0) == null;   // no module: as ore
+        rig3.setInventorySlotContents(fu, qm.stackOf(com.sc.item.ItemQuarryModuleSC.Kind.PICK));
+        java.util.List<ItemStack> dia = rig3.pickDrops(new ItemStack(net.minecraft.init.Blocks.diamond_ore), 0);
+        java.util.List<ItemStack> lap = rig3.pickDrops(new ItemStack(net.minecraft.init.Blocks.lapis_ore), 0);
+        java.util.List<ItemStack> qz = rig3.pickDrops(new ItemStack(net.minecraft.init.Blocks.quartz_ore), 0);
+        java.util.List<ItemStack> coal = rig3.pickDrops(new ItemStack(net.minecraft.init.Blocks.coal_ore), 0);
+        pick &= dia != null && dia.size() == 1 && dia.get(0).getItem() == net.minecraft.init.Items.diamond
+                && lap != null && lap.size() >= 4 && lap.size() <= 8 && lap.get(0).getItem() == net.minecraft.init.Items.dye && lap.get(0).getItemDamage() == 4
+                && qz != null && qz.get(0).getItem() == net.minecraft.init.Items.quartz
+                && coal != null && coal.get(0).getItem() == net.minecraft.init.Items.coal
+                && rig3.pickDrops(new ItemStack(net.minecraft.init.Blocks.iron_ore), 0) == null
+                && rig3.pickDrops(new ItemStack(net.minecraft.init.Blocks.gold_ore), 0) == null
+                && rig3.haulCost() == (int) Math.round(cost3 * com.sc.tileentity.TileEntityQuarrySC.PICK_COST);
+        int dia3 = 0;
+        for (int i = 0; i < 400; i++) {
+            dia3 += rig3.pickDrops(new ItemStack(net.minecraft.init.Blocks.diamond_ore), 3).size();
+        }
+        pick &= dia3 > 400 * 18 / 10 && dia3 < 400 * 26 / 10;   // Fortune III: 2.2 on average
+        check(pick, "quarry Pickaxe module: diamond, lapis 4-8, quartz, coal as items, iron / gold as ore, none without it, fortune III ~2.2 diamonds, +1% a haul ("
+                + cost3 + " -> " + rig3.haulCost() + ", fortune III " + dia3 + "/400)");
         net.minecraft.nbt.NBTTagCompound old18 = new net.minecraft.nbt.NBTTagCompound();
         qe.writeToNBT(old18);
         int[] st = old18.getIntArray("Settings");

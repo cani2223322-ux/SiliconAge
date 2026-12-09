@@ -70,7 +70,9 @@ public class ItemQuarryModuleSC extends Item {
          * Keeps loaded, while it works (from MV): the quarry's own chunk, the chunk it digs in and the neighbouring one when the output
          * chest or pipe stands past the border - 4 at most; the rig: its own chunk and such neighbours - 3 at most (КР-1, audit 2026-11-04).
          */
-        CHUNK_LOADER("quarryChunkLoader", 1, 1, BOTH);
+        CHUNK_LOADER("quarryChunkLoader", 1, 1, BOTH),
+        /** Exo rig: ore a pickaxe breaks into items (coal, diamonds, lapis, quartz, redstone, emeralds...) comes up as those items, fortune as a pickaxe's. */
+        PICK("quarryPick", 1, 0, EXO);
 
         public final String textureName;
         public final int max;
