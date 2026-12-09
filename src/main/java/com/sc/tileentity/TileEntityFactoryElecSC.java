@@ -280,6 +280,46 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
         }
     }
 
+    @Override
+    public int meLines() {
+        return 1;
+    }
+
+    @Override
+    public ItemStack meLineItem(int line) {
+        return line == 0 ? piece(OUT).copy() : null;
+    }
+
+    @Override
+    public int meMaterials() {
+        return 1;
+    }
+
+    @Override
+    public ItemStack meMaterial(int material) {
+        return material == 0 ? piece(SAW).copy() : null;
+    }
+
+    @Override
+    int meOutputEnd() {
+        return FIRST_OUT + OUTS;
+    }
+
+    @Override
+    public Fluid[] meFeedFluids() {
+        Fluid[] fluids = new Fluid[TANKS + 2];
+        for (int tank = 0; tank < TANKS; tank++) {
+            fluids[tank] = fluid(tank);
+        }
+        int next = TANKS;
+        for (int i = 0; i < 3; i++) {
+            if (i != info[I_DOPANT]) {
+                fluids[next++] = dopant(i);
+            }
+        }
+        return fluids;
+    }
+
     // ------------------------------------------------------------------ the tanks
 
     private static Fluid dopant(int i) {
@@ -500,7 +540,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
     /** Another ingot is wanted: the order isn't covered, the stepper will soon be out of wafers. */
     private boolean cuts() {
         int all = wafers(SAW, DICE);
-        return (info[I_ORDER] == 0 || info[I_MADE] + all * DIES < info[I_ORDER]) && roomFor(all, WAFERS_MOST);
+        return (meRequested(0) || info[I_ORDER] == 0 || info[I_MADE] + all * DIES < info[I_ORDER]) && roomFor(all, WAFERS_MOST);
     }
 
     /** With `all` wafers inside another ingot's ones aren't too many (`most` - the limit). */
@@ -709,7 +749,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
 
     /** It has an order and the order is done (both sides). */
     public boolean ordered() {
-        return info[I_ORDER] > 0 && info[I_MADE] >= info[I_ORDER];
+        return !meRequested(0) && info[I_ORDER] > 0 && info[I_MADE] >= info[I_ORDER];
     }
 
     // ------------------------------------------------------------------ NBT

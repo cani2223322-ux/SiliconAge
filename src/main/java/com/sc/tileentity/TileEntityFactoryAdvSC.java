@@ -331,6 +331,62 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         }
     }
 
+    @Override
+    public int meLines() {
+        return LINES - 1;    // the general ore line has no single product
+    }
+
+    @Override
+    public ItemStack meLineItem(int line) {
+        switch (line + 1) {
+            case MAGNESIUM: return ModItems.ingot.stackOf(Material.MAGNESIUM);
+            case ALUMINIUM: return ModItems.ingot.stackOf(Material.ALUMINIUM);
+            case STEEL: return ModItems.ingot.stackOf(Material.STEEL);
+            case TITANIUM: return ModItems.ingot.stackOf(Material.TITANIUM);
+            default: return null;
+        }
+    }
+
+    @Override
+    public boolean meLineOn(int line) {
+        return on[line + 1];
+    }
+
+    @Override
+    public void meSetLineOn(int line, boolean enabled) {
+        if (meLineOn(line) != enabled) {
+            toggleLine(line + 1);
+        }
+    }
+
+    @Override
+    public int meMaterials() {
+        return 7;
+    }
+
+    @Override
+    public ItemStack meMaterial(int material) {
+        switch (material) {
+            case 0: return new ItemStack(ModBlocks.oreSC, 1, OreEntry.MAGNESITE.meta());
+            case 1: return new ItemStack(ModBlocks.oreSC, 1, OreEntry.BAUXITE.meta());
+            case 2: return new ItemStack(ModBlocks.oreSC, 1, OreEntry.ILMENITE.meta());
+            case 3: return new ItemStack(Items.iron_ingot);
+            case 4: return new ItemStack(Items.coal);
+            case 5: return new ItemStack(ModBlocks.oreSC, 1, OreEntry.HALITE.meta());
+            case 6: return ModItems.ingot.stackOf(Material.MAGNESIUM);
+            default: return null;
+        }
+    }
+
+    @Override
+    boolean meInputSlot(int slot, ItemStack sample) {
+        int form = form(sample) & 15;
+        if (form == F_COAL || form == F_CARBON || form == F_HALITE) {
+            return slot >= slotsOf(form) && slot < endOf(form) && super.meInputSlot(slot, sample);
+        }
+        return slot < IN_SLOTS && wants(sample) && super.meInputSlot(slot, sample);
+    }
+
     /** The line rests: its product doesn't fit, or only titanium needs it and has enough. */
     private boolean resting(int line) {
         return stuck[line] >= STUCK || line == MAGNESIUM && !asked(MAGNESIUM) && have[F_MG] >= KEEP[F_MG];
@@ -338,7 +394,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     /** Switched on and its order isn't done. */
     private boolean asked(int line) {
-        return on[line] && !ordered(line);
+        return on[line] && (!ordered(line) || line != ORES && meRequested(line - 1));
     }
 
     /** It has an order and the order is done. */

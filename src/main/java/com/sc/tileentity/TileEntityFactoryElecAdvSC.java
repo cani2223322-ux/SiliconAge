@@ -150,6 +150,44 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
         return m;
     }
 
+    @Override
+    public int meLines() {
+        return LINES;
+    }
+
+    @Override
+    public ItemStack meLineItem(int line) {
+        return line >= 0 && line < LINES ? product(line).copy() : null;
+    }
+
+    @Override
+    public boolean meLineOn(int line) {
+        return on[line];
+    }
+
+    @Override
+    public void meSetLineOn(int line, boolean enabled) {
+        if (meLineOn(line) != enabled) {
+            toggleLine(line);
+        }
+    }
+
+    @Override
+    public int meMaterials() {
+        return 6;
+    }
+
+    @Override
+    public ItemStack meMaterial(int material) {
+        // The die itself is a product as well as an intermediate. Don't feed it back from ME.
+        return sample(material == M_DIE ? M_WAFER : material).copy();
+    }
+
+    @Override
+    public int meMaterialStock(int material) {
+        return stock(material == M_DIE ? M_WAFER : material);
+    }
+
     private int lineOf(ItemStack s) {
         for (int l = 0; l < LINES; l++) {
             if (same(product(l), s)) {
@@ -364,7 +402,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
         for (Work w : work) {
             n += w.done != PRODUCT && material(w.stack) == M_DIE ? w.stack.stackSize : 0;
         }
-        n = order[DIES_LINE] > 0 ? Math.min(n, order[DIES_LINE] - made[DIES_LINE]) : n;
+        n = order[DIES_LINE] > 0 && !meRequested(DIES_LINE) ? Math.min(n, order[DIES_LINE] - made[DIES_LINE]) : n;
         if (n > 0) {
             out(DIES_LINE, take(M_DIE, n));
         }
@@ -382,12 +420,12 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
 
     /** It has an order and the order is done. */
     private boolean ordered(int l) {
-        return orders.done(l);
+        return !meRequested(l) && orders.done(l);
     }
 
     /** One more piece of a line is wanted. */
     private boolean wanted(int l) {
-        return on[l] && stuck[l] == 0 && (order[l] == 0 || made[l] + (l == DIES_LINE ? 0 : stageBusy(LINE_NODE[l])) < order[l]);
+        return on[l] && stuck[l] == 0 && (meRequested(l) || order[l] == 0 || made[l] + (l == DIES_LINE ? 0 : stageBusy(LINE_NODE[l])) < order[l]);
     }
 
     private boolean chipsWanted() {
@@ -463,11 +501,11 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
         if (scrap >= JAM || !roomFor(all, WAFERS_MOST)) {
             return false;
         }
-        boolean dies = wanted(DIES_LINE), endless = dies && order[DIES_LINE] == 0;
+        boolean dies = wanted(DIES_LINE), endless = dies && (meRequested(DIES_LINE) || order[DIES_LINE] == 0);
         int need = dies ? order[DIES_LINE] - made[DIES_LINE] : 0, chips = 0;
         for (int l = TRANSISTOR; l <= HFO2; l++) {
             if (wanted(l)) {
-                chips += order[l] == 0 ? ORDER_MAX : (order[l] - made[l] - stageBusy(LINE_NODE[l])) * DIES_FOR[l];
+                chips += meRequested(l) || order[l] == 0 ? ORDER_MAX : (order[l] - made[l] - stageBusy(LINE_NODE[l])) * DIES_FOR[l];
             }
         }
         chips = Math.min(chips, DIES_AHEAD * (1 + stageCount(EXPOSE)));
@@ -529,7 +567,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
         if (node == DICE) {
             out.stackSize = DIES_ADV;
             processed += DIES_ADV;
-            diesOut = !diesOut && order[DIES_LINE] > 0 && wanted(DIES_LINE);
+            diesOut = !diesOut && order[DIES_LINE] > 0 && !meRequested(DIES_LINE) && wanted(DIES_LINE);
             if (diesOut) {
                 out(DIES_LINE, out.splitStack(Math.min(DIES_ADV, order[DIES_LINE] - made[DIES_LINE])));
             }

@@ -56,7 +56,7 @@ import net.minecraftforge.oredict.OreDictionary;
  * The Improved Ore Processing Plant is this one with a bigger box and its own work inside - TileEntityFactoryAdvSC; the Electronics
  * Plant - TileEntityFactoryElecSC, the improved one - TileEntityFactoryElecAdvSC.
  */
-public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedInventory {
+public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedInventory, FactoryMeSC {
 
     public static final String NBT = "scFactory";
     public static final int IN_SLOTS = 9, OUT_SLOTS = 12, FILTER_SLOTS = 9, UPGRADE_SLOTS = 4, FIRST_OUT = IN_SLOTS,
@@ -1647,6 +1647,158 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     }
 
     // ------------------------------------------------------------------ IInventory (the screen and the item hatches)
+
+    // -------------------------------- ME Factory Gateway
+
+    private long meRequests;
+
+    @Override
+    public int meLines() {
+        return 0;
+    }
+
+    @Override
+    public ItemStack meLineItem(int line) {
+        return null;
+    }
+
+    @Override
+    public Fluid meLineFluid(int line) {
+        return null;
+    }
+
+    @Override
+    public boolean meLineOn(int line) {
+        return !off();
+    }
+
+    @Override
+    public void meSetLineOn(int line, boolean on) {
+        if (off() == on) {
+            toggleOff();
+        }
+    }
+
+    @Override
+    public void meRequestLine(int line, boolean requested) {
+        long bit = 1L << line;
+        meRequests = requested ? meRequests | bit : meRequests & ~bit;
+    }
+
+    boolean meRequested(int line) {
+        return (meRequests & (1L << line)) != 0;
+    }
+
+    @Override
+    public int meStock(int line) {
+        return meTake(line, Integer.MAX_VALUE, false);
+    }
+
+    @Override
+    public int meTake(int line, int amount, boolean doTake) {
+        return meTakeOutput(meLineItem(line), amount, doTake);
+    }
+
+    /** The real output slots, excluding internal ingredients and items still being worked on. */
+    public ItemStack[] meOutputs() {
+        int end = meOutputEnd();
+        ItemStack[] result = new ItemStack[end - FIRST_OUT];
+        for (int i = FIRST_OUT; i < end; i++) {
+            result[i - FIRST_OUT] = slots[i] == null ? null : slots[i].copy();
+        }
+        return result;
+    }
+
+    public int meTakeOutput(ItemStack product, int amount, boolean doTake) {
+        int taken = 0;
+        for (int i = FIRST_OUT; i < meOutputEnd() && taken < amount; i++) {
+            if (same(slots[i], product)) {
+                int n = Math.min(amount - taken, slots[i].stackSize);
+                if (doTake) {
+                    decrStackSize(i, n);
+                }
+                taken += n;
+            }
+        }
+        return taken;
+    }
+
+    int meOutputEnd() {
+        return FIRST_OUT + OUT_SLOTS;
+    }
+
+    /** Whether the ordinary ore plant can process this ore with its current stages and filters. */
+    public boolean meAcceptsOre(ItemStack sample) {
+        return meLines() == 0 && hasOrePrefix(sample, "ore") && !filtered(sample) && wants(sample);
+    }
+
+    @Override
+    public int meMaterials() {
+        return 0;
+    }
+
+    @Override
+    public ItemStack meMaterial(int material) {
+        return null;
+    }
+
+    @Override
+    public ItemStack[] meMaterialVariants(int material) {
+        return new ItemStack[]{meMaterial(material)};
+    }
+
+    @Override
+    public int meMaterialStock(int material) {
+        return meInputStock(meMaterial(material));
+    }
+
+    public int meInputStock(ItemStack sample) {
+        int count = 0;
+        for (int i : hatchSlots()) {
+            if (meInputSlot(i, sample) && same(slots[i], sample)) {
+                count += slots[i].stackSize;
+            }
+        }
+        return count;
+    }
+
+    boolean meInputSlot(int slot, ItemStack sample) {
+        return sample != null && (slot < IN_SLOTS || slot >= SLOTS) && isItemValidForSlot(slot, sample);
+    }
+
+    @Override
+    public int meInputRoom(ItemStack sample) {
+        int room = 0;
+        for (int i : hatchSlots()) {
+            if (meInputSlot(i, sample) && (slots[i] == null || same(slots[i], sample))) {
+                room += Math.max(0, Math.min(sample.getMaxStackSize(), getInventoryStackLimit())
+                        - (slots[i] == null ? 0 : slots[i].stackSize));
+            }
+        }
+        return room;
+    }
+
+    @Override
+    public void meOffer(ItemStack sample) {
+        for (int i : hatchSlots()) {
+            if (sample.stackSize <= 0) {
+                break;
+            }
+            if (meInputSlot(i, sample)) {
+                merge(sample, i, i + 1, 1);
+            }
+        }
+    }
+
+    @Override
+    public Fluid[] meFeedFluids() {
+        return new Fluid[]{FluidRegistry.WATER};
+    }
+
+    @Override
+    public boolean meWorking() {
+        return formed() && !off();
+    }
 
     @Override
     public int getSizeInventory() {
