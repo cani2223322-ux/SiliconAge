@@ -411,7 +411,7 @@ final class GuiFactoryChemSC extends GuiFactoryViewSC {
         MachineRecipe r = chem.recipe(s);
         if (materialOf(s) >= 0) {
             small(sample(materialOf(s)), x, y);
-            hover(x, y, 12, 12, sample(materialOf(s)).getDisplayName());
+            hover(x, y, 12, 12, materialName(materialOf(s)));
         } else if (r != null && index(r.fluidInputA) >= 0) {
             drop(index(r.fluidInputA), x, y, 12);
         }
@@ -488,7 +488,7 @@ final class GuiFactoryChemSC extends GuiFactoryViewSC {
                 GL11.glDisable(GL11.GL_DEPTH_TEST);
                 rect(x, y, 16, 16, 0xC00E1A26);
                 GL11.glEnable(GL11.GL_DEPTH_TEST);
-                hover(x, y, 16, 16, sample(i % MATERIALS).getDisplayName());
+                hover(x, y, 16, 16, materialName(i % MATERIALS));
             }
         }
         gui.fit(Lang.tr(C + "spill"), SWITCH_X, SY + 4, 134, GuiHoloSC.LABEL);

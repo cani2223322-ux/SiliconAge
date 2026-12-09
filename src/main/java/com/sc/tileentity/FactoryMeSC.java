@@ -30,6 +30,9 @@ public interface FactoryMeSC {
 
     ItemStack meMaterial(int m);
 
+    /** Everything that goes in for the material, the main one first (2026-12-09: lithium dust, then crushed spodumene). */
+    ItemStack[] meMaterialVariants(int m);
+
     int meMaterialStock(int m);
 
     /** Puts what fits of `s` into the store (s.stackSize goes down by it). */

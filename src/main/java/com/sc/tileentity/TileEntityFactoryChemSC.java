@@ -92,7 +92,7 @@ public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements
     /** How empty each line's stock is in quarters, 0..3 (4 - it needs nothing). */
     private final int[] empty = new int[LINES];
     private final java.util.Map<Integer, Integer> known = new java.util.HashMap<Integer, Integer>();
-    private static ItemStack[] samples;
+    private static ItemStack[][] samples;
     private int head, begun, capacity;
     private boolean jam;
 
@@ -183,12 +183,30 @@ public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements
         return info[f] <= 0 ? null : new FluidStack(fluid(f), info[f]);
     }
 
-    public static ItemStack sample(int material) {
+    /**
+     * A material's items, the first its picture and the main one. 2026-12-09 (the user's word): lithium dust (an ingot through the
+     * Crusher does too) is the main lithium, the crushed ore still goes in.
+     */
+    public static ItemStack[] samples(int material) {
         if (samples == null) {
-            samples = new ItemStack[]{new ItemStack(ModBlocks.oreSC, 1, OreEntry.HALITE.meta()), new ItemStack(Items.coal),
-                    ModItems.crushedOre.stackOf(Material.LITHIUM), ModItems.dust.stackOf(Material.PLATINUM)};
+            samples = new ItemStack[][]{{new ItemStack(ModBlocks.oreSC, 1, OreEntry.HALITE.meta())}, {new ItemStack(Items.coal)},
+                    {ModItems.dust.stackOf(Material.LITHIUM), ModItems.crushedOre.stackOf(Material.LITHIUM)},
+                    {ModItems.dust.stackOf(Material.PLATINUM)}};
         }
-        return samples[material].copy();
+        return samples[material];
+    }
+
+    public static ItemStack sample(int material) {
+        return samples(material)[0].copy();
+    }
+
+    /** The material's name with what else goes in for it: «Пыль лития / Дроблёная литиевая руда». */
+    public static String materialName(int material) {
+        StringBuilder b = new StringBuilder();
+        for (ItemStack s : samples(material)) {
+            b.append(b.length() == 0 ? "" : " / ").append(s.getDisplayName());
+        }
+        return b.toString();
     }
 
     /** -1: no material of the plant's. */
@@ -201,7 +219,9 @@ public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements
         if (m == null) {
             m = -1;
             for (int i = 0; i < MATERIALS && m < 0; i++) {
-                m = MachineRecipe.isSameIngredient(s, sample(i)) ? i : -1;
+                for (ItemStack k : samples(i)) {
+                    m = m < 0 && MachineRecipe.isSameIngredient(s, k) ? i : m;
+                }
             }
             known.put(key, m);
         }
@@ -404,6 +424,19 @@ public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements
     @Override
     public ItemStack meMaterial(int m) {
         return sample(m);
+    }
+
+    @Override
+    public ItemStack[] meMaterialVariants(int m) {
+        return copies(samples(m));
+    }
+
+    static ItemStack[] copies(ItemStack[] a) {
+        ItemStack[] c = new ItemStack[a.length];
+        for (int i = 0; i < a.length; i++) {
+            c[i] = a[i].copy();
+        }
+        return c;
     }
 
     @Override

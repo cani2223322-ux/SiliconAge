@@ -7616,6 +7616,41 @@ public final class SelfTestSC {
                     + ", halite " + before + "->" + pl.meMaterialStock(0) + " rest " + m0.stackSize;
         }
         check(meOk, "Chemical Plants for the ME gateway: lines, switch, take the product, top up the store (" + meWhy + ")");
+        // 2026-12-09: lithium (and neodymium) dust is the plants' main material, the crushed ore still goes in
+        String dWhy = "";
+        boolean dOk = true;
+        for (int kind = 0; kind < 2; kind++) {
+            com.sc.tileentity.FactoryMeSC pl = kind == 0 ? new com.sc.tileentity.TileEntityFactoryChemSC() : new com.sc.tileentity.TileEntityFactoryChemAdvSC();
+            Material[] mats = kind == 0 ? new Material[]{Material.LITHIUM} : new Material[]{Material.LITHIUM, Material.NEODYMIUM};
+            for (Material mt : mats) {
+                int idx = -1;
+                for (int m = 0; m < pl.meMaterials() && idx < 0; m++) {
+                    idx = pl.meMaterial(m).isItemEqual(ModItems.dust.stackOf(mt)) ? m : -1;
+                }
+                ItemStack[] v = idx < 0 ? new ItemStack[0] : pl.meMaterialVariants(idx);
+                boolean both = v.length == 2 && v[1].isItemEqual(ModItems.crushedOre.stackOf(mt));
+                int before = idx < 0 ? 0 : pl.meMaterialStock(idx);
+                ItemStack d = ModItems.dust.stackOf(mt), c = ModItems.crushedOre.stackOf(mt);
+                d.stackSize = 3;
+                c.stackSize = 2;
+                if (idx >= 0) {
+                    pl.meOffer(d);
+                    pl.meOffer(c);
+                }
+                boolean in = idx >= 0 && d.stackSize == 0 && c.stackSize == 0 && pl.meMaterialStock(idx) == before + 5;
+                dOk &= both && in;
+                dWhy += (dWhy.isEmpty() ? "" : ", ") + (kind == 0 ? "plant " : "improved ") + mt + " #" + idx + " variants " + v.length + " stock " + before
+                        + "->" + (idx < 0 ? -1 : pl.meMaterialStock(idx));
+            }
+        }
+        boolean dRec = RecipeRegistry.findMatch(MachineType.CHLOR_ALKALI_ELECTROLYZER, new ItemStack[]{ModItems.dust.stackOf(Material.LITHIUM)},
+                new FluidStack(FluidRegistry.WATER, 1000), null) != null
+                && RecipeRegistry.findMatch(MachineType.CHLOR_ALKALI_ELECTROLYZER, new ItemStack[]{ModItems.crushedOre.stackOf(Material.LITHIUM)},
+                new FluidStack(FluidRegistry.WATER, 1000), null) != null
+                && RecipeRegistry.findMatch(MachineType.CHEM_REACTOR, new ItemStack[]{ModItems.dust.stackOf(Material.NEODYMIUM)},
+                new FluidStack(com.sc.init.ModFluids.hydrogen, 1000), null) != null;
+        check(dOk && dRec, "lithium/neodymium dust is the Chemical Plants' main material, crushed ore still goes in; machine recipes take dust ("
+                + dWhy + ", recipes " + dRec + ")");
         // МШ-6: the induction furnace evens its two inputs out
         TileEntityMachineSC ind = new TileEntityMachineSC();
         ind.setMachineType(MachineType.INDUCTION_FURNACE);

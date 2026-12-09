@@ -591,7 +591,7 @@ final class GuiFactoryChemAdvSC extends GuiFactoryViewSC {
         MachineRecipe r = chem.recipe(s);
         if (materialsOf(s).length > 0) {
             small(sample(materialsOf(s)[0]), x, y);
-            hover(x, y, 12, 12, sample(materialsOf(s)[0]).getDisplayName());
+            hover(x, y, 12, 12, materialName(materialsOf(s)[0]));
         } else if (r != null && index(r.fluidInputA) >= 0) {
             drop(index(r.fluidInputA), x, y, 12);
         }
@@ -687,7 +687,7 @@ final class GuiFactoryChemAdvSC extends GuiFactoryViewSC {
         List<String> tip = new ArrayList<String>();
         tip.add(Lang.tr(C + "store.help"));
         for (int m = 0; m < MATERIALS; m++) {
-            tip.add(sample(m).getDisplayName() + ": " + chem.stock(m));
+            tip.add(materialName(m) + ": " + chem.stock(m));
         }
         TextFitSC.hover(gui.left() + 16, gui.top() + SY + 2, 162, 10, tip);
         gui.fit(Lang.tr(K + "out"), 234, SY + 3, 72, GuiHoloSC.LABEL);

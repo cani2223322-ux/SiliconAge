@@ -13,6 +13,7 @@ import com.sc.machine.MachineRecipe;
 import com.sc.machine.MachineType;
 import com.sc.machine.RecipeRegistry;
 import com.sc.machine.UpgradeType;
+import com.sc.util.Material;
 import com.sc.util.OreEntry;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -255,7 +256,8 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
     public static ItemStack[] samples(int material) {
         if (samples == null) {
             samples = new ItemStack[][]{{new ItemStack(ModBlocks.oreSC, 1, OreEntry.HALITE.meta())}, {new ItemStack(Items.coal)},
-                    {crushed(11)}, {crushed(10)}, {dust(9), dust(18)}, {dust(22)}, {dust(5)}, {dust(21)}, {dust(8)},
+                    {ModItems.dust.stackOf(Material.LITHIUM), crushed(11)}, {ModItems.dust.stackOf(Material.NEODYMIUM), crushed(10)},
+                    {dust(9), dust(18)}, {dust(22)}, {dust(5)}, {dust(21)}, {dust(8)},
                     {new ItemStack(ModItems.siliconMaterial, 1, 1)}, {dust(19), dust(20)}};
         }
         return samples[material];
@@ -263,6 +265,15 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
 
     public static ItemStack sample(int material) {
         return samples(material)[0].copy();
+    }
+
+    /** The material's name with what else goes in for it (2026-12-09: lithium and neodymium dust first, the crushed ore still goes in). */
+    public static String materialName(int material) {
+        StringBuilder b = new StringBuilder();
+        for (ItemStack s : samples(material)) {
+            b.append(b.length() == 0 ? "" : " / ").append(s.getDisplayName());
+        }
+        return b.toString();
     }
 
     private static ItemStack dust(int meta) {
@@ -556,6 +567,11 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
     @Override
     public ItemStack meMaterial(int m) {
         return sample(m);
+    }
+
+    @Override
+    public ItemStack[] meMaterialVariants(int m) {
+        return TileEntityFactoryChemSC.copies(samples(m));
     }
 
     @Override

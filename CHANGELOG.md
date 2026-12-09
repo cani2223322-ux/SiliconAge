@@ -7,6 +7,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### Русский
 
+- Химический и улучшенный химический заводы: основное сырьё для фтора и фосфина теперь пыль лития и неодима (её делают из слитков в дробилке), дроблёная руда принимается по-прежнему. У электролизёра и химического реактора появились такие же рецепты с пылью.
 - Улучшенный химический завод: люк жидкостей в режиме „Всё, что примут“ сам отдаёт все вещества в МЭ-сеть — в жидкостный МЭ-интерфейс Extra Cells (блок или деталь на кабеле AE2). Раньше люк считал пустой бак интерфейса чужим и ничего в него не лил. Обычные пустые баки он по-прежнему не заполняет.
 - NEI: у Электропомпы и Контроллера плантации появились свои страницы — что берут, что дают, потребление и описание. R на воде, латексе или древесине гевеи, U на самой машине или саженце гевеи.
 - Энергопередатчик: два слота для модулей — Трансформаторный модуль (вход на уровень выше за каждый, можно стопкой) и Универсальный модуль трансформатора (любое напряжение). Теперь передатчик можно ставить на линию выше своего уровня без взрыва и без трансформатора.
@@ -22,6 +23,7 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### English
 
+- Chemical and Improved Chemical Plants: lithium and neodymium dust (made of ingots in the Crusher) is now the main material for fluorine and phosphine; crushed ore still goes in. The Electrolyzer and Chemical Reactor got the same recipes with dust.
 - Improved Chemical Plant: a fluid hatch on "All they take" gives every substance into an ME network by itself - into Extra Cells' ME Fluid Interface (the block or the part on an AE2 cable). The hatch used to take the interface's empty tank for someone else's and pour nothing in. Plain empty tanks are still never filled.
 - NEI: the Electric Water Pump and the Plantation Controller have pages of their own - what they take and give, the energy and the description. R on water, latex or hevea wood, U on the machine itself or a hevea sapling.
 - Energy Transmitter: two module slots - the Transformer Module (one tier higher input each, a stack works) and the Universal Transformer Module (any voltage). A transmitter can now sit on a line above its own tier without exploding and without a transformer.

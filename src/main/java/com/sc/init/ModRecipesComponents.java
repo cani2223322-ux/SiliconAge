@@ -349,6 +349,12 @@ public final class ModRecipesComponents {
         // TODO(§10): no ore in §10 carries fluorine, and the doc never names an HF source even
         // though §3 step 9 and §4's Ta/Nb route both need it. Lithium micas are the real-world
         // fluorine mineral that travels with lithium ores, so crushed Spodumene doubles as one.
+        // 2026-12-09 (the user's word): lithium dust is the main way (an ingot through the Crusher makes it), the crushed ore the spare one.
+        RecipeRegistry.register(new MachineRecipe(MachineType.CHLOR_ALKALI_ELECTROLYZER,
+                new ItemStack[]{ModItems.dust.stackOf(Material.LITHIUM)},
+                new FluidStack(FluidRegistry.WATER, 500), null,
+                new ItemStack[0], new FluidStack(ModFluids.fluorine, 500), null,
+                300, 0f));
         RecipeRegistry.register(new MachineRecipe(MachineType.CHLOR_ALKALI_ELECTROLYZER,
                 new ItemStack[]{ModItems.crushedOre.stackOf(Material.LITHIUM)},
                 new FluidStack(FluidRegistry.WATER, 500), null,
@@ -372,6 +378,11 @@ public final class ModRecipesComponents {
         // which is where the phosphine comes from; halite is an evaporite, and borate salts form
         // in the same saline deposits, chlorinated here into BCl3. TODO: both are flavour routes
         // standing in for dedicated phosphorus/boron chains.
+        RecipeRegistry.register(new MachineRecipe(MachineType.CHEM_REACTOR,      // 2026-12-09: neodymium dust first, the ore spare
+                new ItemStack[]{ModItems.dust.stackOf(Material.NEODYMIUM)},
+                new FluidStack(ModFluids.hydrogen, 500), null,
+                new ItemStack[0], new FluidStack(ModFluids.ph3, 500), null,
+                200, 0.03f));
         RecipeRegistry.register(new MachineRecipe(MachineType.CHEM_REACTOR,
                 new ItemStack[]{ModItems.crushedOre.stackOf(Material.NEODYMIUM)},
                 new FluidStack(ModFluids.hydrogen, 500), null,
