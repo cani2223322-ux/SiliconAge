@@ -39,7 +39,7 @@ import net.minecraftforge.fluids.IFluidHandler;
  * substance only into a tank already holding it, a machine or another plant taking it by its recipes (never into an empty foreign tank).
  * NBT "scFactoryChemAdv".
  */
-public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC implements FactoryLinesSC {
+public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC implements FactoryLinesSC, FactoryMeSC {
 
     public static final int SIDE_ADV = 7;
     /** The fluids: water, then the 22 substances (line + 1), group by group. */
@@ -505,6 +505,74 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
                 hatch.setFluid((hatch.fluid() + (what == OWN_HATCH_NEXT ? 1 : FLUIDS - 1)) % FLUIDS);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ the ME network (FactoryMeSC)
+
+    @Override
+    public int meLines() {
+        return LINES;
+    }
+
+    @Override
+    public Fluid meLineFluid(int line) {
+        return fluid(line + 1);
+    }
+
+    @Override
+    public boolean meLineOn(int line) {
+        return line >= 0 && line < LINES && on[line];
+    }
+
+    @Override
+    public void meSetLineOn(int line, boolean v) {
+        if (line >= 0 && line < LINES && on[line] != v) {
+            toggleLine(line);
+        }
+    }
+
+    @Override
+    public int meStock(int line) {
+        return line >= 0 && line < LINES ? info[line + 1] : 0;
+    }
+
+    /** Not past what the chains inside keep (a «Себе» line too: the gateway takes only what is over their reserve). */
+    @Override
+    public int meTake(int line, int mb, boolean doTake) {
+        int f = line + 1;
+        int n = line >= 0 && line < LINES ? Math.max(0, Math.min(mb, info[f] - reserve[f])) : 0;
+        if (n > 0 && doTake) {
+            info[f] -= n;
+            markDirty();
+        }
+        return n;
+    }
+
+    @Override
+    public int meMaterials() {
+        return MATERIALS;
+    }
+
+    @Override
+    public ItemStack meMaterial(int m) {
+        return sample(m);
+    }
+
+    @Override
+    public int meMaterialStock(int m) {
+        return stock(m);
+    }
+
+    @Override
+    public void meOffer(ItemStack s) {
+        if (material(s) >= 0) {
+            putBack(s);
+        }
+    }
+
+    @Override
+    public boolean meWorking() {
+        return formed && !off();
     }
 
     // ------------------------------------------------------------------ in and out

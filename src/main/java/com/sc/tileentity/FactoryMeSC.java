@@ -1,0 +1,40 @@
+package com.sc.tileentity;
+
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.Fluid;
+
+/**
+ * A plant an ME network can run (2026-12-09, for the AE2 addon's Factory Gateway): its lines (what it makes), their switches, its stock of
+ * each, taking a product out, and its materials to top up. The plant works the same with or without it - the gateway only reads, switches
+ * lines, takes products and brings materials (water through fillInput). The Chemical Plants for now.
+ */
+public interface FactoryMeSC {
+
+    /** The plant's lines (a product each). */
+    int meLines();
+
+    Fluid meLineFluid(int line);
+
+    boolean meLineOn(int line);
+
+    void meSetLineOn(int line, boolean on);
+
+    /** What the plant holds of the line's product, mB. */
+    int meStock(int line);
+
+    /** Takes up to `mb` of the line's product - what may go out (the chains inside keep theirs); @return what was (or would be) taken. */
+    int meTake(int line, int mb, boolean doTake);
+
+    /** The materials the plant's store takes: how many, one sample each, how many it holds. */
+    int meMaterials();
+
+    ItemStack meMaterial(int m);
+
+    int meMaterialStock(int m);
+
+    /** Puts what fits of `s` into the store (s.stackSize goes down by it). */
+    void meOffer(ItemStack s);
+
+    /** The plant stands formed and isn't switched off. */
+    boolean meWorking();
+}

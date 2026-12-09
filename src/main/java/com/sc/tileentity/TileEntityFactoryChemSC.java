@@ -37,7 +37,7 @@ import net.minecraftforge.fluids.FluidTankInfo;
  * A fluid hatch against another plant's one gives it all it takes, water too; for a pipe one fluid is chosen (TileEntityFactoryHatchSC.fluid).
  * NBT "scFactoryChem".
  */
-public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements FactoryLinesSC {
+public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements FactoryLinesSC, FactoryMeSC {
 
     /** The fluids: water, the lines' products (line + 1), the by-products; after TANKS - what only the machines inside use. */
     public static final int WATER = 0, OXYGEN = 1, ARGON = 2, RESIST = 3, DEVELOPER = 4, HF = 5, BCL3 = 6, HCL = 7, LYE = 8, CHLORINE = 9, TANKS = 10,
@@ -355,6 +355,74 @@ public class TileEntityFactoryChemSC extends TileEntityFactoryNodesSC implements
                 hatch.setFluid((hatch.fluid() + 1) % TANKS);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ the ME network (FactoryMeSC)
+
+    @Override
+    public int meLines() {
+        return LINES;
+    }
+
+    @Override
+    public Fluid meLineFluid(int line) {
+        return fluid(line + 1);
+    }
+
+    @Override
+    public boolean meLineOn(int line) {
+        return line >= 0 && line < LINES && on[line];
+    }
+
+    @Override
+    public void meSetLineOn(int line, boolean v) {
+        if (line >= 0 && line < LINES && on[line] != v) {
+            toggleLine(line);
+        }
+    }
+
+    @Override
+    public int meStock(int line) {
+        return line >= 0 && line < LINES ? info[line + 1] : 0;
+    }
+
+    @Override
+    public int meTake(int line, int mb, boolean doTake) {
+        int n = line >= 0 && line < LINES ? Math.max(0, Math.min(mb, info[line + 1])) : 0;
+        if (n > 0 && doTake) {
+            info[line + 1] -= n;
+            markDirty();
+        }
+        return n;
+    }
+
+    @Override
+    public int meMaterials() {
+        return MATERIALS;
+    }
+
+    @Override
+    public ItemStack meMaterial(int m) {
+        return sample(m);
+    }
+
+    @Override
+    public int meMaterialStock(int m) {
+        return stock(m);
+    }
+
+    @Override
+    public void meOffer(ItemStack s) {
+        int m = material(s);
+        if (m >= 0) {
+            merge(s, m, m + 1, 1);
+            merge(s, m + MATERIALS, m + MATERIALS + 1, 1);
+        }
+    }
+
+    @Override
+    public boolean meWorking() {
+        return formed && !off();
     }
 
     // ------------------------------------------------------------------ in and out

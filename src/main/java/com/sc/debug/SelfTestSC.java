@@ -7588,6 +7588,34 @@ public final class SelfTestSC {
             cntWhy = e.toString();
         }
         check(cntOk, "machine counts its runs and defects for the AE2 addon: 3 runs, 1 defect, kept in NBT (" + cntWhy + ")");
+        // The AE2 addon's Factory Gateway runs the Chemical Plants through FactoryMeSC
+        String meWhy = "";
+        boolean meOk = true;
+        for (int kind = 0; kind < 2; kind++) {
+            com.sc.tileentity.FactoryMeSC pl = kind == 0 ? new com.sc.tileentity.TileEntityFactoryChemSC() : new com.sc.tileentity.TileEntityFactoryChemAdvSC();
+            net.minecraft.nbt.NBTTagCompound pt = new net.minecraft.nbt.NBTTagCompound();
+            ((net.minecraft.tileentity.TileEntity) pl).writeToNBT(pt);
+            net.minecraft.nbt.NBTTagCompound in = pt.getCompoundTag(kind == 0 ? "scFactoryChem" : "scFactoryChemAdv");
+            int[] mb = in.getIntArray("mb");
+            mb[1] = 500;                                                   // line 0's product: oxygen
+            in.setIntArray("mb", mb);
+            ((net.minecraft.tileentity.TileEntity) pl).readFromNBT(pt);
+            boolean wasOn = pl.meLineOn(0);
+            pl.meSetLineOn(0, !wasOn);
+            boolean flipped = pl.meLineOn(0) == !wasOn;
+            pl.meSetLineOn(0, wasOn);
+            int would = pl.meTake(0, 300, false), took = pl.meTake(0, 300, true), left = pl.meStock(0);
+            ItemStack m0 = pl.meMaterial(0);
+            m0.stackSize = 5;
+            int before = pl.meMaterialStock(0);
+            pl.meOffer(m0);
+            boolean ok = pl.meLines() == (kind == 0 ? 7 : 22) && pl.meLineFluid(0) == com.sc.init.ModFluids.oxygen && flipped
+                    && would == 300 && took == 300 && left == 200 && m0.stackSize == 0 && pl.meMaterialStock(0) == before + 5 && !pl.meWorking();
+            meOk &= ok;
+            meWhy += (kind == 0 ? "plant " : ", improved ") + pl.meLines() + " lines, took " + took + " left " + left + ", flip " + flipped
+                    + ", halite " + before + "->" + pl.meMaterialStock(0) + " rest " + m0.stackSize;
+        }
+        check(meOk, "Chemical Plants for the ME gateway: lines, switch, take the product, top up the store (" + meWhy + ")");
         // МШ-6: the induction furnace evens its two inputs out
         TileEntityMachineSC ind = new TileEntityMachineSC();
         ind.setMachineType(MachineType.INDUCTION_FURNACE);
