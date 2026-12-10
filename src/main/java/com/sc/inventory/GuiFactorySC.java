@@ -51,7 +51,7 @@ public class GuiFactorySC extends GuiContainer {
     static final int ROW_Y = 58, ROW_H = 12, ROWS = 6;
     private static final int GRID_X = 16, GRID_Y = 57;
 
-    private static final int B_TAB = 0, B_MODE = 10, B_UNLOAD = 11, B_SORT = 12, B_LIGHT = 13, B_LAYER = 14, B_BACK = 17, B_POWER = 18, B_TAKE = 19, B_ROW = 20;
+    private static final int B_TAB = 0, B_MODE = 10, B_UNLOAD = 11, B_SORT = 12, B_LIGHT = 13, B_LAYER = 1000, B_BACK = 17, B_POWER = 18, B_TAKE = 19, B_ROW = 20;
     static final String[] STAGE_KEYS = {"crush", "wash", "spin", "smelt"};
     private static final String[] STATUS_KEYS = {"unformed", "idle", "working", "noenergy", "outfull", "off"};
 
@@ -131,7 +131,7 @@ public class GuiFactorySC extends GuiContainer {
             }
             add(hatchButtons, new TextFitSC.Button(B_ROW + r * 4 + 3, x + 281, ry, SR - 281, 11, Lang.tr("sc.gui.factory.show")));
         }
-        for (int l = 0; l < 3; l++) {
+        for (int l = 0; l < te.maxHeight(); l++) {
             add(buildButtons, new TextFitSC.Choice(B_LAYER + l, x + GRID_X + l * 20, y + SY + 6, 18, 12, String.valueOf(l + 1)));
         }
         add(buildButtons, new TextFitSC.Button(B_LIGHT, x + 118, y + SY + SH - 18, SR - 118, 14, Lang.tr("sc.gui.factory.light")));
@@ -170,14 +170,15 @@ public class GuiFactorySC extends GuiContainer {
         modeButton.displayString = Lang.tr("sc.gui.factory.last." + STAGE_KEYS[te.last()]);
         chain.refresh(tab == ContainerFactorySC.TAB_CHAIN);
         for (GuiButton b : buildButtons) {
-            if (b.id >= B_LAYER && b.id < B_LAYER + 3) {
+            if (b.id >= B_LAYER && b.id < B_LAYER + te.maxHeight()) {
+                b.visible = tab == ContainerFactorySC.TAB_BUILD && b.id - B_LAYER < te.height();
                 b.enabled = b.id - B_LAYER != layer();
             }
         }
     }
 
     private int layer() {
-        return layer >= 0 ? layer : te.badCount() > 0 ? Math.max(0, Math.min(TileEntityFactorySC.SY - 1, te.badAt()[1] - te.yCoord + 1)) : 1;
+        return layer >= 0 ? Math.min(layer, te.height() - 1) : te.badCount() > 0 ? Math.max(0, Math.min(te.height() - 1, te.badAt()[1] - te.yCoord + 1)) : 1;
     }
 
     private static void show(List<GuiButton> group, boolean on) {
@@ -190,6 +191,8 @@ public class GuiFactorySC extends GuiContainer {
     protected void actionPerformed(GuiButton b) {
         if (b.id >= B_TAB && b.id < B_TAB + tabs.length) {
             box.setTab(b.id - B_TAB);
+        } else if (b.id >= B_LAYER && b.id < B_LAYER + te.height()) {
+            layer = b.id - B_LAYER;
         } else if (chain.action(b)) {
             refreshButtons();
         } else if (b.id == B_BACK) {
@@ -206,8 +209,7 @@ public class GuiFactorySC extends GuiContainer {
             send(ContainerFactorySC.BTN_UNLOAD);
         } else if (b.id == B_SORT) {
             send(ContainerFactorySC.BTN_SORT);
-        } else if (b.id >= B_LAYER && b.id < B_LAYER + 3) {
-            layer = b.id - B_LAYER;
+
         } else if (b.id == B_LIGHT) {
             lightProblems();
         } else if (b.id >= B_ROW) {
@@ -268,7 +270,7 @@ public class GuiFactorySC extends GuiContainer {
     private void lightProblems() {
         List<int[]> at = new ArrayList<int[]>();
         boolean bad = false;
-        for (int b = 0; b < TileEntityFactorySC.SY; b++) {
+        for (int b = 0; b < te.height(); b++) {
             for (int c = 0; c < n; c++) {
                 for (int a = 0; a < n; a++) {
                     if ((te.cell(te.cellIndex(a, b, c)) & TileEntityFactorySC.BAD) != 0) {
@@ -279,7 +281,7 @@ public class GuiFactorySC extends GuiContainer {
             }
         }
         if (!bad) {
-            for (int b = 0; b < TileEntityFactorySC.SY; b++) {
+            for (int b = 0; b < te.height(); b++) {
                 for (int c = 0; c < n; c++) {
                     for (int a = 0; a < n; a++) {
                         int code = te.cell(te.cellIndex(a, b, c));
@@ -544,7 +546,9 @@ public class GuiFactorySC extends GuiContainer {
             }
         }
         fitC(Lang.tr("sc.gui.factory.front"), GRID_X - 2, GRID_Y + n * cell, n * cell, GuiHoloSC.IDLE);
-        fit(Lang.tr("sc.gui.factory.layer"), GRID_X + 62, SY + 8, 40, GuiHoloSC.LABEL);
+        if (te.height() == TileEntityFactorySC.SY) {
+            fit(Lang.tr("sc.gui.factory.layer"), GRID_X + 62, SY + 8, 40, GuiHoloSC.LABEL);
+        }
         // the checklist
         int lx = 118, ly = SY + 6;
         int items = te.count(TileEntityFactorySC.C_ITEM_HATCH), fluids = te.count(TileEntityFactorySC.C_FLUID_HATCH),

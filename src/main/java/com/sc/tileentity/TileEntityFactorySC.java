@@ -113,7 +113,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             return;
         }
         for (TileEntityFactorySC c : LOADED) {
-            if (c.worldObj == world && !c.isInvalid() && Math.abs(c.xCoord - x) <= c.side && Math.abs(c.yCoord - y) <= SY - 1
+            if (c.worldObj == world && !c.isInvalid() && Math.abs(c.xCoord - x) <= c.side && Math.abs(c.yCoord - y) <= c.maxHeight() - 1
                     && Math.abs(c.zCoord - z) <= c.side) {
                 c.dirty = true;
             }
@@ -124,6 +124,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     /** The box's width and depth, how many stages the screen knows. */
     private final int side, stages;
+    private int height = SY;
     final ItemStack[] slots;
     final FluidTank inTank = new FluidTank(TANK), outTank = new FluidTank(TANK);
     /** The last stage done to the ore; switched off - nothing moves. */
@@ -202,7 +203,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         this.side = side;
         this.stages = stages;
         slots = new ItemStack[slotCount];
-        cells = new int[side * SY * side];
+        cells = new int[side * maxHeight() * side];
         stageCount = new int[groups];
         queued = new int[stages];
     }
@@ -214,6 +215,18 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     public int side() {
         return side;
+    }
+
+    public int maxHeight() {
+        return side == TileEntityFactoryAdvSC.SIDE_ADV ? 5 : SY;
+    }
+
+    public int height() {
+        return height;
+    }
+
+    public void setHeightClient(int value) {
+        height = Math.max(SY, Math.min(maxHeight(), value));
     }
 
     public int stages() {
@@ -462,7 +475,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** How many blocks of this code (C_*) the box has. */
     public int count(int code) {
         int n = 0;
-        for (int i = 0; i < cells.length; i++) {
+        for (int i = 0; i < height * side * side; i++) {
             n += cell(i) == code ? 1 : 0;
         }
         return n;
@@ -751,7 +764,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     public boolean inBox(int x, int y, int z) {
         int[] l = local(x, y, z);
         int a = l[0], b = l[1], c = l[2];
-        return a >= 0 && a < side && b >= 0 && b < SY && c >= 0 && c < side && shell(a, b, c);
+        return a >= 0 && a < side && b >= 0 && b < height && c >= 0 && c < side && shell(a, b, c);
     }
 
     public boolean owns(int x, int y, int z) {
@@ -759,7 +772,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     }
 
     private boolean shell(int a, int b, int c) {
-        return a == 0 || a == side - 1 || b == 0 || b == SY - 1 || c == 0 || c == side - 1;
+        return a == 0 || a == side - 1 || b == 0 || b == height - 1 || c == 0 || c == side - 1;
     }
 
     public void setFacing(int f) {
@@ -1246,36 +1259,50 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         int[] dirs = {facing, 2, 3, 4, 5};
         int bestF = facing, bestLat = lat;
         int[] bestCells = new int[cells.length];
-        int savedF = facing, savedLat = lat, bestBad = evaluate(bestCells);
+        int savedF = facing, savedLat = lat, savedHeight = height, bestHeight = height;
+        int bestBad = evaluate(bestCells, Integer.MAX_VALUE);
         if (bestBad < 0) {
             return false;
         }
+        int[] candidate = bestBad > 0 ? new int[cells.length] : null;
         for (int k = 0; k < dirs.length && bestBad > 0; k++) {                 // it fits as it stood - no need to look further
             if (k > 0 && dirs[k] == savedF) {
                 continue;
             }
-            for (int l = 1; l <= side - 2; l++) {
+            for (int offset = 0; offset < side - 2 && bestBad > 0; offset++) {
                 facing = dirs[k];
-                lat = l;
-                int[] c = new int[cells.length];
-                int bad = evaluate(c);
-                if (bad < 0) {
-                    facing = savedF;
-                    lat = savedLat;
-                    return false;
-                }
-                if (bad < bestBad) {
-                    bestBad = bad;
-                    bestF = facing;
-                    bestLat = lat;
-                    bestCells = c;
+                lat = 1 + (savedLat - 1 + offset) % (side - 2);
+                for (int h = SY; h <= maxHeight() && bestBad > 0; h++) {
+                    if ((facing == savedF && lat == savedLat && h == savedHeight) || yCoord + h - 2 >= worldObj.getHeight()) {
+                        continue;
+                    }
+                    height = h;
+                    int bad = evaluate(candidate, bestBad);
+                    if (bad < 0) {
+                        facing = savedF;
+                        lat = savedLat;
+                        height = savedHeight;
+                        return false;
+                    }
+                    if (bad < bestBad) {
+                        bestBad = bad;
+                        bestF = facing;
+                        bestLat = lat;
+                        bestHeight = h;
+                        int[] previous = bestCells;
+                        bestCells = candidate;
+                        candidate = previous;
+                    }
                 }
             }
         }
+        height = bestHeight;
         boolean turned = bestF != savedF;
         facing = bestF;
         lat = bestLat;
-        System.arraycopy(bestCells, 0, cells, 0, cells.length);
+        int used = height * side * side;
+        System.arraycopy(bestCells, 0, cells, 0, used);
+        java.util.Arrays.fill(cells, used, cells.length, 0);
         badCount = 0;
         problems = 0;
         int[] count = new int[stageCount.length];
@@ -1283,7 +1310,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         hatches.clear();
         sockets.clear();
         boolean firstBad = true;
-        for (int b = 0; b < SY; b++) {
+        for (int b = 0; b < height; b++) {
             for (int c = 0; c < side; c++) {
                 for (int a = 0; a < side; a++) {
                     int code = cells[cellIndex(a, b, c)];
@@ -1366,9 +1393,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     }
 
     /** One try: the cells of the box at the current facing / lat. @return wrong blocks, -1: a chunk isn't loaded */
-    private int evaluate(int[] out) {
+    private int evaluate(int[] out, int limit) {
         int bad = 0;
-        for (int b = 0; b < SY; b++) {
+        for (int b = 0; b < height; b++) {
             for (int c = 0; c < side; c++) {
                 for (int a = 0; a < side; a++) {
                     int[] w = world(a, b, c);
@@ -1378,7 +1405,9 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
                     int code = code(a, b, c, w);
                     out[cellIndex(a, b, c)] = code;
                     if ((code & BAD) != 0) {
-                        bad++;
+                        if (++bad >= limit) {
+                            return bad;
+                        }
                     }
                 }
             }
@@ -1914,6 +1943,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         last = t.hasKey("last") ? Math.max(0, Math.min(ST_SMELT, t.getInteger("last"))) : t.getBoolean("dust") ? ST_SPIN : ST_SMELT;
         off = t.getBoolean("off");
         facing = t.hasKey("f") ? Math.max(2, Math.min(5, t.getInteger("f"))) : 3;
+        setHeightClient(t.getInteger("height"));
         lat = t.hasKey("lat") ? Math.max(1, Math.min(side - 2, t.getInteger("lat"))) : 2;
         processed = t.getLong("done");
         byproducts = t.getLong("by");
@@ -1987,6 +2017,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         t.setBoolean("off", off);
         t.setInteger("f", facing);
         t.setInteger("lat", lat);
+        t.setInteger("height", height);
         t.setLong("done", processed);
         t.setLong("by", byproducts);
         NBTTagList bl = new NBTTagList();

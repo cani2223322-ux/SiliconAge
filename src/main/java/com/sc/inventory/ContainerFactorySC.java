@@ -41,7 +41,7 @@ public class ContainerFactorySC extends Container {
     private static final int V_ENERGY = 0, V_EUT = 1, V_STATUS = 2, V_FLAGS = 3, V_FACING = 4, V_LAT = 5, V_PROBLEMS = 6, V_BAD = 7, V_BADX = 8,
             V_IN_ID = 11, V_IN_MB = 12, V_OUT_ID = 13, V_OUT_MB = 14, V_PERF = 15, V_WORK = 16, V_DONE = 17, V_BY = 18,
             V_HATCHES = 19, V_BUFFER = 20, V_SLOW = 21, V_LEFT = 22, V_KINDS = 23, V_HATCH0 = V_KINDS + TileEntityFactorySC.BY_SHOWN * 2, HATCH_INTS = 4,
-            V_STAGE = V_HATCH0 + TileEntityFactorySC.HATCHES_SHOWN * HATCH_INTS, STAGE_INTS = 6, CELLS_PER_INT = 5;
+            V_HEIGHT = V_HATCH0 + TileEntityFactorySC.HATCHES_SHOWN * HATCH_INTS, V_STAGE = V_HEIGHT + 1, STAGE_INTS = 6, CELLS_PER_INT = 5;
 
     private final TileEntityFactorySC te;
     /** Where the cells and the plant's own ints begin. */
@@ -280,6 +280,7 @@ public class ContainerFactorySC extends Container {
         v[V_BADX + 1] = at[1];
         v[V_BADX + 2] = at[2];
         v[V_LAT] = te.lat();
+        v[V_HEIGHT] = te.height();
         FluidStack in = te.inTank().getFluid(), out = te.outTank().getFluid();
         v[V_IN_ID] = in == null ? 0 : in.getFluidID();
         v[V_IN_MB] = in == null ? 0 : in.amount;
@@ -368,7 +369,9 @@ public class ContainerFactorySC extends Container {
             int i = (id - V_KINDS) / 2, what = sync.value(V_KINDS + i * 2), n = sync.value(V_KINDS + i * 2 + 1);
             Item item = Item.getItemById(what & 0xFFFF);
             byKinds[i] = n <= 0 || item == null ? null : new ItemStack(item, n, what >>> 16);
-        } else if (id < V_STAGE) {
+        } else if (id == V_HEIGHT) {
+            te.setHeightClient(val);
+        } else if (id < V_HEIGHT) {
             int i = (id - V_HATCH0) / HATCH_INTS, b = V_HATCH0 + i * HATCH_INTS;
             hatches[i][0] = sync.value(b);
             hatches[i][1] = sync.value(b + 1);
