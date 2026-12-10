@@ -822,6 +822,7 @@ public final class BookContent {
                         new Object[]{com.sc.tileentity.SingularReactorSC.TANKS_MAX, com.sc.tileentity.SingularReactorSC.STORES_MAX}));
         e.add(BookEl.link("gen.singular_reactor.fuel", Lang.tr("sc.book.sing.fuel"))).add(BookEl.link("gen.singular_reactor.safety", Lang.tr("sc.book.sing.safety")));
         e.about(new ItemStack(ModBlocks.gravityCoil));
+        e.about(new ItemStack(ModBlocks.capsulePort));
     }
 
     /** The Singular Reactor's fuel, the cycle, the mass and its window. */
