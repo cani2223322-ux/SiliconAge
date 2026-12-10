@@ -13,6 +13,35 @@ abstract class TileEntityFactoryNodesSC extends TileEntityFactorySC {
     /** The cells: a kind's machine. */
     static final int C_KIND = C_RADIATOR + 1;
 
+    final FactoryMEJobsSC groupJobs = new FactoryMEJobsSC(this);
+
+    int groupMissing(int line) {
+        for (int k = 0; k < kinds.length; k++)
+            if (required(k) && stageCount[k] == 0) return k;
+        return -1;
+    }
+    int groupState(int line) {
+        return !formed() || off() ? TileEntityFactoryAdvSC.L_STOPPED : TileEntityFactoryAdvSC.L_IDLE;
+    }
+    @Override boolean meRequested(int line) { return super.meRequested(line) || groupJobs.needs(line+1); }
+    @Override public void readFromNBT(net.minecraft.nbt.NBTTagCompound n) {
+        super.readFromNBT(n); groupJobs.read(n);
+    }
+    @Override public void writeToNBT(net.minecraft.nbt.NBTTagCompound n) {
+        super.writeToNBT(n); if (!groupJobs.member().isEmpty()) groupJobs.write(n);
+    }
+    @Override public java.util.List<net.minecraft.item.ItemStack> dropsOnBreak() {
+        java.util.List<net.minecraft.item.ItemStack> drops = super.dropsOnBreak();
+        if (this instanceof TileEntityFactoryElecSC) for (int l=0; l<meLines(); l++) {
+            int amount = groupJobs.produced(l)-groupJobs.delivered(l);
+            if (amount > 0) {
+                net.minecraft.item.ItemStack stack = meLineItem(l); stack.stackSize=amount; drops.add(stack);
+                groupJobs.acknowledge(l,groupJobs.ticket(l),groupJobs.produced(l));
+            }
+        }
+        return drops;
+    }
+
     final MachineType[] kinds;
     /** The kind of each operation. */
     final int[] nodeKind;

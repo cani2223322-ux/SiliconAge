@@ -6,19 +6,40 @@ import net.minecraft.nbt.NBTTagCompound;
 /** The plant owns accepted lots and their finished ingots until ME acknowledges delivery. */
 public final class FactoryMEJobsSC {
     public static final int MAX_LOT = 64;
-    private static final int LINES = 4;
-    private final TileEntityFactoryAdvSC plant;
+    private static final int LINES = TileEntityFactoryChemAdvSC.LINES;
+    private final TileEntityFactorySC plant;
     private String identity = "", member = "";
-    private final String[] closed = {"", "", "", ""};
+    private final String[] closed = new String[LINES];
     private final int[] acknowledged = new int[LINES];
-    private final String[] ticket = {"", "", "", ""};
+    private final String[] ticket = new String[LINES];
     private final int[] target = new int[LINES], made = new int[LINES], sent = new int[LINES];
 
-    FactoryMEJobsSC(TileEntityFactoryAdvSC plant) {
+    FactoryMEJobsSC(TileEntityFactorySC plant) {
         this.plant = plant;
+        java.util.Arrays.fill(closed, "");
+        java.util.Arrays.fill(ticket, "");
     }
     public static FactoryMEJobsSC of(TileEntityFactoryAdvSC plant) {
         return plant.meJobs;
+    }
+    public static FactoryMEJobsSC of(TileEntityFactorySC plant) {
+        if (plant instanceof TileEntityFactoryAdvSC) return of((TileEntityFactoryAdvSC)plant);
+        return ((TileEntityFactoryNodesSC)plant).groupJobs;
+    }
+    private int limit() { return plant instanceof TileEntityFactoryChemAdvSC ? 64000 : MAX_LOT; }
+    void assign(TileEntityFactorySC.Station st, int line, int yield) {
+        st.meQuota = 0;
+        if (line >= 0) {
+            st.meLine = line;
+            st.meQuota = quota(line, yield);
+        }
+    }
+    int collect(TileEntityFactorySC.Station st, int line, int amount) {
+        if (st.meQuota <= 0 || st.meLine != line) return amount;
+        int n = Math.min(amount, st.meQuota);
+        finish(line, n);
+        st.meQuota -= n;
+        return amount - n;
     }
     public String identity() {
         if (identity.isEmpty()) {
@@ -63,13 +84,13 @@ public final class FactoryMEJobsSC {
         return sent[line];
     }
     public int state(int line) {
-        return plant.stateForME(line);
+        return plant instanceof TileEntityFactoryAdvSC ? ((TileEntityFactoryAdvSC)plant).stateForME(line) : ((TileEntityFactoryNodesSC)plant).groupState(line);
     }
     public int missingMachine(int line) {
-        return plant.lacks(line + 1);
+        return plant instanceof TileEntityFactoryAdvSC ? ((TileEntityFactoryAdvSC)plant).lacks(line+1) : ((TileEntityFactoryNodesSC)plant).groupMissing(line);
     }
     public boolean begin(String memberId, int line, String id, int quantity) {
-        if (memberId.isEmpty() || !member.equals(memberId) || id.isEmpty() || quantity <= 0 || quantity > MAX_LOT)
+        if (memberId.isEmpty() || !member.equals(memberId) || id.isEmpty() || quantity <= 0 || quantity > limit())
             return false;
         if (id.equals(closed[line]))
             return false;
@@ -145,7 +166,7 @@ public final class FactoryMEJobsSC {
             acknowledged[l] = n.getInteger("Acknowledged" + l);
             NBTTagCompound t = n.getCompoundTag("L" + l);
             ticket[l] = t.getString("Ticket");
-            target[l] = Math.max(0, Math.min(MAX_LOT, t.getInteger("Goal")));
+            target[l] = Math.max(0, Math.min(limit(), t.getInteger("Goal")));
             made[l] = Math.max(0, Math.min(target[l], t.getInteger("Made")));
             sent[l] = Math.max(0, Math.min(made[l], t.getInteger("Sent")));
         }

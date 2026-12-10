@@ -582,6 +582,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
             wear(nodeTool[node]);
         }
         begin(st, r, piece(node, true));
+        groupJobs.assign(st,node == DICE ? 0 : -1,dies());
         st.node = node;
         st.total = Math.max(1, share(st.total, r));
         st.overheated = st.cooling;
@@ -622,7 +623,9 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
         } else {
             ItemStack out = r.outputs[0].copy();
             out.stackSize = Math.max(1, out.stackSize / Math.max(1, r.inputs[0].stackSize));
-            made(st.node, out);
+            if (st.node == DICE) out.stackSize = dies();
+            if (st.meQuota > 0) out.stackSize = groupJobs.collect(st,st.meLine,out.stackSize);
+            if (out.stackSize > 0) made(st.node, out);
         }
         st.job = null;
         st.with = null;

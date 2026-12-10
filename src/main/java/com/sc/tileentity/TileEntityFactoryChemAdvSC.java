@@ -700,6 +700,15 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
         }
     }
 
+    private void storeProduct(Station st, FluidStack f) {
+        int i=index(f);
+        if (i<=WATER || st.meQuota==0 || st.meLine!=i-1) { store(f); return; }
+        int keep=Math.min(f.amount, Math.max(0,reserve[i]-info[i]));
+        FluidStack excess=f.copy();
+        excess.amount=keep+groupJobs.collect(st,i-1,f.amount-keep);
+        store(excess);
+    }
+
     private void store(FluidStack f) {
         int i = index(f);
         if (i >= 0) {
@@ -753,7 +762,7 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
     /** The line's stock isn't full and some maker's next portion of it fits (a full by-product holds the machine, not the line). */
     private boolean needs(int line) {
         int f = line + 1;
-        if (!on[line] || soon[f] >= target[line] * BUCKET) {
+        if (!groupJobs.needs(f) && (!on[line] || soon[f] >= target[line] * BUCKET)) {
             return false;
         }
         for (int m : MAKERS[f]) {
@@ -863,7 +872,7 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
     private void lookAhead() {
         foresee();
         for (int l = 0; l < LINES; l++) {
-            empty[l] = needs(l) ? soon[l + 1] * 4 / (target[l] * BUCKET) : 4;
+            empty[l] = needs(l) ? (groupJobs.needs(l+1) ? 0 : soon[l+1]*4/(target[l]*BUCKET)) : 4;
         }
         for (int node = 0; node < NODES; node++) {
             wanted[node] = recipe(node) == null ? 4 : want(node);
@@ -925,6 +934,11 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
         begin(st, r, carries && got[0] != null ? got[0] : new ItemStack(Items.bucket));   // a fluid has no piece of its own: the job is only a mark
         st.with = carries && got.length > 1 ? got[1] : null;
         st.node = node;
+        st.meQuota = 0;
+        for (int k=2; k<4 && st.meQuota==0; k++) {
+            int f=flows[node][k];
+            if (f>WATER && groupJobs.needs(f)) groupJobs.assign(st,f-1,flow(node,k).amount);
+        }
     }
 
     /** `n` of a material out of the store. */
@@ -951,8 +965,8 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
         st.with = null;
         st.progress = 0;
         if (r != null && RAND.nextFloat() >= defect(st, r, false)) {
-            store(r.fluidOutputA);
-            store(r.fluidOutputB);
+            storeProduct(st,r.fluidOutputA);
+            storeProduct(st,r.fluidOutputB);
             for (ItemStack o : r.outputs) {
                 addWork(o, -1);
             }
@@ -1003,7 +1017,7 @@ public class TileEntityFactoryChemAdvSC extends TileEntityFactoryNodesSC impleme
         for (int node = 0; node < NODES; node++) {
             for (int k = 0; k < 2 && recipe(node) != null; k++) {
                 int f = flows[node][k];
-                if (f > WATER && on[NODE_FLUID[node] - 1]) {
+                if (f > WATER && (on[NODE_FLUID[node] - 1] || groupJobs.needs(NODE_FLUID[node]))) {
                     reserve[f] = AHEAD;
                 }
             }

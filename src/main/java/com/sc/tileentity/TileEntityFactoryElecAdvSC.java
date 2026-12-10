@@ -425,7 +425,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
 
     /** One more piece of a line is wanted. */
     private boolean wanted(int l) {
-        return on[l] && stuck[l] == 0 && (meRequested(l) || order[l] == 0 || made[l] + (l == DIES_LINE ? 0 : stageBusy(LINE_NODE[l])) < order[l]);
+        return (on[l] || groupJobs.needs(l+1)) && stuck[l] == 0 && (meRequested(l) || order[l] == 0 || made[l] + (l == DIES_LINE ? 0 : stageBusy(LINE_NODE[l])) < order[l]);
     }
 
     private boolean chipsWanted() {
@@ -553,6 +553,8 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
             wear(toolOf(node));
         }
         begin(st, r, first);
+        int line = node >= PACK && node < OXIDE ? TRANSISTOR + node - PACK : node == OXIDE ? HFO2 : node == PROCESSOR ? PROCESSORS : -1;
+        groupJobs.assign(st,line,r.outputs[0].stackSize);
         st.with = with;
         st.node = node;
         st.overheated = false;
@@ -565,11 +567,11 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
     @Override
     void made(int node, ItemStack out) {
         if (node == DICE) {
-            out.stackSize = DIES_ADV;
-            processed += DIES_ADV;
+            // The finishing station already reserved the dies belonging to its ME lot.
+            processed += out.stackSize;
             diesOut = !diesOut && order[DIES_LINE] > 0 && !meRequested(DIES_LINE) && wanted(DIES_LINE);
             if (diesOut) {
-                out(DIES_LINE, out.splitStack(Math.min(DIES_ADV, order[DIES_LINE] - made[DIES_LINE])));
+                out(DIES_LINE, out.splitStack(Math.min(out.stackSize, order[DIES_LINE] - made[DIES_LINE])));
             }
         } else if (node >= PACK && node != CERAMIC) {
             out(node < OXIDE ? TRANSISTOR + node - PACK : node == OXIDE ? HFO2 : PROCESSORS, out);
@@ -672,8 +674,13 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
         return slow;
     }
 
+    @Override int groupMissing(int line) {
+        int base = super.groupMissing(line);
+        return base < 0 && line == PROCESSORS && stageCount[KILN] == 0 && stock(M_PACKAGE) == 0 ? KILN : base;
+    }
+
     private int state(int l) {
-        if (!on[l] || ordered(l)) {
+        if ((!on[l] && !groupJobs.needs(l+1)) || ordered(l)) {
             return on[l] ? L_DONE : L_OFF;
         }
         if (l == PROCESSORS && stageCount[KILN] == 0 && stock(M_PACKAGE) == 0) {
