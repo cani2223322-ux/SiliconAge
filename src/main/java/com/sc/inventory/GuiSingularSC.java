@@ -47,7 +47,7 @@ public class GuiSingularSC extends GuiContainer {
     private static final int HE_WARN_SECONDS = 300;
     private static final int LAYER_ID = 900;
     private static final String[] GAS_SHORT = {"He", "D", "Ar"};
-    private static final String[] LABEL_SHORT = {"", "He", "D", "Ar", "", "E", "?", "*"};
+    private static final String[] LABEL_SHORT = {"", "He", "D", "Ar", "M", "E", "?", "*"};
     private static final int PANEL = 0xFFB9C1CC, TITLE_BAR = 0xFF2E3642;
     /** The SV scarlet. */
     private static final int SV_MAIN = 0xFFFF3C50, SV_DARK = 0xFFB81E32, SV_LIGHT = 0xFFFF9AA4, SV_DEEP = 0xFF7E1222;

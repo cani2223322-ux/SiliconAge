@@ -45,6 +45,7 @@ public final class ModBlocks {
     public static Block tokamakCoil;
     /** The Singular Reactor's gravity coils (16 in its 7x7x5 build). */
     public static Block gravityCoil;
+    public static Block capsulePort;
     /** Radiation: the lead block and lead glass (shielding), the decontamination shower. */
     public static com.sc.block.BlockLeadSC.Solid leadBlock;
     public static com.sc.block.BlockLeadSC.Glass leadGlass;
@@ -155,6 +156,9 @@ public final class ModBlocks {
         GameRegistry.registerBlock(quarrySC, com.sc.block.ItemBlockQuarrySC.class, "quarrySC");
         tokamakCoil = new com.sc.block.BlockTokamakCoilSC();
         GameRegistry.registerBlock(tokamakCoil, com.sc.block.ItemBlockTokamakCoilSC.class, "tokamakCoil");
+        capsulePort = new com.sc.block.BlockCapsulePortSC();
+        GameRegistry.registerBlock(capsulePort, "capsulePort");
+        GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityCapsulePortSC.class, "SiliconAge.capsulePort");
         gravityCoil = new com.sc.block.BlockGravityCoilSC();
         GameRegistry.registerBlock(gravityCoil, com.sc.block.ItemBlockGravityCoilSC.class, "gravityCoil");
         leadBlock = new com.sc.block.BlockLeadSC.Solid();

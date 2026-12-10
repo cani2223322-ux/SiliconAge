@@ -54,6 +54,8 @@ public class WorldTestSingularSC {
             build(w, BX, false, false);
             build(w, CX, true, false);
             build(w, DX, true, true);
+            w.setBlock(AX + 1, Y, Z + 3, ModBlocks.capsulePort);
+            gen(w, AX).setInventorySlotContents(TileEntityGeneratorSC.SLOT_FUEL, null);
             store(w, AX).setEnergyStoredClient(1000000000);
         }
         if (ticks == 80) {
@@ -64,6 +66,16 @@ public class WorldTestSingularSC {
             System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " singular build: ready " + a.isReady() + ", coils " + a.getCoilCount()
                     + ", walls " + a.getWallCount() + ", stores " + a.getStores() + ", He " + a.getPortFluid(0) + ", D " + a.getPortFluid(1)
                     + ", B (no helium) can light " + b.canLight());
+            net.minecraft.inventory.ISidedInventory port = (net.minecraft.inventory.ISidedInventory) w.getTileEntity(AX + 1, Y, Z + 3);
+            ItemStack capsules = new ItemStack(ModItems.component("matterCapsule"), 4);
+            ItemStack remainder = net.minecraft.tileentity.TileEntityHopper.func_145889_a(port, capsules, 3);
+            ItemStack fuel = gen(w, AX).getStackInSlot(TileEntityGeneratorSC.SLOT_FUEL);
+            boolean accepted = remainder == null && fuel != null && fuel.stackSize == 4
+                    && !port.canInsertItem(0, new ItemStack(Items.iron_ingot), 3) && !port.canExtractItem(0, fuel, 3);
+            System.out.println("[SC-WORLDTEST] " + (accepted ? "PASS" : "FAIL") + " singular capsule port external insertion");
+            if (cpw.mods.fml.common.Loader.isModLoaded("appliedenergistics2")) {
+                testAeCapsuleInsertion(port, gen(w, AX));
+            }
             chargeStart = store(w, AX).getEnergyStored();
             boolean lit = a.light();
             System.out.println("[SC-WORLDTEST] " + (lit ? "PASS" : "FAIL") + " singular lighting starts (capsule registered: " + capsule
@@ -189,6 +201,30 @@ public class WorldTestSingularSC {
             }
         }
         return n;
+    }
+
+    /** Exercise the optional AE2 export path without adding a core dependency on AE2. */
+    private static void testAeCapsuleInsertion(net.minecraft.inventory.ISidedInventory port, TileEntityGeneratorSC reactor) {
+        try {
+            Class<?> type = Class.forName("appeng.util.InventoryAdaptor");
+            Object adapter = type.getMethod("getAdaptor", Object.class, ForgeDirection.class).invoke(null, port, ForgeDirection.SOUTH);
+            java.lang.reflect.Method simulate = type.getMethod("simulateAdd", ItemStack.class);
+            java.lang.reflect.Method insert = type.getMethod("addItems", ItemStack.class);
+            ItemStack capsule = new ItemStack(ModItems.component("matterCapsule"));
+            boolean ok = simulate.invoke(adapter, capsule.copy()) == null
+                    && reactor.getStackInSlot(TileEntityGeneratorSC.SLOT_FUEL).stackSize == 4;
+            ok &= insert.invoke(adapter, capsule.copy()) == null
+                    && reactor.getStackInSlot(TileEntityGeneratorSC.SLOT_FUEL).stackSize == 5;
+            ok &= insert.invoke(adapter, new ItemStack(Items.iron_ingot)) != null;
+            ItemStack bulk = capsule.copy();
+            bulk.stackSize = capsule.getMaxStackSize();
+            ItemStack left = (ItemStack) insert.invoke(adapter, bulk);
+            ok &= left != null && left.stackSize == 5
+                    && reactor.getStackInSlot(TileEntityGeneratorSC.SLOT_FUEL).stackSize == bulk.getMaxStackSize();
+            System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " singular capsule port AE2 simulation, insertion, filter and overflow");
+        } catch (Exception e) {
+            System.out.println("[SC-WORLDTEST] FAIL singular capsule port AE2: " + e);
+        }
     }
 
     private static void fill(World w, int x, int z, int tier, Fluid f, int mb) {

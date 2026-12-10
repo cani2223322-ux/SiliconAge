@@ -314,6 +314,8 @@ public final class ModRecipesCrafting {
         carry(GeneratorType.SINGULAR_REACTOR, "CNC", "EFT", "CCC",
                 'C', cable(CableType.SINGULAR), 'N', new ItemStack(Items.nether_star), 'E', generator(GeneratorType.EXO_REACTOR),
                 'F', comp("fusionCore"), 'T', generator(GeneratorType.TOKAMAK_XV));
+        OreRecipes.shaped(new ItemStack(ModBlocks.capsulePort), " L ", "LHL", " L ",
+                'L', new ItemStack(ModBlocks.leadBlock), 'H', new ItemStack(net.minecraft.init.Blocks.hopper));
         // its gravity coils (16 in the build), two at a time: tokamak coils, hafnium, Singular cable, a fusion core
         OreRecipes.shaped(new ItemStack(ModBlocks.gravityCoil, 2), "HSH", "KFK", "HSH",
                 'H', ingot(Material.HAFNIUM), 'S', cable(CableType.SINGULAR), 'K', new ItemStack(ModBlocks.tokamakCoil),

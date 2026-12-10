@@ -83,7 +83,7 @@ public class SingularReactorSC {
     /** The port gases (0 He, 1 D, 2 Ar). */
     public static final String[] GASES = {"liquidhelium", "deuterium", "argon"};
     /** Wall labels: nothing, 1-3 a gas, a storage, a tank never filled, another fluid. */
-    public static final int LABEL_NONE = 0, LABEL_STORE = 5, LABEL_FREE = 6, LABEL_OTHER = 7;
+    public static final int LABEL_NONE = 0, LABEL_CAPSULE = 4, LABEL_STORE = 5, LABEL_FREE = 6, LABEL_OTHER = 7;
     public static final int WALL_CELLS = 72;
 
     public static final int PHASE_IDLE = 0, PHASE_CHARGE = 1, PHASE_COMPRESS = 2, PHASE_RUN = 3, PHASE_DRAIN = 4, PHASE_PULL = 5;
@@ -355,6 +355,10 @@ public class SingularReactorSC {
 
     public boolean isReady() {
         return ready;
+    }
+
+    boolean acceptsWallCapsules() {
+        return ready && !frozen && !nearBuild && !portTaken;
     }
 
     public boolean isPortTaken() {
@@ -1139,6 +1143,12 @@ public class SingularReactorSC {
                         wl[l] |= 1 << wi;
                         portMem[cell] = null;
                         TileEntityGeneratorSC.notePortSC(w, dataPorts, x, y, z);   // ОМ-5
+                    } else if (te instanceof TileEntityCapsulePortSC) {
+                        wl[l] |= 1 << wi;
+                        pt[l] |= 1 << wi;
+                        portMem[cell] = null;
+                        labels[cell] = LABEL_CAPSULE;
+                        ((TileEntityCapsulePortSC) te).bind(g);
                     } else if ((te instanceof TileEntityTankSC || store) && g.portHeldByOtherSC(x, y, z)) {
                         taken = true;                                 // another build's port: a gap here
                         portMem[cell] = null;

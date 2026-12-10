@@ -287,7 +287,7 @@ public final class RadiationSC {
         if (b == null || b.getMaterial() == net.minecraft.block.material.Material.air) {
             return 1F;
         }
-        if (b == ModBlocks.leadBlock || isLeadBlock(b, meta)) {
+        if (b == ModBlocks.leadBlock || b == ModBlocks.capsulePort || isLeadBlock(b, meta)) {
             return THROUGH_LEAD;
         }
         if (com.sc.init.IdeaBlocksSC.dataPort != null && b == com.sc.init.IdeaBlocksSC.dataPort) {
