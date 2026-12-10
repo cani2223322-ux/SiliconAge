@@ -178,6 +178,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
         /** The improved plant: the job's second ingredient and its node. */
         ItemStack with;
         int node;
+        int meLine, meQuota;
         /** The electronics plant: how hot the machine is, its radiators (2 - it doesn't heat), paused to cool down, was paused in this job. */
         int heat, sinks;
         boolean cooling, overheated;
@@ -1984,6 +1985,8 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             st.type = MachineType.values()[type];
             st.stage = groupOf(st.type);
             st.node = j.getInteger("node");
+            st.meLine = j.getInteger("meLine");
+            st.meQuota = j.getInteger("meQuota");
             st.with = j.hasKey("with") ? ItemStack.loadItemStackFromNBT(j.getCompoundTag("with")) : null;
             if (st.stage < 0) {
                 continue;
@@ -2055,6 +2058,10 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             c.setInteger("tot", st.total);
             c.setInteger("eu", st.eu);
             c.setInteger("node", st.node);
+            if (st.meQuota > 0) {
+                c.setInteger("meLine", st.meLine);
+                c.setInteger("meQuota", st.meQuota);
+            }
             if (st.with != null) {
                 c.setTag("with", st.with.writeToNBT(new NBTTagCompound()));
             }

@@ -84,6 +84,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     // ------------------------------------------------------------------ state
 
+    final FactoryMEJobsSC meJobs = new FactoryMEJobsSC(this);
     private final LineOrdersSC orders = new LineOrdersSC(true, true, true, false, true);
     private final boolean[] on = orders.on;
     private final int[] order = orders.order, made = orders.made;
@@ -395,6 +396,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     /** Switched on and its order isn't done. */
     private boolean asked(int line) {
+        return meJobs.needs(line) || manuallyAsked(line);
+    }
+    private boolean manuallyAsked(int line) {
         return on[line] && (!ordered(line) || line != ORES && meRequested(line - 1));
     }
 
@@ -404,7 +408,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     }
 
     /** The kind a line lacks (-1: none). */
-    private int lacks(int line) {
+    int lacks(int line) {
         for (int k : NEEDS[line]) {
             if (stageCount[k] == 0) {
                 return k;
@@ -673,10 +677,22 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
                     return false;
                 }
             }
-            if (r.fluidInputA != null) {
-                drain(r.fluidInputA);
+
+        }
+        st.meQuota = 0;
+        if (node == MG_CELL || node == AL_CELL || node == ST_BLAST || node == TI_BLAST) {
+            int line = NODE_LINE[node] - 1;
+            for (ItemStack product : r.outputs) {
+                if (product.isItemEqual(meLineItem(line))) {
+                    st.meLine = line;
+                    st.meQuota = meJobs.quota(line, product.stackSize);
+                    if (st.meQuota == 0 && meJobs.needs(line+1) && !manuallyAsked(line+1)
+                            && !(line+1 == MAGNESIUM && active[TITANIUM])) return false;
+                    break;
+                }
             }
         }
+        if (r != null && r.fluidInputA != null) drain(r.fluidInputA);
         st.node = node;
         begin(st, r, w.stack.splitStack(need));
         st.with = side == null ? null : side.stack.splitStack(1);
@@ -706,7 +722,14 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
                     addBonus(out);
                 }
                 if (node == MG_CELL || node == AL_CELL || node == ST_BLAST || node == TI_BLAST) {
-                    made(line, out.stackSize);
+                    if (st.meQuota > 0 && out.isItemEqual(meLineItem(st.meLine))) {
+                        int n = Math.min(out.stackSize, st.meQuota);
+                        meJobs.finish(st.meLine, n);
+                        second[line] += n;
+                        out.stackSize -= n;
+                        st.meQuota -= n;
+                    }
+                    if (out.stackSize > 0) made(line, out.stackSize);
                 }
                 put(out, line);
             }
@@ -896,6 +919,17 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         if (!forTitanium && !asked(l)) {
             return on[l] ? L_DONE : L_OFF;
         }
+        return equipmentAndSupplyState(l,busy,forTitanium);
+    }
+
+    int stateForME(int line) {
+        int l = line + 1;
+        int busy = 0;
+        for (int n = 0; n < NODES; n++) if (NODE_LINE[n] == l) busy += stageBusy(n);
+        return equipmentAndSupplyState(l,busy,false) & 255;
+    }
+
+    private int equipmentAndSupplyState(int l,int busy,boolean forTitanium) {
         if (lacks(l) >= 0) {
             return L_NO_MACHINE | lacks(l) << 8;
         }
@@ -945,6 +979,21 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     // ------------------------------------------------------------------ NBT
 
     @Override
+    public java.util.List<ItemStack> dropsOnBreak() {
+        java.util.List<ItemStack> drops = super.dropsOnBreak();
+        for (int l = 0; l < meLines(); l++) {
+            int n = meJobs.produced(l) - meJobs.delivered(l);
+            if (n > 0) {
+                ItemStack stack = meLineItem(l).copy();
+                stack.stackSize = n;
+                drops.add(stack);
+                meJobs.acknowledge(l, meJobs.ticket(l), meJobs.produced(l));
+            }
+        }
+        return drops;
+    }
+
+    @Override
     public void readFromNBT(NBTTagCompound nbt) {
         super.readFromNBT(nbt);
         if (!nbt.hasKey("scFactoryAdv")) {
@@ -952,6 +1001,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         }
         NBTTagCompound t = nbt.getCompoundTag("scFactoryAdv");
         orders.read(t);
+        meJobs.read(t);
         chlorine = Math.max(0, t.getInteger("cl"));
         ticl4 = Math.max(0, t.getInteger("ti"));
     }
@@ -961,6 +1011,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         super.writeToNBT(nbt);
         NBTTagCompound t = new NBTTagCompound();
         orders.write(t);
+        meJobs.write(t);
         t.setInteger("cl", chlorine);
         t.setInteger("ti", ticl4);
         nbt.setTag("scFactoryAdv", t);
