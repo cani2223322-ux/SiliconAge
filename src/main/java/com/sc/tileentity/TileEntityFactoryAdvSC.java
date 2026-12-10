@@ -37,8 +37,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     public static final int SIDE_ADV = 7;
     public static final float BONUS_ADV = 0.20F;
-    /** Coal and halite have slots of their own, after the ordinary plant's. */
-    public static final int REAGENTS = 4, COAL_SLOTS = 2, FIRST_REAGENT = SLOTS;
+    /** Coal, halite and magnesium have slots of their own, after the ordinary plant's. */
+    public static final int REAGENTS = 6, COAL_SLOTS = 2, FIRST_REAGENT = SLOTS;
+    public static final int FIRST_MAGNESIUM = FIRST_REAGENT + 4;
 
     public static final int ORES = 0, MAGNESIUM = 1, ALUMINIUM = 2, STEEL = 3, TITANIUM = 4, LINES = 5;
 
@@ -381,7 +382,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     @Override
     boolean meInputSlot(int slot, ItemStack sample) {
         int form = form(sample) & 15;
-        if (form == F_COAL || form == F_CARBON || form == F_HALITE) {
+        if (isStoredReagent(form)) {
             return slot >= slotsOf(form) && slot < endOf(form) && super.meInputSlot(slot, sample);
         }
         return slot < IN_SLOTS && wants(sample) && super.meInputSlot(slot, sample);
@@ -429,6 +430,9 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         }
         if (active[TITANIUM] && have[F_HALITE] < 4) {
             reagent(F_HALITE, 4);
+        }
+        if (active[TITANIUM] && have[F_MG] < KEEP[F_MG]) {
+            reagent(F_MG, Math.min(most, KEEP[F_MG] - have[F_MG]));
         }
         passStuck = false;
         for (int i = 0; i < IN_SLOTS; i++) {
@@ -484,14 +488,24 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
 
     /** The slots of a reagent (F_*): from here to endOf(f) - 1. */
     private static int slotsOf(int f) {
-        return FIRST_REAGENT + (f == F_HALITE ? COAL_SLOTS : 0);
+        return f == F_MG ? FIRST_MAGNESIUM : FIRST_REAGENT + (f == F_HALITE ? COAL_SLOTS : 0);
     }
 
     private static int endOf(int f) {
-        return FIRST_REAGENT + (f == F_HALITE ? REAGENTS : COAL_SLOTS);
+        return slotsOf(f) + 2;
     }
 
-    /** Room in the coal / halite slots. */
+    private static boolean isStoredReagent(int f) {
+        return f == F_COAL || f == F_CARBON || f == F_HALITE || f == F_MG;
+    }
+
+    /** Count every accepted magnesium ingot variant in the two supply slots. */
+    @Override
+    public int meMaterialStock(int material) {
+        return material == 6 ? inReagents(F_MG) : super.meMaterialStock(material);
+    }
+
+    /** Room in the dedicated reagent slots. */
     private boolean reagentRoom(ItemStack s, int f) {
         for (int i = slotsOf(f); i < endOf(f); i++) {
             ItemStack h = slots[i];
@@ -508,7 +522,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         if (route(s, form) == OUT) {
             return false;
         }
-        if (f == F_COAL || f == F_CARBON || f == F_HALITE) {
+        if (isStoredReagent(f)) {
             return reagentRoom(s, f);
         }
         int there = 0;
@@ -523,7 +537,10 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
     public boolean isItemValidForSlot(int i, ItemStack s) {
         if (i >= FIRST_REAGENT) {
             int f = s == null ? F_OTHER : form(s) & 15;
-            return i < FIRST_REAGENT + COAL_SLOTS ? f == F_COAL || f == F_CARBON : f == F_HALITE;
+            return isStoredReagent(f) && i >= slotsOf(f) && i < endOf(f);
+        }
+        if (i >= 0 && i < IN_SLOTS && s != null && (form(s) & 15) == F_MG) {
+            return false;
         }
         if (i < IN_SLOTS && s != null && slots[i] == null) {
             int n = 0;
@@ -855,7 +872,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
             amount[LEFT_ORE] = queued[TI_CRUSH] * 2 + queued[TI_SPIN] + queued[TI_REACT] + gas;
             amount[LEFT_HALITE] = inReagents(F_HALITE) + have[F_HALITE] + chlorine / com.sc.init.ModRecipesComponents.BRINE_OUT + gas;
             amount[LEFT_COAL] = coal() + gas;
-            amount[LEFT_MAGNESITE] = queued[MG_CRUSH] * 2 + queued[MG_BAKE] + queued[MG_CELL] + have[F_MG];
+            amount[LEFT_MAGNESITE] = queued[MG_CRUSH] * 2 + queued[MG_BAKE] + queued[MG_CELL] + have[F_MG] + inReagents(F_MG);
             for (int i = 0; i < amount.length; i++) {
                 amount[i] *= 2;                                  // a run gives two ingots
             }
@@ -917,7 +934,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
             }
         }
         boolean coming = queued[MG_CRUSH] + queued[MG_BAKE] + queued[MG_CELL] + stageBusy(MG_CRUSH) + stageBusy(MG_BAKE) + stageBusy(MG_CELL) > 0;
-        return ticl4 >= TICL4_RUN && have[F_MG] == 0 && stageBusy(TI_BLAST) == 0 && !coming ? L_NO_MAGNESIUM : 0;
+        return ticl4 >= TICL4_RUN && have[F_MG] == 0 && inReagents(F_MG) == 0 && stageBusy(TI_BLAST) == 0 && !coming ? L_NO_MAGNESIUM : 0;
     }
 
     @Override

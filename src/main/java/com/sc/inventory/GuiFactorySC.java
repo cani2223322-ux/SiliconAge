@@ -427,10 +427,15 @@ public class GuiFactorySC extends GuiContainer {
         if (reagents == 0) {
             fit(Lang.tr("sc.gui.factory.filter"), 16, ContainerFactorySC.FILTER_Y + 4, ContainerFactorySC.FILTER_X - 20, GuiHoloSC.LABEL);
         } else {
-            fit(Lang.tr("sc.gui.factory.reagents"), ContainerFactorySC.REAGENT_X, ContainerFactorySC.FILTER_Y + 19, 100, GuiHoloSC.LABEL);
-            TextFitSC.help(fontRendererObj, ContainerFactorySC.REAGENT_X + reagents * 18 + 2, ContainerFactorySC.FILTER_Y + 4,
-                    Lang.tr("sc.gui.factory.reagents.help"), guiLeft, guiTop);
-            fit(Lang.tr("sc.gui.factory.filter"), ContainerFactorySC.FILTER_X, ContainerFactorySC.FILTER_Y + 19, 100, GuiHoloSC.LABEL);
+            int labelY = ContainerFactorySC.FILTER_Y + 19;
+            int mgX = ContainerFactorySC.REAGENT_X + (TileEntityFactoryAdvSC.FIRST_MAGNESIUM - TileEntityFactorySC.SLOTS) * 18;
+            fit(Lang.tr("sc.gui.factory.reagents"), ContainerFactorySC.REAGENT_X, labelY, mgX - ContainerFactorySC.REAGENT_X - 3, GuiHoloSC.LABEL);
+            int filterLabelX = ContainerFactorySC.FILTER_X + 40;
+            fit(Lang.tr("sc.gui.factory.magnesium"), mgX, labelY, filterLabelX - mgX - 3, GuiHoloSC.LABEL);
+            TextFitSC.hover(guiLeft + ContainerFactorySC.REAGENT_X, guiTop + labelY, mgX - ContainerFactorySC.REAGENT_X, 10,
+                    Lang.tr("sc.gui.factory.reagents.help"));
+            TextFitSC.hover(guiLeft + mgX, guiTop + labelY, filterLabelX - mgX, 10, Lang.tr("sc.gui.factory.magnesium.help"));
+            fit(Lang.tr("sc.gui.factory.filter"), filterLabelX, labelY, 100, GuiHoloSC.LABEL);
         }
         TextFitSC.help(fontRendererObj, ContainerFactorySC.FILTER_X + TileEntityFactorySC.FILTER_SLOTS * 18 + 2, ContainerFactorySC.FILTER_Y + 4,
                 Lang.tr("sc.gui.factory.filter.help"), guiLeft, guiTop);

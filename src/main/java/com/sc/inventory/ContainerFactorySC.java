@@ -3,6 +3,7 @@ package com.sc.inventory;
 import com.sc.tileentity.FactoryLinesSC;
 import com.sc.tileentity.TileEntityFactoryElecSC;
 import com.sc.tileentity.TileEntityFactorySC;
+import com.sc.tileentity.TileEntityFactoryAdvSC;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -76,7 +77,7 @@ public class ContainerFactorySC extends Container {
         sync = new IntSyncSC(extra + te.extra().length);
         values = new int[extra + te.extra().length];
         for (int i = 0; i < TileEntityFactorySC.IN_SLOTS; i++) {
-            addSlotToContainer(te.inputs() > 0 ? new SlotModule(te, i, slotX(i), slotY(i))
+            addSlotToContainer(te.inputs() > 0 || te instanceof TileEntityFactoryAdvSC ? new SlotModule(te, i, slotX(i), slotY(i))
                     : new Slot(te, i, slotX(i), slotY(i)));
         }
         for (int i = 0; i < TileEntityFactorySC.OUT_SLOTS; i++) {
@@ -233,6 +234,10 @@ public class ContainerFactorySC extends Container {
         int plant = te.getSizeInventory(), end = inventorySlots.size();
         if (index < plant) {
             if (!mergeItemStack(s, plant, end, true)) {
+                return null;
+            }
+        } else if (te instanceof TileEntityFactoryAdvSC && te.isItemValidForSlot(TileEntityFactoryAdvSC.FIRST_MAGNESIUM, s)) {
+            if (!into(s, TileEntityFactoryAdvSC.FIRST_MAGNESIUM, plant)) {
                 return null;
             }
         } else if (TileEntityFactorySC.isModule(s)) {

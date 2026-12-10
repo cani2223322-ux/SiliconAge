@@ -134,10 +134,26 @@ public class WorldTestFactoryAdvSC {
     private void feedMagnesium(World w) {
         IInventory hatch = (IInventory) w.getTileEntity(X2, Y + 1, Z + 3);
         ItemStack mg = ModItems.ingot.stackOf(Material.MAGNESIUM);
-        mg.stackSize = 16;
-        int left = com.sc.util.InvUtilSC.insert(hatch, ForgeDirection.EAST, mg);
-        System.out.println("[SC-WORLDTEST] " + (left == 0 ? "PASS" : "FAIL") + " improved factory: magnesium ingots into a full titanium line, left "
-                + left + ", in work " + c2.inWork() + ", the line " + c2.info(TITANIUM, INFO_STATE));
+        int first = TileEntityFactoryAdvSC.FIRST_MAGNESIUM;
+        mg.stackSize = 64;
+        int left = com.sc.util.InvUtilSC.insert(hatch, ForgeDirection.EAST, mg.copy());
+        boolean hatchOk = left == 0 && c2.getStackInSlot(first) != null && c2.getStackInSlot(first).stackSize == 64;
+        ItemStack offer = mg.copy();
+        boolean gatewayOk = c2.meInputRoom(offer) == 64;
+        c2.meOffer(offer);
+        gatewayOk &= offer.stackSize == 0 && c2.meMaterialStock(6) == 128 && c2.meInputRoom(mg) == 0;
+        offer = mg.copy();
+        c2.meOffer(offer);
+        gatewayOk &= offer.stackSize == 64 && !c2.isItemValidForSlot(first, new ItemStack(Items.coal))
+                && !c2.isItemValidForSlot(0, mg);
+        net.minecraft.nbt.NBTTagCompound saved = new net.minecraft.nbt.NBTTagCompound();
+        c2.writeToNBT(saved);
+        TileEntityFactoryAdvSC restored = new TileEntityFactoryAdvSC();
+        restored.readFromNBT(saved);
+        System.out.println("[SC-WORLDTEST] " + (hatchOk && gatewayOk && restored.meMaterialStock(6) == 128 ? "PASS" : "FAIL")
+                + " magnesium reserve: hatch, ME offer, capacity, slot filter and NBT");
+        // Leave one ingot in the first slot. Finishing the order requires the second slot as well.
+        c2.decrStackSize(first, 63);
     }
 
     private void checkIngots() {
@@ -146,7 +162,7 @@ public class WorldTestFactoryAdvSC {
             ItemStack s = c2.getStackInSlot(i);
             ti += s != null && s.isItemEqual(ModItems.ingot.stackOf(Material.TITANIUM)) ? s.stackSize : 0;
         }
-        boolean ok = ti >= 8;
+        boolean ok = ti >= 8 && c2.getStackInSlot(TileEntityFactoryAdvSC.FIRST_MAGNESIUM) == null && c2.meMaterialStock(6) < 64;
         System.out.println("[SC-WORLDTEST] " + (ok ? "PASS" : "FAIL") + " improved factory, magnesium ingots and no kiln: titanium " + ti
                 + ", states " + c2.info(TITANIUM, INFO_STATE) + " " + c2.info(MAGNESIUM, INFO_STATE) + (ok ? "" : " - " + c2.debugState()));
     }
