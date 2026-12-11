@@ -1868,6 +1868,36 @@ public final class SelfTestSC {
                         && placed.getTank().getFluidAmount() == 30000 && placed.getTank().getCapacity() == 128000
                         && item.getItem().getItemStackLimit(item) == 1,
                 "tank item carries 30 000 mB and auto-output; a filled tank doesn't stack; tungsten tank holds 128 000");
+
+        net.minecraftforge.fluids.Fluid gas = FluidRegistry.getFluid("hydrogen");
+        check(gas != null, "singular tank: hydrogen registered");
+        if (gas != null) {
+            for (net.minecraftforge.fluids.Fluid fluid : new net.minecraftforge.fluids.Fluid[]{FluidRegistry.WATER, gas}) {
+                t.setTier(3);
+                t.setContents(null);
+                t.fill(up, new FluidStack(fluid, 512000), true);
+                ItemStack full = com.sc.block.BlockTankSC.itemOf(t, com.sc.init.ModBlocks.tankSC, 3);
+                net.minecraft.inventory.InventoryCrafting grid = new net.minecraft.inventory.InventoryCrafting(new net.minecraft.inventory.Container() {
+                    @Override public boolean canInteractWith(net.minecraft.entity.player.EntityPlayer player) { return true; }
+                }, 3, 3);
+                ItemStack h = ModItems.ingot.stackOf(com.sc.util.Material.HAFNIUM);
+                ItemStack c = new ItemStack(com.sc.init.ModBlocks.cableSC, 1, com.sc.energy.CableType.SINGULAR.ordinal());
+                ItemStack g = new ItemStack(net.minecraft.init.Blocks.glass);
+                ItemStack[] parts = {h, c, h, g, full, g, h, c, h};
+                for (int i = 0; i < parts.length; i++) grid.setInventorySlotContents(i, parts[i].copy());
+                ItemStack result = net.minecraft.item.crafting.CraftingManager.getInstance().findMatchingRecipe(grid, null);
+                FluidStack kept = result == null ? null : com.sc.block.ItemBlockTankSC.contents(result);
+                check(kept != null && kept.getFluid() == fluid && kept.amount == 512000 && result.getItem() == full.getItem()
+                                && result.getItemDamage() == 4 && result.getTagCompound().getBoolean("AutoOutput"),
+                        "singular tank: registered upgrade preserves " + fluid.getName() + " and auto-output");
+                placed.setTier(4);
+                placed.setContents(kept);
+                int added = placed.fill(up, new FluidStack(fluid, 2048000), true);
+                check(added == 1536000 && placed.fill(up, new FluidStack(fluid, 1), true) == 0
+                                && placed.comparatorLevel() == 15 && placed.drain(up, 2048000, true).amount == 2048000,
+                        "singular tank: full capacity and drainage of " + fluid.getName());
+            }
+        }
     }
 
     /** Suit functions: which piece and tier has which, each switched on / off on its own, the power mode. */

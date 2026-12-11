@@ -19,8 +19,8 @@ import net.minecraftforge.fluids.IFluidHandler;
  */
 public class TileEntityTankSC extends TileEntity implements IFluidHandler {
 
-    /** mB per tier: steel, titanium, tungsten, superconducting (Thermal Expansion's 8k / 32k / 128k / 512k). */
-    public static final int[] CAPACITY = {8000, 32000, 128000, 512000};
+    /** mB per tier: steel, titanium, tungsten, superconducting, singular. */
+    public static final int[] CAPACITY = {8000, 32000, 128000, 512000, 2048000};
     /** mB pushed down per tick with auto-output on. */
     public static final int OUTPUT_PER_TICK = 1000;
 

@@ -582,6 +582,7 @@ tile.siliconage.tank.steel.name=Стальной бак
 tile.siliconage.tank.titanium.name=Титановый бак
 tile.siliconage.tank.tungsten.name=Вольфрамовый бак
 tile.siliconage.tank.superconductor.name=Сверхпроводящий бак
+tile.siliconage.tank.singular.name=Сингулярный бак
 sc.tank.tooltip.empty=Пусто, вмещает %d мБ
 sc.tank.tooltip.fluid=%s: %d / %d мБ
 sc.tank.tooltip.gas=%s (газ): %d / %d мБ

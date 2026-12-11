@@ -895,6 +895,8 @@ public final class ModRecipesCrafting {
                 'I', ingot(Material.TUNGSTEN), 'G', Blocks.glass, 'X', titanium));
         GameRegistry.addRecipe(new TankUpgradeRecipeSC(cryo, "NGN", "GXG", "NGN",
                 'N', comp("nb3SnPlate"), 'G', Blocks.glass, 'X', tungsten));
+        GameRegistry.addRecipe(new TankUpgradeRecipeSC(new ItemStack(ModBlocks.tankSC, 1, 4), "HCH", "GXG", "HCH",
+                'H', ingot(Material.HAFNIUM), 'C', cable(CableType.SINGULAR), 'G', Blocks.glass, 'X', cryo));
     }
 
     private static void manual() {

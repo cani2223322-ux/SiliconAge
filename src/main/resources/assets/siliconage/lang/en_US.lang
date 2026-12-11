@@ -582,6 +582,7 @@ tile.siliconage.tank.steel.name=Steel Tank
 tile.siliconage.tank.titanium.name=Titanium Tank
 tile.siliconage.tank.tungsten.name=Tungsten Tank
 tile.siliconage.tank.superconductor.name=Superconducting Tank
+tile.siliconage.tank.singular.name=Singular Tank
 sc.tank.tooltip.empty=Empty, holds %d mB
 sc.tank.tooltip.fluid=%s: %d / %d mB
 sc.tank.tooltip.gas=%s (gas): %d / %d mB

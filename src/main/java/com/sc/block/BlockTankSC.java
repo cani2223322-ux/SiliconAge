@@ -25,7 +25,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 /**
  * Portable tanks (Thermal Expansion style), metadata = tier: steel 8 000 mB, titanium 32 000,
- * tungsten 128 000, superconducting 512 000 - any fluid or gas. Right-click with a full bucket /
+ * tungsten 128 000, superconducting 512 000, singular 2 048 000 - any fluid or gas. Right-click with a full bucket /
  * cell pours it in, with an empty one fills it; sneak + right-click empty-handed switches
  * auto-output (down). Broken, the tank keeps its contents in the item. A glowing fluid lights the
  * tank up; a comparator reads how full it is. The fluid inside is drawn by client.TankRendererSC.
@@ -38,7 +38,7 @@ public class BlockTankSC extends Block {
         super.dropBlockAsItemWithChance(world, x, y, z, meta, 1.0F, fortune);
     }
 
-    public static final String[] TIER_NAMES = {"steel", "titanium", "tungsten", "superconductor"};
+    public static final String[] TIER_NAMES = {"steel", "titanium", "tungsten", "superconductor", "singular"};
 
     private IIcon[] sides;
     private IIcon[] tops;

@@ -5,6 +5,9 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ## Не выпущено / Unreleased — готовится 0.2.8-beta
 
+- Сингулярный бак вмещает 2 048 вёдер жидкости или газа. При улучшении сверхпроводящего бака сохраняются содержимое и автовывод.
+- Added the Singular Tank (2,048 buckets). Upgrading a Superconducting Tank preserves its contents and auto-output setting.
+
 ### Русский
 
 - Улучшенный рудный завод сохраняет номер партии МЭ, её выпуск и подтверждение доставки. Готовые слитки партии резервируются до приёма сетью.
