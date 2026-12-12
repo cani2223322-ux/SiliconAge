@@ -201,6 +201,15 @@ public class WailaSC implements IWailaDataProvider {
             if (t.getBoolean("scTube")) {
                 tip.add(Lang.tr("sc.waila.tube"));
             }
+            if (t.hasKey("scMeColor") && t.getInteger("scMeColor") >= 0) {
+                com.sc.conduit.MeConduitBridgeSC bridge = com.sc.conduit.MeConduitBridgeSC.get();
+                String col = bridge == null ? "" : bridge.colorLabel(t.getInteger("scMeColor"));
+                if (t.getBoolean("scMePow")) {
+                    tip.add(Lang.tr("sc.waila.me.online", col, t.getInteger("scMeCh"), com.sc.conduit.MeConduitBridgeSC.MAX_CHANNELS));
+                } else {
+                    tip.add(Lang.tr("sc.waila.me.offline", col));
+                }
+            }
             net.minecraftforge.common.util.ForgeDirection side = accessor.getSide();
             if (side != null && side != net.minecraftforge.common.util.ForgeDirection.UNKNOWN) {
                 for (ConduitKind kind : ConduitKind.values()) {
@@ -431,6 +440,11 @@ public class WailaSC implements IWailaDataProvider {
             }
             tag.setInteger("scPipe", b.has(ConduitKind.PIPE) ? b.getPipe().ordinal() : -1);
             tag.setBoolean("scTube", b.hasTube());
+            tag.setInteger("scMeColor", b.getMeColor());
+            if (b.has(ConduitKind.ME)) {
+                tag.setInteger("scMeCh", b.getMeChannels());
+                tag.setBoolean("scMePow", b.isMePowered());
+            }
             for (ConduitKind kind : ConduitKind.values()) {                // each side: mode | 16 at a connector, -1 = nothing there
                 if (!b.has(kind)) {
                     continue;

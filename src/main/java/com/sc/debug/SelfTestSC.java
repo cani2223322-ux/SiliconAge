@@ -1193,9 +1193,15 @@ public final class SelfTestSC {
         com.sc.conduit.ConduitKind[] kinds = com.sc.conduit.ConduitKind.values();
         boolean apart = true;
         for (int i = 0; i < kinds.length; i++) {
-            apart &= kinds[i].lo() >= 0 && kinds[i].hi() <= 1;
+            apart &= kinds[i].lo(0) >= 0 && kinds[i].hi(0) <= 1
+                    && kinds[i].lo(1) >= 0 && kinds[i].hi(1) <= 1
+                    && kinds[i].lo(2) >= 0 && kinds[i].hi(2) <= 1;
             for (int j = i + 1; j < kinds.length; j++) {
-                apart &= Math.abs(kinds[i].offset - kinds[j].offset) >= 2 * com.sc.conduit.ConduitKind.HALF_WIDTH - 1e-6;
+                double dx = Math.abs(kinds[i].offsetX - kinds[j].offsetX);
+                double dy = Math.abs(kinds[i].offsetY - kinds[j].offsetY);
+                double dz = Math.abs(kinds[i].offsetZ - kinds[j].offsetZ);
+                double w = 2 * com.sc.conduit.ConduitKind.HALF_WIDTH - 1e-6;
+                apart &= (dx >= w || dy >= w) && (dx >= w || dz >= w) && (dy >= w || dz >= w);
             }
         }
         check(apart, "cable, pipe and tube lanes don't overlap and stay inside the block");

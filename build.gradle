@@ -82,6 +82,9 @@ dependencies {
     // it at runtime - IU, Thermal, EnderIO - provides it, without it the RF tile class is never registered)
     // and stubs of Mekanism's energy API (tools/mekanism-api-stub, rebuilt with its build.sh).
     compileOnlySC files('libs/rf-api-compileonly.jar', 'libs/mekanism-api-stub-compileonly.jar')
+    if (file('../SiliconAgeAE2/libs/appliedenergistics2-rv3-beta-6.jar').exists()) {
+        compileOnlySC files('../SiliconAgeAE2/libs/appliedenergistics2-rv3-beta-6.jar')
+    }
 }
 
 // ic2/api/energy/tile/IMultiEnergySource is only compiled against: Industrial Upgrade ships the real one

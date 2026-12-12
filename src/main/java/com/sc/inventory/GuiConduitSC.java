@@ -100,7 +100,7 @@ public class GuiConduitSC extends GuiContainer {
         ConduitMode mode = bundle.mode(selected, side);
         builtMode = mode;
         builtConnector = connector();
-        if (!builtConnector) {
+        if (!builtConnector || selected == ConduitKind.ME) {
             return;
         }
         int row = ROW_1;
@@ -313,6 +313,14 @@ public class GuiConduitSC extends GuiContainer {
         String sideName = Lang.tr("sc.side." + side.name().toLowerCase(Locale.ROOT));
         String where = Lang.tr("sc.conduit.gui.where", sideName, targetName());
         TextFitSC.draw(fontRendererObj, where, 8, TEXT_BOTTOM, W - 16, 0x606060, guiLeft, guiTop);
+        if (selected == ConduitKind.ME) {
+            com.sc.conduit.MeConduitBridgeSC bridge = com.sc.conduit.MeConduitBridgeSC.get();
+            String colName = bridge == null ? "" : bridge.colorLabel(bundle.getMeColor());
+            String status = bundle.isMePowered()
+                    ? Lang.tr("sc.waila.me.online", colName, bundle.getMeChannels(), com.sc.conduit.MeConduitBridgeSC.MAX_CHANNELS)
+                    : Lang.tr("sc.waila.me.offline", colName);
+            TextFitSC.draw(fontRendererObj, status, 8, ROW_1 + 6, W - 16, 0x404040, guiLeft, guiTop);
+        }
         // idle slots that still hold an item: dimmed, with a note to take it out
         boolean[] used = connectorSlotsUsed(), shown = connectorSlotsShown();
         boolean idle = false;

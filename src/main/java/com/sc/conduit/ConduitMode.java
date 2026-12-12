@@ -23,7 +23,7 @@ public enum ConduitMode {
 
     /** The modes the connector menu's arrows step through (and a wrench cycles), in Ender IO's order. */
     public static ConduitMode[] choices(ConduitKind kind, boolean connector) {
-        if (!connector) {
+        if (!connector || kind == ConduitKind.ME) {
             return new ConduitMode[]{NORMAL, OFF};
         }
         return kind == ConduitKind.CABLE
@@ -33,6 +33,9 @@ public enum ConduitMode {
 
     /** What this mode is on a connector of that kind, as the menu shows it (NORMAL / INSERT / BOTH folded together). */
     public ConduitMode canonical(ConduitKind kind) {
+        if (kind == ConduitKind.ME) {
+            return this == OFF ? OFF : NORMAL;
+        }
         if (this == BOTH && kind == ConduitKind.CABLE) {
             return NORMAL;
         }
@@ -62,6 +65,9 @@ public enum ConduitMode {
 
     /** Takes out of the block on that side. */
     public boolean extracts(ConduitKind kind) {
+        if (kind == ConduitKind.ME) {
+            return false;
+        }
         if (kind == ConduitKind.CABLE) {
             return this == NORMAL || this == BOTH || this == EXTRACT;
         }
@@ -70,7 +76,7 @@ public enum ConduitMode {
 
     /** Puts into the block on that side. */
     public boolean inserts(ConduitKind kind) {
-        if (this == OFF || this == EXTRACT) {
+        if (kind == ConduitKind.ME || this == OFF || this == EXTRACT) {
             return false;
         }
         return true;                    // NORMAL, INSERT, BOTH - for every kind
@@ -78,7 +84,7 @@ public enum ConduitMode {
 
     /** Lang key suffix for the menu: sc.conduit.mode.<key>. */
     public String menuKey(ConduitKind kind, boolean connector) {
-        if (!connector) {
+        if (!connector || kind == ConduitKind.ME) {
             return this == OFF ? "off" : "linked";
         }
         switch (canonical(kind)) {

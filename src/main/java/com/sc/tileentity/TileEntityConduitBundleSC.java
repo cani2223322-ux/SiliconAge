@@ -9,6 +9,7 @@ import java.util.Set;
 import com.sc.Reference;
 import com.sc.conduit.ConduitKind;
 import com.sc.conduit.ConduitMode;
+import com.sc.conduit.MeConduitBridgeSC;
 import com.sc.conduit.RedstoneMode;
 import com.sc.energy.CableType;
 import com.sc.energy.EnergyNetSC;
@@ -53,8 +54,12 @@ import net.minecraftforge.fluids.IFluidHandler;
  * Tube (§12.2, "4 предмета/тик, round-robin"): moves up to 4 items a tick from each inventory it
  * extracts from to the inventories on the tube network, nearest first, taking turns.
  */
-@Optional.Interface(iface = "ic2.api.energy.tile.IEnergyConductor", modid = Reference.IC2_MODID)
-public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandler, IEnergyConductor, com.sc.energy.Ic2LoadQueueSC.Deferred {
+@Optional.InterfaceList({
+    @Optional.Interface(iface = "ic2.api.energy.tile.IEnergyConductor", modid = Reference.IC2_MODID),
+    @Optional.Interface(iface = "appeng.api.networking.IGridHost", modid = "appliedenergistics2")
+})
+public class TileEntityConduitBundleSC extends TileEntity
+        implements IFluidHandler, IEnergyConductor, appeng.api.networking.IGridHost, com.sc.energy.Ic2LoadQueueSC.Deferred {
 
     // TODO(design doc §12.3): 200 ticks was a TODO-filled default, not confirmed.
     public static final int CORROSION_TICKS = 200;    // СТ-1: public - the pipes' tooltip says it
@@ -71,6 +76,13 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
     private CableType cable;
     private PipeType pipe;
     private boolean tube;
+    /** Optional ME smart cable in this bundle: -1 none, 0..15 AEColor dye index, 16 Fluix. */
+    private int meColor = -1;
+    private int meChannels;
+    private boolean mePowered;
+    private Object meHandle;
+    private NBTTagCompound meNodeTag;
+    private int meOwnerId = -1;
     private final byte[] modes = new byte[ConduitKind.values().length * 6];
     /** Filters and speed upgrades of the tube connectors (Ender IO style), see ConnectorInventorySC. */
     private final com.sc.conduit.ConnectorInventorySC connectorItems = new com.sc.conduit.ConnectorInventorySC(this);
@@ -143,24 +155,60 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         return tube;
     }
 
+    public int getMeColor() {
+        return meColor;
+    }
+
+    public int getMeChannels() {
+        return meChannels;
+    }
+
+    public boolean isMePowered() {
+        return mePowered;
+    }
+
+    public void setMeOwnerId(int ownerId) {
+        this.meOwnerId = ownerId;
+        if (meHandle != null && worldObj != null && !worldObj.isRemote) {
+            MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+            if (bridge != null) {
+                bridge.destroyNode(meHandle);
+                meHandle = bridge.createNode(this, meColor, null, meOwnerId);
+            }
+        }
+    }
+
+    public void setMeStatus(int channels, boolean powered) {
+        int clamped = Math.max(0, Math.min(MeConduitBridgeSC.MAX_CHANNELS, channels));
+        if (clamped != meChannels || powered != mePowered) {
+            meChannels = clamped;
+            mePowered = powered;
+            sync();
+        }
+    }
+
     public boolean has(ConduitKind kind) {
         switch (kind) {
             case CABLE: return cable != null;
             case PIPE: return pipe != null;
-            default: return tube;
+            case TUBE: return tube;
+            case ME: return meColor >= 0;
+            default: return false;
         }
     }
 
     public boolean isEmpty() {
-        return cable == null && pipe == null && !tube;
+        return cable == null && pipe == null && !tube && meColor < 0;
     }
 
-    /** Sub-type ordinal of a part (cable / pipe type), 0 for the tube. */
+    /** Sub-type ordinal of a part (cable / pipe / ME colour), 0 for the tube. */
     public int subtype(ConduitKind kind) {
         switch (kind) {
             case CABLE: return cable == null ? -1 : cable.ordinal();
             case PIPE: return pipe == null ? -1 : pipe.ordinal();
-            default: return tube ? 0 : -1;
+            case TUBE: return tube ? 0 : -1;
+            case ME: return meColor;
+            default: return -1;
         }
     }
 
@@ -177,8 +225,16 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
                 pipe = PipeType.values()[clamp(subtype, PipeType.values().length)];
                 tank = new FluidTank(pipe.throughput);
                 break;
-            default:
+            case TUBE:
                 tube = true;
+                break;
+            case ME:
+                meColor = (subtype >= 0 && subtype <= MeConduitBridgeSC.COLOR_FLUIX) ? subtype : MeConduitBridgeSC.COLOR_FLUIX;
+                meChannels = 0;
+                mePowered = false;
+                break;
+            default:
+                return false;
         }
         for (int i = 0; i < 6; i++) {
             int k = kind.ordinal() * 6 + i;
@@ -203,19 +259,27 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         if (drop == null) {
             return null;
         }
-        if (kind != ConduitKind.CABLE) {
+        if (kind == ConduitKind.PIPE || kind == ConduitKind.TUBE) {
             spill(connectorItems.clear(kind == ConduitKind.PIPE));
         }
         switch (kind) {
             case CABLE: cable = null; break;
             case PIPE: pipe = null; tank = null; corrosionTimer = 0; break;
-            default: tube = false;
+            case TUBE: tube = false; break;
+            case ME:
+                destroyMeNode();
+                meColor = -1;
+                meChannels = 0;
+                mePowered = false;
+                meNodeTag = null;
+                break;
+            default: break;
         }
         partsChanged(kind);
         return drop;
     }
 
-    /** The item a part is placed from (the cable / pipe / tube items of the mod). */
+    /** The item a part is placed from (the cable / pipe / tube / ME cable items). */
     public ItemStack partStack(ConduitKind kind) {
         if (!has(kind)) {
             return null;
@@ -223,7 +287,12 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         switch (kind) {
             case CABLE: return new ItemStack(ModBlocks.cableSC, 1, cable.ordinal());
             case PIPE: return new ItemStack(ModBlocks.pipeSC, 1, pipe.ordinal());
-            default: return new ItemStack(ModBlocks.tubeItemPneumatic);
+            case TUBE: return new ItemStack(ModBlocks.tubeItemPneumatic);
+            case ME: {
+                MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+                return bridge == null ? null : bridge.partStack(meColor);
+            }
+            default: return null;
         }
     }
 
@@ -267,10 +336,40 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         if (worldObj != null && !worldObj.isRemote) {
             if (kind == ConduitKind.CABLE) {
                 reregisterEnergy();
+            } else if (kind == ConduitKind.ME) {
+                syncMeNode();
             }
             shapeChanged(kind);
         }
         sync();
+    }
+
+    private void syncMeNode() {
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+        if (bridge == null) {
+            return;
+        }
+        if (meColor < 0) {
+            destroyMeNode();
+        } else if (meHandle == null) {
+            meHandle = bridge.createNode(this, meColor, meNodeTag, meOwnerId);
+            meNodeTag = null;
+        } else {
+            bridge.updateNode(this, meHandle, meColor);
+        }
+    }
+
+    private void destroyMeNode() {
+        if (meHandle != null) {
+            MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+            if (bridge != null) {
+                bridge.destroyNode(meHandle);
+            }
+            meHandle = null;
+        }
     }
 
     /** A tube / pipe network may look different now (server only; МС-2: this world's counters only). */
@@ -332,6 +431,8 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         if (worldObj != null && !worldObj.isRemote) {
             if (kind == ConduitKind.CABLE) {
                 reregisterEnergy();
+            } else if (kind == ConduitKind.ME) {
+                syncMeNode();
             }
             shapeChanged(kind);
         }
@@ -459,7 +560,14 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
             return false;
         }
         TileEntityConduitBundleSC other = bundleAt(dir);
-        return other != null && other.subtype(kind) == subtype(kind) && other.open(kind, dir.getOpposite());
+        if (other == null || !other.open(kind, dir.getOpposite())) {
+            return false;
+        }
+        if (kind == ConduitKind.ME) {
+            return meColor == other.meColor || meColor == MeConduitBridgeSC.COLOR_FLUIX
+                    || other.meColor == MeConduitBridgeSC.COLOR_FLUIX;
+        }
+        return other.subtype(kind) == subtype(kind);
     }
 
     /** Plugged into a machine / tank / inventory on that side (drawn with a connector plate). */
@@ -474,7 +582,12 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         switch (kind) {
             case CABLE: return te instanceof TileEntityEnergyBase ? ((TileEntityEnergyBase) te).canConnectEnergy(dir.getOpposite()) : isIc2EnergyTile(te);
             case PIPE: return te instanceof IFluidHandler;
-            default: return te instanceof IInventory;
+            case TUBE: return te instanceof IInventory;
+            case ME: {
+                MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+                return bridge != null && bridge.connectsToBlock(this, te, dir, meColor);
+            }
+            default: return false;
         }
     }
 
@@ -650,6 +763,18 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         }
         if (tube) {
             moveItems();
+        }
+        if (meColor >= 0) {
+            MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+            if (bridge != null) {
+                if (meHandle == null) {
+                    meHandle = bridge.createNode(this, meColor, meNodeTag, meOwnerId);
+                    meNodeTag = null;
+                }
+                if (meHandle != null) {
+                    bridge.tickNode(this, meHandle);
+                }
+            }
         }
         // every other tick, by position (getNodeStats allocates): the cable burns within 2 ticks of a packet
         // above its tier; the top tier only under Industrial Upgrade - its sources go past SV, IC2's don't.
@@ -1348,6 +1473,7 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         }
         com.sc.energy.Ic2LoadQueueSC.cancel(this);
         unregisterEnergy();
+        destroyMeNode();
         networksMoved();
         super.invalidate();
     }
@@ -1356,6 +1482,7 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
     public void onChunkUnload() {
         com.sc.energy.Ic2LoadQueueSC.cancel(this);
         unregisterEnergy();
+        destroyMeNode();
         networksMoved();
         super.onChunkUnload();
     }
@@ -1553,6 +1680,55 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         return ic2Side(receiver, side, true);
     }
 
+    // ---- AE2 IGridHost (soft dependency via @Optional.Interface) ----
+
+    @Override
+    @Optional.Method(modid = "appliedenergistics2")
+    public appeng.api.networking.IGridNode getGridNode(ForgeDirection dir) {
+        if (meColor < 0 || (dir != null && dir != ForgeDirection.UNKNOWN && !open(ConduitKind.ME, dir))) {
+            return null;
+        }
+        MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+        if (bridge == null) {
+            return null;
+        }
+        if (meHandle == null && worldObj != null && !worldObj.isRemote && !isInvalid()) {
+            meHandle = bridge.createNode(this, meColor, meNodeTag, meOwnerId);
+            meNodeTag = null;
+        }
+        Object n = meHandle == null ? null : bridge.gridNode(meHandle, dir);
+        return n instanceof appeng.api.networking.IGridNode ? (appeng.api.networking.IGridNode) n : null;
+    }
+
+    @Override
+    @Optional.Method(modid = "appliedenergistics2")
+    public appeng.api.util.AECableType getCableConnectionType(ForgeDirection dir) {
+        if (meColor < 0 || (dir != null && dir != ForgeDirection.UNKNOWN && !open(ConduitKind.ME, dir))) {
+            return appeng.api.util.AECableType.NONE;
+        }
+        MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+        Object t = bridge == null ? null : bridge.cableType(this, dir);
+        return t instanceof appeng.api.util.AECableType
+                ? (appeng.api.util.AECableType) t : appeng.api.util.AECableType.DENSE;
+    }
+
+    @Override
+    @Optional.Method(modid = "appliedenergistics2")
+    public void securityBreak() {
+        if (worldObj == null || worldObj.isRemote || meColor < 0) {
+            return;
+        }
+        ItemStack drop = removePart(ConduitKind.ME);
+        if (drop != null) {
+            net.minecraft.entity.item.EntityItem ei = new net.minecraft.entity.item.EntityItem(
+                    worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, drop);
+            worldObj.spawnEntityInWorld(ei);
+        }
+        if (isEmpty()) {
+            worldObj.setBlockToAir(xCoord, yCoord, zCoord);
+        }
+    }
+
     // ------------------------------------------------------------------ NBT and sync
 
     private void sync() {
@@ -1566,6 +1742,8 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
     public void readFromNBT(NBTTagCompound nbt) {
         super.readFromNBT(nbt);
         readParts(nbt);
+        meNodeTag = nbt.hasKey("MeNode") ? nbt.getCompoundTag("MeNode") : null;
+        meOwnerId = nbt.hasKey("MeOwner") ? nbt.getInteger("MeOwner") : -1;
         connectorItems.readFromNBT(nbt);
     }
 
@@ -1573,6 +1751,19 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
     public void writeToNBT(NBTTagCompound nbt) {
         super.writeToNBT(nbt);
         writeParts(nbt);
+        if (meHandle != null) {
+            MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+            if (bridge != null) {
+                NBTTagCompound nt = new NBTTagCompound();
+                bridge.saveNode(meHandle, nt);
+                nbt.setTag("MeNode", nt);
+            }
+        } else if (meNodeTag != null) {
+            nbt.setTag("MeNode", meNodeTag);
+        }
+        if (meOwnerId >= 0) {
+            nbt.setInteger("MeOwner", meOwnerId);
+        }
         nbt.setInteger("Corrosion", corrosionTimer);
         nbt.setBoolean("ModesV2", modesV2);
         connectorItems.writeToNBT(nbt);
@@ -1582,6 +1773,9 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         nbt.setInteger("Cable", cable == null ? -1 : cable.ordinal());
         nbt.setInteger("Pipe", pipe == null ? -1 : pipe.ordinal());
         nbt.setBoolean("Tube", tube);
+        nbt.setInteger("MeColor", meColor);
+        nbt.setInteger("MeCh", meChannels);
+        nbt.setBoolean("MePow", mePowered);
         nbt.setByteArray("Modes", modes.clone());
         nbt.setByteArray("Redstone", redstone.clone());
         nbt.setByteArray("ColorOut", extractColor.clone());
@@ -1604,6 +1798,12 @@ public class TileEntityConduitBundleSC extends TileEntity implements IFluidHandl
         int p = nbt.getInteger("Pipe");
         pipe = p >= 0 && p < PipeType.values().length ? PipeType.values()[p] : null;
         tube = nbt.getBoolean("Tube");
+        meColor = nbt.hasKey("MeColor") ? nbt.getInteger("MeColor") : -1;
+        if (meColor < -1 || meColor > MeConduitBridgeSC.COLOR_FLUIX) {
+            meColor = -1;
+        }
+        meChannels = nbt.getInteger("MeCh");
+        mePowered = nbt.getBoolean("MePow");
         byte[] m = nbt.getByteArray("Modes");
         for (int i = 0; i < modes.length; i++) {
             modes[i] = i < m.length ? m[i] : 0;

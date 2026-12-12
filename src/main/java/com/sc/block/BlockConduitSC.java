@@ -85,21 +85,19 @@ public class BlockConduitSC extends Block {
 
     /** Core box of a part: {minX, minY, minZ, maxX, maxY, maxZ}. */
     public static float[] coreBox(ConduitKind kind) {
-        float lo = kind.lo(), hi = kind.hi();
-        return new float[]{lo, lo, lo, hi, hi, hi};
+        return new float[]{kind.lo(0), kind.lo(1), kind.lo(2), kind.hi(0), kind.hi(1), kind.hi(2)};
     }
 
     /** Arm of a part from its core out to the block edge on side `dir`. */
     public static float[] armBox(ConduitKind kind, ForgeDirection dir) {
-        float lo = kind.lo(), hi = kind.hi();
-        float[] b = {lo, lo, lo, hi, hi, hi};
+        float[] b = coreBox(kind);
         switch (dir) {
-            case DOWN: b[1] = 0; b[4] = lo; break;
-            case UP: b[1] = hi; b[4] = 1; break;
-            case NORTH: b[2] = 0; b[5] = lo; break;
-            case SOUTH: b[2] = hi; b[5] = 1; break;
-            case WEST: b[0] = 0; b[3] = lo; break;
-            default: b[0] = hi; b[3] = 1; break;    // EAST
+            case DOWN: b[1] = 0; b[4] = kind.lo(1); break;
+            case UP: b[1] = kind.hi(1); b[4] = 1; break;
+            case NORTH: b[2] = 0; b[5] = kind.lo(2); break;
+            case SOUTH: b[2] = kind.hi(2); b[5] = 1; break;
+            case WEST: b[0] = 0; b[3] = kind.lo(0); break;
+            default: b[0] = kind.hi(0); b[3] = 1; break;    // EAST
         }
         return b;
     }

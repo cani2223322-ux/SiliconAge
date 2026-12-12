@@ -51,8 +51,9 @@ public abstract class ItemBlockConduitSC extends ItemBlock {
                 || !world.getBlock(x, y, z).isReplaceable(world, x, y, z)) {
             return false;
         }
-        float lo = kind().lo(), hi = kind().hi();
-        if (!world.checkNoEntityCollision(AxisAlignedBB.getBoundingBox(x + lo, y + lo, z + lo, x + hi, y + hi, z + hi))) {
+        if (!world.checkNoEntityCollision(AxisAlignedBB.getBoundingBox(
+                x + kind().lo(0), y + kind().lo(1), z + kind().lo(2),
+                x + kind().hi(0), y + kind().hi(1), z + kind().hi(2)))) {
             return false;
         }
         if (!world.setBlock(x, y, z, ModBlocks.conduitBundle, 0, 3)) {
@@ -61,6 +62,7 @@ public abstract class ItemBlockConduitSC extends ItemBlock {
         TileEntityConduitBundleSC te = BlockConduitSC.bundle(world, x, y, z);
         if (te != null) {
             te.addPart(kind(), stack.getItemDamage());
+            onPlaced(te, player, stack);
         }
         placed(stack, world, x, y, z);
         if (kind() == ConduitKind.CABLE) {
@@ -86,6 +88,7 @@ public abstract class ItemBlockConduitSC extends ItemBlock {
             return false;
         }
         te.addPart(kind(), stack.getItemDamage());
+        onPlaced(te, player, stack);
         placed(stack, world, x, y, z);
         if (kind() == ConduitKind.CABLE) {
             com.sc.energy.CableWarningSC.cablePlaced(world, x, y, z, player);
@@ -98,6 +101,10 @@ public abstract class ItemBlockConduitSC extends ItemBlock {
         world.playSoundEffect(x + 0.5, y + 0.5, z + 0.5, block.stepSound.func_150496_b(),
                 (block.stepSound.getVolume() + 1.0F) / 2.0F, block.stepSound.getPitch() * 0.8F);
         stack.stackSize--;
+    }
+
+    /** Optional hook after a conduit is added to a bundle (e.g. recording AE2 owner). */
+    protected void onPlaced(TileEntityConduitBundleSC te, EntityPlayer player, ItemStack stack) {
     }
 
     /** The client asks before sending a placement; the real checks are in onItemUse. */

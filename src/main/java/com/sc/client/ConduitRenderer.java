@@ -7,6 +7,7 @@ import com.sc.block.BlockItemTubeSC;
 import com.sc.block.BlockPipeSC;
 import com.sc.conduit.ConduitKind;
 import com.sc.conduit.ConduitMode;
+import com.sc.conduit.MeConduitBridgeSC;
 import com.sc.tileentity.TileEntityConduitBundleSC;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
@@ -57,6 +58,10 @@ public class ConduitRenderer implements ISimpleBlockRenderingHandler {
             if (!te.has(kind)) {
                 continue;
             }
+            if (kind == ConduitKind.ME) {
+                renderMeConduit(t, x, y, z, light, te);
+                continue;
+            }
             IIcon[] icons = icons(kind, te.subtype(kind));
             FluidStack fluid = kind == ConduitKind.PIPE ? te.getFluid() : null;
             IIcon fluidIcon = null;
@@ -104,13 +109,12 @@ public class ConduitRenderer implements ISimpleBlockRenderingHandler {
                 }
                 ConduitMode mode = te.mode(kind, dir);
                 boolean out = mode.extracts(kind), in = mode.inserts(kind);
-                if (icon == BlockConduitSC.connector && !(kind == ConduitKind.CABLE && out && in)) {
+                if (icon == BlockConduitSC.connector && !(kind == ConduitKind.CABLE && out && in) && kind != ConduitKind.ME) {
                     // orange rim: takes out of the block, blue: puts into it, green: both (a cable's
                     // default in / out stays plain)
                     icon = out && in ? BlockConduitSC.connectorBoth : out ? BlockConduitSC.connectorExtract : BlockConduitSC.connectorInsert;
                 }
-                float lo = kind.lo() - CONNECTOR_MARGIN, hi = kind.hi() + CONNECTOR_MARGIN;
-                float[] b = plateBox(dir, lo, hi);
+                float[] b = plateBox(dir, kind);
                 plate = plate == null ? b : union(plate, b);
             }
             if (plate != null) {
@@ -150,9 +154,65 @@ public class ConduitRenderer implements ISimpleBlockRenderingHandler {
         return dir.offsetX != 0 ? 0 : dir.offsetY != 0 ? 1 : 2;
     }
 
-    /** Thin square plate on face `dir`, spanning lo..hi on the other two axes. */
-    private static float[] plateBox(ForgeDirection dir, float lo, float hi) {
-        float[] b = {lo, lo, lo, hi, hi, hi};
+    private static void renderMeConduit(Tessellator t, int x, int y, int z, int light, TileEntityConduitBundleSC te) {
+        MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
+        if (bridge == null) {
+            return;
+        }
+        IIcon[] ic = bridge.icons();
+        if (ic == null || ic.length < 12) {
+            return;
+        }
+        int color = te.getMeColor();
+        boolean powered = te.isMePowered();
+        int ch = te.getMeChannels();
+        int level = !powered || ch <= 0 ? 0 : Math.min(8, (ch + 3) / 4);
+        int rgb = bridge.colorRgb(color, powered);
+        float cr = ((rgb >> 16) & 255) / 255F;
+        float cg = ((rgb >> 8) & 255) / 255F;
+        float cb = (rgb & 255) / 255F;
+        int glowLight = powered ? (15 << 20 | 15 << 4) : light;
+
+        float[] core = BlockConduitSC.coreBox(ConduitKind.ME);
+        box(t, x, y, z, core, ic[1], -1, light, 1, 1, 1);
+        box(t, x, y, z, expand(core, -1, 0.0015F), ic[2], -1, glowLight, cr, cg, cb);
+
+        IIcon armGlow = ic[3 + level];
+        for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+            if (!te.connects(ConduitKind.ME, dir)) {
+                continue;
+            }
+            float[] arm = BlockConduitSC.armBox(ConduitKind.ME, dir);
+            int axis = axisOf(dir);
+            if (te.connectorAt(ConduitKind.ME, dir)) {
+                if (dir.offsetX + dir.offsetY + dir.offsetZ > 0) {
+                    arm[axis + 3] = 1 - CONNECTOR_DEPTH;
+                } else {
+                    arm[axis] = CONNECTOR_DEPTH;
+                }
+            }
+            box(t, x, y, z, arm, ic[0], axis, light, 1, 1, 1);
+            box(t, x, y, z, expand(arm, axis, 0.0015F), armGlow, axis, glowLight, cr, cg, cb);
+        }
+    }
+
+    private static float[] expand(float[] b, int keepAxis, float d) {
+        float[] o = b.clone();
+        for (int i = 0; i < 3; i++) {
+            if (i != keepAxis) {
+                o[i] -= d;
+                o[i + 3] += d;
+            }
+        }
+        return o;
+    }
+
+    /** Thin square plate on face `dir`, spanning kind's cross-section + margin on the other two axes. */
+    private static float[] plateBox(ForgeDirection dir, ConduitKind kind) {
+        float[] b = {
+            kind.lo(0) - CONNECTOR_MARGIN, kind.lo(1) - CONNECTOR_MARGIN, kind.lo(2) - CONNECTOR_MARGIN,
+            kind.hi(0) + CONNECTOR_MARGIN, kind.hi(1) + CONNECTOR_MARGIN, kind.hi(2) + CONNECTOR_MARGIN
+        };
         int axis = axisOf(dir);
         boolean positive = dir.offsetX + dir.offsetY + dir.offsetZ > 0;
         b[axis] = positive ? 1 - CONNECTOR_DEPTH : 0;
