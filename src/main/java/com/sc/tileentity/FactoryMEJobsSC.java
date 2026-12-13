@@ -86,6 +86,9 @@ public final class FactoryMEJobsSC {
     public int state(int line) {
         return plant instanceof TileEntityFactoryAdvSC ? ((TileEntityFactoryAdvSC)plant).stateForME(line) : ((TileEntityFactoryNodesSC)plant).groupState(line);
     }
+    public int lack(int line) {
+        return plant instanceof TileEntityFactoryNodesSC ? ((TileEntityFactoryNodesSC)plant).groupLack(line) : -1;
+    }
     public int missingMachine(int line) {
         return plant instanceof TileEntityFactoryAdvSC ? ((TileEntityFactoryAdvSC)plant).lacks(line+1) : ((TileEntityFactoryNodesSC)plant).groupMissing(line);
     }

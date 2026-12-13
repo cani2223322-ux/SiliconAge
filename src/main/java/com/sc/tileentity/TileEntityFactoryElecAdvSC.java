@@ -679,6 +679,50 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
         return base < 0 && line == PROCESSORS && stageCount[KILN] == 0 && stock(M_PACKAGE) == 0 ? KILN : base;
     }
 
+    @Override
+    public int meToolMask(int line) {
+        switch (line) {
+            case DIES_LINE:
+            case HFO2:
+                return 0x0F;         // wire, photomask, sputter target, dicing blade
+            case TRANSISTOR:
+                return 0x0F | (1 << 4);
+            case MEMORY:
+                return 0x0F | (1 << 5);
+            case CONTROLLER:
+                return 0x0F | (1 << 6);
+            case PROCESSORS:
+                return 1 << 6;       // wafers come from outside; only 40-pin frame mold is needed
+            default:
+                return 0;
+        }
+    }
+
+    @Override
+    int groupState(int line) {
+        if (!formed || off()) {
+            return TileEntityFactoryAdvSC.L_STOPPED;
+        }
+        if (status == S_NO_ENERGY) {
+            return TileEntityFactoryAdvSC.L_NO_ENERGY;
+        }
+        if (line >= 0 && line < LINES && stuck[line] > 0) {
+            return TileEntityFactoryAdvSC.L_FULL;
+        }
+        if (groupJobs.needs(line + 1)) {
+            return TileEntityFactoryAdvSC.L_WORK;
+        }
+        return TileEntityFactoryAdvSC.L_OFF;
+    }
+
+    @Override
+    int groupLack(int line) {
+        if (line < 0 || line >= LINES) {
+            return -1;
+        }
+        return lackOf(line);
+    }
+
     private int state(int l) {
         if ((!on[l] && !groupJobs.needs(l+1)) || ordered(l)) {
             return on[l] ? L_DONE : L_OFF;

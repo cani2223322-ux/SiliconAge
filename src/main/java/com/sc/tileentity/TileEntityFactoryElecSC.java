@@ -280,6 +280,105 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
         }
     }
 
+    /** Bitmask of tool columns (0..tools-1) required to produce line `line`. */
+    public int meToolMask(int line) {
+        return line == 0 ? 0x0F : 0;
+    }
+
+    /** Whether the active (`spare=false`) or spare (`spare=true`) slot for `column` holds a tool. */
+    public boolean meHasTool(int column, boolean spare) {
+        if (column < 0 || column >= tools) {
+            return false;
+        }
+        return slots[FIRST_TOOL + column + (spare ? tools : 0)] != null;
+    }
+
+    /** Places one fresh tool into the empty active or spare slot for `column`; returns true if placed. */
+    public boolean meInsertTool(int column, boolean spare, ItemStack stack) {
+        if (column < 0 || column >= tools || stack == null || stack.stackSize <= 0 || column(stack) != column) {
+            return false;
+        }
+        int slot = FIRST_TOOL + column + (spare ? tools : 0);
+        if (slots[slot] != null) {
+            return false;
+        }
+        ItemStack one = stack.copy();
+        one.stackSize = 1;
+        slots[slot] = one;
+        stack.stackSize--;
+        if (!spare) {
+            // already in active slot
+        } else {
+            spare(column);
+        }
+        markDirty();
+        return true;
+    }
+
+    /** Sample fresh tool item for column 0..6 (`sputterVariant`: 0=Cu, 1=Al, 2=W for column 2). */
+    public static ItemStack meToolSample(int column, int sputterVariant) {
+        SCToolType type;
+        switch (column) {
+            case 0:
+                type = SCToolType.DIAMOND_WIRE;
+                break;
+            case 1:
+                type = SCToolType.PHOTOMASK;
+                break;
+            case 2:
+                type = sputterVariant == 1 ? SCToolType.SPUTTER_TARGET_ALUMINIUM
+                        : sputterVariant == 2 ? SCToolType.SPUTTER_TARGET_TUNGSTEN : SCToolType.SPUTTER_TARGET_COPPER;
+                break;
+            case 3:
+                type = SCToolType.DIAMOND_BLADE;
+                break;
+            case 4:
+                type = SCToolType.MOLD_LEAD_FRAME_3;
+                break;
+            case 5:
+                type = SCToolType.MOLD_LEAD_FRAME_16;
+                break;
+            case 6:
+                type = SCToolType.MOLD_LEAD_FRAME_40;
+                break;
+            default:
+                return null;
+        }
+        ItemToolSC item = ModItems.TOOLS.get(type);
+        return item == null ? null : new ItemStack(item, 1, 0);
+    }
+
+    @Override
+    int groupState(int line) {
+        if (!formed() || off()) {
+            return TileEntityFactoryAdvSC.L_STOPPED;
+        }
+        if (status == S_NO_ENERGY) {
+            return TileEntityFactoryAdvSC.L_NO_ENERGY;
+        }
+        if (jam > 0) {
+            return TileEntityFactoryAdvSC.L_FULL;
+        }
+        if (groupJobs.needs(line + 1)) {
+            return TileEntityFactoryAdvSC.L_WORK;
+        }
+        return TileEntityFactoryAdvSC.L_OFF;
+    }
+
+    @Override
+    int groupLack(int line) {
+        for (int node = 0; node < NODES; node++) {
+            int l = lacks(node);
+            if (l >= 0) {
+                return l;
+            }
+        }
+        if (queued[SAW] == 0 && wafers(SAW, DICE) == 0) {
+            return TileEntityFactoryElecAdvSC.LACK_MATERIAL + TileEntityFactoryElecAdvSC.M_INGOT;
+        }
+        return -1;
+    }
+
     @Override
     public int meLines() {
         return 1;

@@ -23,6 +23,9 @@ abstract class TileEntityFactoryNodesSC extends TileEntityFactorySC {
     int groupState(int line) {
         return !formed() || off() ? TileEntityFactoryAdvSC.L_STOPPED : TileEntityFactoryAdvSC.L_IDLE;
     }
+    int groupLack(int line) {
+        return -1;
+    }
     @Override boolean meRequested(int line) { return super.meRequested(line) || groupJobs.needs(line+1); }
     @Override public void readFromNBT(net.minecraft.nbt.NBTTagCompound n) {
         super.readFromNBT(n); groupJobs.read(n);
