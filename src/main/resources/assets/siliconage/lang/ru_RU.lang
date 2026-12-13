@@ -1088,6 +1088,8 @@ sc.manual.armor.drillline=%s EU за блок, скорость %s, уровен
 # blade looting
 sc.bladefn.looting=Добыча
 sc.bladefn.looting.desc=Зачарование "Добыча" на клинке: Нано - III, Квант - IV, Экзо - V. Больше вещей и опыта с мобов. Выключите - зачарование снимается
+sc.bladefn.beheading=Отрубатель голов
+sc.bladefn.beheading.desc=При убийстве включённым клинком даёт шанс отрубить голову моба (скелет, иссушитель, зомби, крипер, эндермен): Нано - 15%, Квант - 30%, Экзо - 65%, Сингулярный - 75..95% (уровни 1..5). Доп. расход 5 000 EU при срабатывании
 # tooltips (Thermal Expansion style) and generator output
 sc.tooltip.hold.shift=§7Удерживайте §eShift§7 - подробности
 sc.tooltip.hold.ctrl=§7Удерживайте §eCtrl§7 - управление и зарядка

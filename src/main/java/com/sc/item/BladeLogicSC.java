@@ -7,12 +7,20 @@ import com.sc.util.ArmorSuit;
 import com.sc.util.BladeFeature;
 import com.sc.util.BladeType;
 
+import net.minecraft.block.Block;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityOwnable;
 import net.minecraft.entity.INpc;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.EntityCreeper;
+import net.minecraft.entity.monster.EntityEnderman;
+import net.minecraft.entity.monster.EntityPigZombie;
+import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ChatComponentTranslation;
@@ -21,6 +29,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 
 /**
  * What the energy blades' functions (BladeFeature) do, all on the server. Set bonuses (the blade
@@ -728,6 +737,67 @@ public final class BladeLogicSC {
         data.removeTag(DEBT_HEAT);
         data.removeTag(DEBT_SLOT);
         settle(p, blade, eu, heat);
+    }
+
+    /** Head item dropped by BEHEADING for a mob, or null if unsupported (players and pigmen excluded). */
+    public static ItemStack headFor(EntityLivingBase mob) {
+        if (mob == null || mob instanceof EntityPlayer) {
+            return null;
+        }
+        if (mob instanceof EntitySkeleton) {
+            return new ItemStack(Items.skull, 1, ((EntitySkeleton) mob).getSkeletonType() == 1 ? 1 : 0);
+        }
+        if (mob instanceof EntityZombie && !(mob instanceof EntityPigZombie)) {
+            return new ItemStack(Items.skull, 1, 2);
+        }
+        if (mob instanceof EntityCreeper) {
+            return new ItemStack(Items.skull, 1, 4);
+        }
+        if (mob instanceof EntityEnderman) {
+            Block skull = cpw.mods.fml.common.registry.GameRegistry.findBlock("EnderIO", "blockEndermanSkull");
+            return skull != null ? new ItemStack(skull, 1, 0) : null;
+        }
+        return null;
+    }
+
+    /** LivingDropsEvent (LOW priority): rolls BEHEADING when killed by a player holding a lit blade with BEHEADING on. */
+    public static void onMobDrops(LivingDropsEvent event) {
+        EntityLivingBase mob = event == null ? null : event.entityLiving;
+        if (mob == null || mob.worldObj == null || mob.worldObj.isRemote) {
+            return;
+        }
+        if (!mob.worldObj.getGameRules().getGameRuleBooleanValue("doMobLoot")) {
+            return;
+        }
+        Entity killer = event.source == null ? null : event.source.getEntity();
+        if (!(killer instanceof EntityPlayer)) {
+            return;
+        }
+        EntityPlayer p = (EntityPlayer) killer;
+        if (!active(p, BladeFeature.BEHEADING)) {
+            return;
+        }
+        ItemStack head = headFor(mob);
+        if (head == null) {
+            return;
+        }
+        for (EntityItem drop : event.drops) {
+            ItemStack s = drop == null ? null : drop.getEntityItem();
+            if (s != null && s.getItem() == head.getItem() && s.getItemDamage() == head.getItemDamage()) {
+                return; // already dropped by vanilla or another mod
+            }
+        }
+        ItemStack blade = held(p);
+        BladeType type = ItemBladeSC.typeOf(blade);
+        int singLevel = type == BladeType.SINGULAR ? com.sc.util.ToolLevelSC.effectiveLevel(p, blade) : 1;
+        float chance = BladeFeature.beheadingChance(type, singLevel);
+        if (chance <= 0F || mob.worldObj.rand.nextFloat() >= chance) {
+            return;
+        }
+        if (!pay(p, blade, BladeFeature.BEHEADING_COST)) {
+            return;
+        }
+        event.drops.add(new EntityItem(mob.worldObj, mob.posX, mob.posY, mob.posZ, head));
     }
 
     /** For the set-bonus line of the armour screen. */

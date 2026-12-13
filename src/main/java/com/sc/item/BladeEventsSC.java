@@ -7,6 +7,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 
 /**
  * The Singular blade's events (BladeSingularSC), registered on both Forge's bus and FML's (common side):
@@ -56,5 +57,11 @@ public final class BladeEventsSC {
     @SubscribeEvent
     public void onDeath(LivingDeathEvent event) {
         BladeSingularSC.killed(event.entityLiving, event.source);
+    }
+
+    /** Beheading (BEHEADING): after vanilla/mod drops so we never duplicate an already-dropped head. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public void onDrops(LivingDropsEvent event) {
+        BladeLogicSC.onMobDrops(event);
     }
 }

@@ -3838,9 +3838,40 @@ public final class SelfTestSC {
                 count[t.ordinal()] += f.availableIn(t) ? 1 : 0;
             }
         }
-        check(count[0] == 4 && count[1] == 7 && count[2] == 10 && com.sc.util.BladeFeature.WAVE.isAction()
+        check(count[0] == 5 && count[1] == 8 && count[2] == 11 && com.sc.util.BladeFeature.WAVE.isAction()
                         && !com.sc.util.BladeFeature.EXECUTE.availableIn(com.sc.util.BladeType.QUANTUM),
-                "blade functions: Nano 4, Quantum 7, Exo 10 incl. looting (" + count[0] + "/" + count[1] + "/" + count[2] + ")");
+                "blade functions: Nano 5, Quantum 8, Exo 11 incl. looting & beheading (" + count[0] + "/" + count[1] + "/" + count[2] + ")");
+
+        // BEHEADING: appended at ordinal 23, off by default, 5000 EU, chances 15/30/65/75..95%, vanilla heads + no pigman/player
+        boolean behOk = com.sc.util.BladeFeature.BEHEADING.ordinal() == 23
+                && !com.sc.util.BladeFeature.BEHEADING.onByDefault
+                && !com.sc.util.BladeFeature.BEHEADING.isAction()
+                && !com.sc.util.BladeFeature.BEHEADING.isSingular()
+                && com.sc.util.BladeFeature.BEHEADING_COST == 5000
+                && Math.abs(com.sc.util.BladeFeature.beheadingChance(com.sc.util.BladeType.NANO, 1) - 0.15F) < 1e-4F
+                && Math.abs(com.sc.util.BladeFeature.beheadingChance(com.sc.util.BladeType.QUANTUM, 1) - 0.30F) < 1e-4F
+                && Math.abs(com.sc.util.BladeFeature.beheadingChance(com.sc.util.BladeType.EXO, 1) - 0.65F) < 1e-4F
+                && Math.abs(com.sc.util.BladeFeature.beheadingChance(com.sc.util.BladeType.SINGULAR, 1) - 0.75F) < 1e-4F
+                && Math.abs(com.sc.util.BladeFeature.beheadingChance(com.sc.util.BladeType.SINGULAR, 2) - 0.80F) < 1e-4F
+                && Math.abs(com.sc.util.BladeFeature.beheadingChance(com.sc.util.BladeType.SINGULAR, 3) - 0.85F) < 1e-4F
+                && Math.abs(com.sc.util.BladeFeature.beheadingChance(com.sc.util.BladeType.SINGULAR, 4) - 0.90F) < 1e-4F
+                && Math.abs(com.sc.util.BladeFeature.beheadingChance(com.sc.util.BladeType.SINGULAR, 5) - 0.95F) < 1e-4F;
+        net.minecraft.entity.monster.EntitySkeleton sk = new net.minecraft.entity.monster.EntitySkeleton(null);
+        sk.setSkeletonType(0);
+        net.minecraft.entity.monster.EntitySkeleton wsk = new net.minecraft.entity.monster.EntitySkeleton(null);
+        wsk.setSkeletonType(1);
+        ItemStack hSk = com.sc.item.BladeLogicSC.headFor(sk);
+        ItemStack hWsk = com.sc.item.BladeLogicSC.headFor(wsk);
+        ItemStack hZom = com.sc.item.BladeLogicSC.headFor(new net.minecraft.entity.monster.EntityZombie(null));
+        ItemStack hCrp = com.sc.item.BladeLogicSC.headFor(new net.minecraft.entity.monster.EntityCreeper(null));
+        ItemStack hPig = com.sc.item.BladeLogicSC.headFor(new net.minecraft.entity.monster.EntityPigZombie(null));
+        ItemStack hCow = com.sc.item.BladeLogicSC.headFor(new net.minecraft.entity.passive.EntityCow(null));
+        behOk &= hSk != null && hSk.getItem() == net.minecraft.init.Items.skull && hSk.getItemDamage() == 0
+                && hWsk != null && hWsk.getItem() == net.minecraft.init.Items.skull && hWsk.getItemDamage() == 1
+                && hZom != null && hZom.getItem() == net.minecraft.init.Items.skull && hZom.getItemDamage() == 2
+                && hCrp != null && hCrp.getItem() == net.minecraft.init.Items.skull && hCrp.getItemDamage() == 4
+                && hPig == null && hCow == null;
+        check(behOk, "blade BEHEADING: ordinal 23, off by default, 5000 EU, chances 15/30/65/75..95%, heads OK");
 
         ItemStack blade = new ItemStack(ModItems.BLADES.get(com.sc.util.BladeType.NANO));
         boolean defaults = !com.sc.item.ItemBladeSC.isEnabled(blade, com.sc.util.BladeFeature.BLADE)

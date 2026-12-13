@@ -1088,6 +1088,8 @@ sc.manual.armor.drillline=%s EU per block, speed %s, level %s, fortune %s, batte
 # blade looting
 sc.bladefn.looting=Looting
 sc.bladefn.looting.desc=A Looting enchantment on the blade: Nano - III, Quantum - IV, Exo - V. More drops from mobs. Switched off - the enchantment comes off
+sc.bladefn.beheading=Beheading
+sc.bladefn.beheading.desc=Killing a mob with the lit blade gives a chance to drop its head (skeleton, wither skeleton, zombie, creeper, enderman): Nano 15%, Quantum 30%, Exo 65%, Singular 75..95% (levels 1..5). Extra 5,000 EU on trigger
 # tooltips (Thermal Expansion style) and generator output
 sc.tooltip.hold.shift=§7Hold §eShift§7 for details
 sc.tooltip.hold.ctrl=§7Hold §eCtrl§7 for controls and charging

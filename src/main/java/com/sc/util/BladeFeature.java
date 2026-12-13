@@ -35,7 +35,8 @@ public enum BladeFeature {
     CHAIN_CUT(4, 1, true, ArmorGasSC.Gas.SINGULAR_MATTER, 5, false, 0),        // a hit jumps on to 3 more targets within 6, -25% each
     RIPOSTE(4, 0, true, null, 0, false, 0),                                    // a block that took over 10 damage: the next hit adds half of it
     GRAV_TETHER(4, 5, true, ArmorGasSC.Gas.KRYPTON, 10, false, 240),           // key: the target can't get further than 6 blocks for 5 s
-    FORM_ATTACK(1, 0, true, null, 0, false, 0);                                // key: the form's special attack (formAttack* below)
+    FORM_ATTACK(1, 0, true, null, 0, false, 0),                                // key: the form's special attack (formAttack* below)
+    BEHEADING(BladeType.NANO, 0, false);                                       // extra chance to drop mob heads on kill (appended)
 
     public final BladeType minType;
     /** Heat per second while on (BLADE), per use (keys), per block / projectile (block, deflect). */
@@ -47,7 +48,7 @@ public enum BladeFeature {
     private final boolean gasPerSecond;
 
     public static final int HIT_HEAT = 1;
-    public static final int CUT_COST = 50, BLOCK_EU_PER_POINT = 100, DEFLECT_COST = 100;
+    public static final int CUT_COST = 50, BLOCK_EU_PER_POINT = 100, DEFLECT_COST = 100, BEHEADING_COST = 5000;
     public static final int SWEEP_COST = 5000, WAVE_COST = 20000, LUNGE_COST = 10000;
     public static final double SWEEP_RANGE = 3, WAVE_RANGE = 16, LUNGE_RANGE = 6, DEFLECT_RANGE = 3;
     public static final float EXECUTE_SHARE = 0.2F;
@@ -267,6 +268,23 @@ public enum BladeFeature {
     /** Lang key of the form's special attack: sc.bladeform.<form>.attack (+ ".desc"). */
     public static String formAttackKey(BladeForm form) {
         return (form == null ? BladeForm.SWORD : form).langKey() + ".attack";
+    }
+
+    /** Chance (0..1) of BEHEADING dropping a mob head: Nano 15%, Quantum 30%, Exo 65%, Singular 75..95% (levels 1..5). */
+    public static float beheadingChance(BladeType type, int singLevel) {
+        if (type == null) {
+            return 0F;
+        }
+        switch (type) {
+            case NANO: return 0.15F;
+            case QUANTUM: return 0.30F;
+            case EXO: return 0.65F;
+            case SINGULAR:
+                int lvl = Math.max(1, Math.min(5, singLevel));
+                return 0.75F + 0.05F * (lvl - 1);
+            default:
+                return 0F;
+        }
     }
 
     public boolean availableIn(BladeType type) {
