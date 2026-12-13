@@ -728,6 +728,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
         }
         st.job = null;
         st.with = null;
+        st.meQuota = 0;
         st.progress = 0;
         markDirty();
     }

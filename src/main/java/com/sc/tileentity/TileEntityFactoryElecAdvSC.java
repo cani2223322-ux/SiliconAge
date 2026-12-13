@@ -425,7 +425,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
 
     /** One more piece of a line is wanted. */
     private boolean wanted(int l) {
-        return (on[l] || groupJobs.needs(l+1)) && stuck[l] == 0 && (meRequested(l) || order[l] == 0 || made[l] + (l == DIES_LINE ? 0 : stageBusy(LINE_NODE[l])) < order[l]);
+        return (on[l] || groupJobs.needsMore(l + 1)) && stuck[l] == 0 && (meRequested(l) || order[l] == 0 || made[l] + (l == DIES_LINE ? 0 : stageBusy(LINE_NODE[l])) < order[l]);
     }
 
     private boolean chipsWanted() {
@@ -533,6 +533,10 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
         if (r == null || lacks(node) >= 0) {
             return false;
         }
+        int line = node >= PACK && node < OXIDE ? TRANSISTOR + node - PACK : node == OXIDE ? HFO2 : node == PROCESSOR ? PROCESSORS : -1;
+        if (line >= 0 && !on[line] && groupJobs.quota(line, r.outputs[0].stackSize) <= 0) {
+            return false;
+        }
         ItemStack first = null, with = null;
         for (ItemStack in : r.inputs) {
             int m = material(in);
@@ -553,8 +557,7 @@ public class TileEntityFactoryElecAdvSC extends TileEntityFactoryElecSC implemen
             wear(toolOf(node));
         }
         begin(st, r, first);
-        int line = node >= PACK && node < OXIDE ? TRANSISTOR + node - PACK : node == OXIDE ? HFO2 : node == PROCESSOR ? PROCESSORS : -1;
-        groupJobs.assign(st,line,r.outputs[0].stackSize);
+        groupJobs.assign(st, line, r.outputs[0].stackSize);
         st.with = with;
         st.node = node;
         st.overheated = false;

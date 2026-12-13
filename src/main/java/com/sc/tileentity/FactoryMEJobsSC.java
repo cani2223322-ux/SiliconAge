@@ -110,6 +110,9 @@ public final class FactoryMEJobsSC {
     boolean needs(int factoryLine) {
         return factoryLine > 0 && made[factoryLine - 1] < target[factoryLine - 1];
     }
+    boolean needsMore(int factoryLine) {
+        return factoryLine > 0 && quota(factoryLine - 1, 1) > 0;
+    }
     int quota(int line, int result) {
         int free = target[line] - made[line];
         for (TileEntityFactorySC.Station st : plant.stations) {
