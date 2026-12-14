@@ -1231,12 +1231,17 @@ public class TileEntityArmorStationSC extends TileEntityEnergyBase implements IS
         nbt.setTag(TANKS_KEY, tanksTag());
     }
 
-    @Override
-    public net.minecraft.network.Packet getDescriptionPacket() {
-        NBTTagCompound nbt = new NBTTagCompound();
+    /** Fills the sync NBT sent by {@link #getDescriptionPacket()} — server-safe (never reads client-only S35PacketUpdateTileEntity.func_148857_g()). */
+    protected void writeDescriptionTag(NBTTagCompound nbt) {
         nbt.setBoolean("StationActive", active);
         nbt.setInteger("Facing", facing.ordinal());
         nbt.setByteArray("Lv", currentWindowLevels());   // the side windows
+    }
+
+    @Override
+    public net.minecraft.network.Packet getDescriptionPacket() {
+        NBTTagCompound nbt = new NBTTagCompound();
+        writeDescriptionTag(nbt);
         return new net.minecraft.network.play.server.S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, nbt);
     }
 

@@ -294,6 +294,11 @@ public final class SelfTestSC {
 
         check(chainOk && plainWantsNoWater && advWantsNoWater,
                 "Crushed & purified lithium wait for water in Ore Washer (never flushed out) and are accepted by ore plants");
+
+        // 2026-12-15 server-side crash guard: getDescriptionPacket() must never call client-only S35PacketUpdateTileEntity.func_148857_g()
+        net.minecraft.network.Packet singPkt = new com.sc.tileentity.TileEntitySingularStationSC().getDescriptionPacket();
+        check(singPkt instanceof net.minecraft.network.play.server.S35PacketUpdateTileEntity,
+                "TileEntitySingularStationSC.getDescriptionPacket() builds S35PacketUpdateTileEntity safely on dedicated server");
     }
 
     /** Whether `r` rolls exactly this stack (same item and subtype - a whole dust, not a tiny pile, not another mod's) as a by-product at `chance`. */

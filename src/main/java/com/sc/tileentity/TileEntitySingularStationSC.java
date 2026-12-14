@@ -1369,41 +1369,37 @@ public class TileEntitySingularStationSC extends TileEntityArmorStationSC {
     }
 
     @Override
-    public net.minecraft.network.Packet getDescriptionPacket() {
-        net.minecraft.network.Packet p = super.getDescriptionPacket();
-        if (p instanceof net.minecraft.network.play.server.S35PacketUpdateTileEntity) {
-            NBTTagCompound nbt = ((net.minecraft.network.play.server.S35PacketUpdateTileEntity) p).func_148857_g();
-            boolean w = isWorking();
-            nbt.setBoolean("SingWork", w);
-            nbt.setByteArray("SingStab", stabOffsets);
-            if (w) {                                        // the hologram: the pieces' look only (item, damage, scheme)
-                NBTTagList holoList = new NBTTagList();
-                for (int i = 0; i < SLOTS; i++) {
-                    ItemStack s = getStackInSlot(i);
-                    if (s != null) {
-                        ItemStack look = new ItemStack(s.getItem(), 1, s.getItemDamage());
-                        if (SingularLevel.isSingular(s)) {
-                            SingularScheme.setScheme(look, SingularScheme.of(s));
-                        }
-                        NBTTagCompound t = look.writeToNBT(new NBTTagCompound());
-                        t.setByte("Slot", (byte) i);
-                        holoList.appendTag(t);
-                    }
-                }
-                ItemStack tool = getTool();
-                if (tool != null) {                         // the tool beside the pieces (Slot 4)
-                    ItemStack look = new ItemStack(tool.getItem(), 1, tool.getItemDamage());
-                    if (com.sc.util.ToolLevelSC.isSingularTool(tool)) {
-                        com.sc.util.ToolLevelSC.setScheme(look, com.sc.util.ToolLevelSC.schemeOf(tool));
+    protected void writeDescriptionTag(NBTTagCompound nbt) {
+        super.writeDescriptionTag(nbt);
+        boolean w = isWorking();
+        nbt.setBoolean("SingWork", w);
+        nbt.setByteArray("SingStab", stabOffsets);
+        if (w) {                                        // the hologram: the pieces' look only (item, damage, scheme)
+            NBTTagList holoList = new NBTTagList();
+            for (int i = 0; i < SLOTS; i++) {
+                ItemStack s = getStackInSlot(i);
+                if (s != null) {
+                    ItemStack look = new ItemStack(s.getItem(), 1, s.getItemDamage());
+                    if (SingularLevel.isSingular(s)) {
+                        SingularScheme.setScheme(look, SingularScheme.of(s));
                     }
                     NBTTagCompound t = look.writeToNBT(new NBTTagCompound());
-                    t.setByte("Slot", (byte) SLOTS);
+                    t.setByte("Slot", (byte) i);
                     holoList.appendTag(t);
                 }
-                nbt.setTag("SingHolo", holoList);
             }
+            ItemStack tool = getTool();
+            if (tool != null) {                         // the tool beside the pieces (Slot 4)
+                ItemStack look = new ItemStack(tool.getItem(), 1, tool.getItemDamage());
+                if (com.sc.util.ToolLevelSC.isSingularTool(tool)) {
+                    com.sc.util.ToolLevelSC.setScheme(look, com.sc.util.ToolLevelSC.schemeOf(tool));
+                }
+                NBTTagCompound t = look.writeToNBT(new NBTTagCompound());
+                t.setByte("Slot", (byte) SLOTS);
+                holoList.appendTag(t);
+            }
+            nbt.setTag("SingHolo", holoList);
         }
-        return p;
     }
 
     @Override
