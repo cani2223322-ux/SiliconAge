@@ -988,6 +988,10 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
         if (com.sc.item.ItemBatterySC.isBattery(s)) {
             return com.sc.item.ItemBatterySC.tierOf(s).ordinal() <= block.ordinal();
         }
+        if (ic2Chargeable(s)) {
+            Tier req = com.sc.item.ItemChargeSC.requiredTier(s);
+            return req == null || req.ordinal() <= block.ordinal();
+        }
         return true;
     }
 
@@ -1013,7 +1017,8 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
         }
 
         static boolean isElectric(ItemStack s) {
-            return s.getItem() instanceof ic2.api.item.IElectricItem;
+            return s.getItem() instanceof ic2.api.item.IElectricItem
+                    && ((ic2.api.item.IElectricItem) s.getItem()).getMaxCharge(s) > 0;
         }
     }
 
@@ -1189,12 +1194,13 @@ public class TileEntityEnergyStorageSC extends TileEntityEnergyBase implements n
         return chargeItem(stack.copy(), probe) <= 0;
     }
 
-    /** Weapons (the ПЭ-1 too) and armor pieces go in the charge slot (isItemValidForSlot adds the tier rule). */
+    /** Weapons (the ПЭ-1 too), armor pieces, tools and IC2/addon electric items go in the charge slot (isItemValidForSlot adds the tier rule). */
     public static boolean isChargeable(ItemStack stack) {
         return stack != null && (stack.getItem() instanceof ItemWeaponSC || stack.getItem() instanceof com.sc.item.ItemArmorSC
                 || stack.getItem() instanceof com.sc.item.ItemBladeSC || stack.getItem() instanceof com.sc.item.ItemDrillSC || stack.getItem() instanceof com.sc.item.ItemSawSC
                 || com.sc.item.ItemWrenchSC.isElectric(stack) || com.sc.item.ItemBatterySC.isBattery(stack)
-                || com.sc.item.ItemBridgeRemoteSC.isRemote(stack) || com.sc.emp.ItemEmpGunSC.isGun(stack));
+                || com.sc.item.ItemBridgeRemoteSC.isRemote(stack) || com.sc.emp.ItemEmpGunSC.isGun(stack)
+                || ic2Chargeable(stack));
     }
 
     // ---- NBT ----

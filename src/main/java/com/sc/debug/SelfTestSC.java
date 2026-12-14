@@ -5684,9 +5684,10 @@ public final class SelfTestSC {
         }
         check(ups, "generator upgrades: Overdrive / Economizer only in fuel-burning ones, no Transformer where the output is XV, "
                 + "Energy Storage everywhere with slots");
-        // ПЭ-1 in the charge slot of a storage / pad
-        check(com.sc.tileentity.TileEntityEnergyStorageSC.isChargeable(new ItemStack(ModItems.empGun)),
-                "energy storage: the ПЭ-1 counts as chargeable (its charge slot)");
+        // ПЭ-1 in the charge slot of a storage / pad; plain non-electric wrench is still rejected
+        check(com.sc.tileentity.TileEntityEnergyStorageSC.isChargeable(new ItemStack(ModItems.empGun))
+                        && !com.sc.tileentity.TileEntityEnergyStorageSC.isChargeable(new ItemStack(ModItems.WRENCHES.get(0))),
+                "energy storage: the ПЭ-1 counts as chargeable, plain steel wrench does not");
         // the Singular Station's «Зарядка: нет»: an undercharged piece is done for hoppers; the tool's first branch is free
         com.sc.tileentity.TileEntitySingularStationSC st = new com.sc.tileentity.TileEntitySingularStationSC();
         st.toggleFillGases();
