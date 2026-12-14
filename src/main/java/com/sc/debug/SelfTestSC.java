@@ -36,6 +36,7 @@ public final class SelfTestSC {
             everyRecipeSelectsItself();
             kilnPrefersHeatResistantRubber();
             sphaleriteByproducts();
+            crushedLithiumWaitsForWaterAndSmelts();
             fluidsMatchInEitherTank();
             machinesRefuseForeignFluids();
             outputCheckDoesNotDoubleBookSlots();
@@ -236,6 +237,63 @@ public final class SelfTestSC {
             }
         }
         return false;
+    }
+
+    /**
+     * 2026-12-15: crushed ores needing washing (e.g. crushed lithium from spodumene) must wait for water when an Ore Washer
+     * is installed in the plant instead of being flushed to outputs on a temporary water dip; crushed/purified ores are also
+     * accepted on the ME ore line and process all the way to ingots.
+     */
+    private static void crushedLithiumWaitsForWaterAndSmelts() throws Exception {
+        ItemStack crushedLi = ModItems.crushedOre.stackOf(Material.LITHIUM);
+        ItemStack purifiedLi = ModItems.purifiedCrushedOre.stackOf(Material.LITHIUM);
+        ItemStack dustLi = ModItems.dust.stackOf(Material.LITHIUM);
+        ItemStack ingotLi = ModItems.ingot.stackOf(Material.LITHIUM);
+
+        MachineRecipe wash = RecipeRegistry.findMatch(MachineType.ORE_WASHER,
+                new ItemStack[]{crushedLi}, new FluidStack(FluidRegistry.WATER, 1000), null);
+        MachineRecipe spin = RecipeRegistry.findMatch(MachineType.CENTRIFUGE,
+                new ItemStack[]{purifiedLi}, null, null);
+        ItemStack smelted = TileEntityMachineSC.smeltResult(dustLi);
+        boolean chainOk = hasOrePrefix(crushedLi, "crushed") && hasOrePrefix(purifiedLi, "crushed")
+                && wash != null && wash.outputs.length > 0 && wash.outputs[0].isItemEqual(purifiedLi)
+                && spin != null && spin.outputs.length > 0 && spin.outputs[0].isItemEqual(dustLi)
+                && smelted != null && smelted.isItemEqual(ingotLi);
+
+        java.lang.reflect.Field stageCountF = com.sc.tileentity.TileEntityFactorySC.class.getDeclaredField("stageCount");
+        stageCountF.setAccessible(true);
+        Method wantsSC = com.sc.tileentity.TileEntityFactorySC.class.getDeclaredMethod("wants", ItemStack.class);
+        wantsSC.setAccessible(true);
+
+        com.sc.tileentity.TileEntityFactorySC plain = new com.sc.tileentity.TileEntityFactorySC();
+        int[] sc = (int[]) stageCountF.get(plain);
+        sc[com.sc.tileentity.TileEntityFactorySC.ST_CRUSH] = 1;
+        sc[com.sc.tileentity.TileEntityFactorySC.ST_WASH] = 1;
+        sc[com.sc.tileentity.TileEntityFactorySC.ST_SPIN] = 1;
+        sc[com.sc.tileentity.TileEntityFactorySC.ST_SMELT] = 1;
+        boolean plainWantsNoWater = (Boolean) wantsSC.invoke(plain, crushedLi)
+                && (Boolean) wantsSC.invoke(plain, purifiedLi)
+                && plain.meCanProcessOre(crushedLi) && plain.meCanProcessOre(purifiedLi)
+                && !plain.meCanProcessOre(new ItemStack(net.minecraft.init.Items.stick));
+
+        com.sc.tileentity.TileEntityFactoryAdvSC adv = new com.sc.tileentity.TileEntityFactoryAdvSC();
+        int[] advSc = (int[]) stageCountF.get(adv);
+        advSc[com.sc.tileentity.TileEntityFactoryAdvSC.K_CRUSHER] = 1;
+        advSc[com.sc.tileentity.TileEntityFactoryAdvSC.K_WASHER] = 1;
+        advSc[com.sc.tileentity.TileEntityFactoryAdvSC.K_CENTRIFUGE] = 1;
+        advSc[com.sc.tileentity.TileEntityFactoryAdvSC.K_FURNACE] = 1;
+        java.lang.reflect.Field activeF = com.sc.tileentity.TileEntityFactoryAdvSC.class.getDeclaredField("active");
+        activeF.setAccessible(true);
+        ((boolean[]) activeF.get(adv))[com.sc.tileentity.TileEntityFactoryAdvSC.ORES] = true;
+        Method wantsAdv = com.sc.tileentity.TileEntityFactoryAdvSC.class.getDeclaredMethod("wants", ItemStack.class);
+        wantsAdv.setAccessible(true);
+        boolean advWantsNoWater = (Boolean) wantsAdv.invoke(adv, crushedLi)
+                && (Boolean) wantsAdv.invoke(adv, purifiedLi)
+                && adv.meCanProcessOre(crushedLi) && adv.meCanProcessOre(purifiedLi)
+                && !adv.meCanProcessOre(new ItemStack(net.minecraft.init.Items.stick));
+
+        check(chainOk && plainWantsNoWater && advWantsNoWater,
+                "Crushed & purified lithium wait for water in Ore Washer (never flushed out) and are accepted by ore plants");
     }
 
     /** Whether `r` rolls exactly this stack (same item and subtype - a whole dust, not a tiny pile, not another mod's) as a by-product at `chance`. */

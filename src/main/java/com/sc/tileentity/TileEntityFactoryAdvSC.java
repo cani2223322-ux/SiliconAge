@@ -233,7 +233,7 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
                 if (!active[ORES]) {
                     return OUT;
                 }
-                if (stageCount[K_WASHER] > 0 && washWater() && recipe(ORE_WASH, s) != null) {
+                if (stageCount[K_WASHER] > 0 && recipe(ORE_WASH, s) != null) {
                     return ORE_WASH;
                 }
                 if (stageCount[K_CENTRIFUGE] > 0 && recipe(ORE_SPIN, s) != null) {
@@ -378,6 +378,56 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
             case 6: return ModItems.ingot.stackOf(Material.MAGNESIUM);
             default: return null;
         }
+    }
+
+    @Override
+    public boolean meOreLine() {
+        return true;
+    }
+
+    /** An ore the crusher takes and the ores' line has its machines (its switch aside); a line's own ore (bauxite...) too. */
+    @Override
+    public boolean meCanProcessOre(ItemStack sample) {
+        if (sample == null || filtered(sample)) {
+            return false;
+        }
+        if (hasOrePrefix(sample, "ore") && (form(sample) & 15) == F_ORE && lacks(ORES) < 0) {
+            return true;
+        }
+        return hasOrePrefix(sample, "crushed") && (form(sample) & 15) == F_CRUSHED
+                && (stageCount[K_WASHER] > 0 && recipe(ORE_WASH, sample) != null
+                    || stageCount[K_CENTRIFUGE] > 0 && recipe(ORE_SPIN, sample) != null
+                    || smeltsHere(sample));
+    }
+
+    @Override
+    public boolean meOreLineOn() {
+        return on[ORES];
+    }
+
+    @Override
+    public void meSetOreLineOn(boolean enabled) {
+        if (on[ORES] != enabled) {
+            toggleLine(ORES);
+        }
+    }
+
+    /** A material is brought only for a line that works now (bauxite with the aluminium line off would go the ores' way, to dust). */
+    @Override
+    public boolean meMaterialWanted(int material) {
+        switch (material) {
+            case 0: return active[MAGNESIUM];
+            case 1: return active[ALUMINIUM];
+            case 2: case 5: case 6: return active[TITANIUM];
+            case 3: return active[STEEL];
+            case 4: return needCarbon();
+            default: return true;
+        }
+    }
+
+    @Override
+    public int meLineLacks(int line) {
+        return line >= 0 && line < LINES - 1 ? lacks(line + 1) : -1;
     }
 
     @Override
@@ -945,7 +995,8 @@ public class TileEntityFactoryAdvSC extends TileEntityFactorySC implements Facto
         if (l == STEEL && busy == 0) {
             return have[F_IRON] == 0 ? L_NO_IRON : coal() == 0 ? L_NO_COAL : L_WORK;
         }
-        int lack = l == TITANIUM ? titaniumLacks() : 0;
+        int lack = l == TITANIUM ? titaniumLacks()
+                : l == ORES && queued[ORE_WASH] > 0 && !washWater() && stageBusy(ORE_WASH) == 0 ? L_NO_WATER : 0;
         if (lack > 0) {
             return lack;
         }

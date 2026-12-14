@@ -1176,7 +1176,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
             case ST_CRUSH:
                 return RecipeRegistry.findMatch(MachineType.CRUSHER, new ItemStack[]{one}, null, null);
             case ST_WASH:
-                return RecipeRegistry.findMatch(MachineType.ORE_WASHER, new ItemStack[]{one}, inTank.getFluid(), null);
+                return RecipeRegistry.findMatch(MachineType.ORE_WASHER, new ItemStack[]{one}, water(100000), null);
             case ST_SPIN:
                 return RecipeRegistry.findMatch(MachineType.CENTRIFUGE, new ItemStack[]{one}, null, null);
             default:
@@ -1769,7 +1769,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     /** The ore line could process this ore with the machines it has (whatever its switch, inputs and queues now). */
     public boolean meCanProcessOre(ItemStack sample) {
-        return meOreLine() && hasOrePrefix(sample, "ore") && !filtered(sample) && wants(sample);
+        return meOreLine() && (hasOrePrefix(sample, "ore") || hasOrePrefix(sample, "crushed")) && !filtered(sample) && wants(sample);
     }
 
     /** The ores' line's own switch (the ordinary plant: the plant's). */
