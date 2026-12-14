@@ -5,14 +5,15 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ## Не выпущено / Unreleased — готовится 0.2.8-beta
 
-- Сингулярный бак вмещает 2 048 вёдер жидкости или газа. При улучшении сверхпроводящего бака сохраняются содержимое и автовывод.
-- Added the Singular Tank (2,048 buckets). Upgrading a Superconducting Tank preserves its contents and auto-output setting.
-
 ### Русский
 
-- Улучшенный рудный завод сохраняет номер партии МЭ, её выпуск и подтверждение доставки. Готовые слитки партии резервируются до приёма сетью.
-
-- МЭ-шлюз аддона SiliconAgeAE2 поддерживает заводы переработки и электроники.
+- **Отрубатель голов (энергоклинки):** новая функция в меню клинка (начиная с Нано, по умолчанию выключена). Шанс выбить голову скелета, скелета-иссушителя, зомби, крипера или эндермена: Нано 15%, Квантовый 30%, Экзо 65%, Сингулярный 75–95% (уровни 1–5). Списывает 5 000 EU при срабатывании (Экзо и Сингулярный берут заряд и из нагрудника).
+- **МЭ-кондуит в общей связке:** четвёртый слот в одном блоке вместе с энергокабелем, жидкостной и пневмотрубой (при установленном аддоне SiliconAgeAE2), с отображением каналов на рендере и в WAILA.
+- **Сингулярный бак:** переносной бак на 2 048 вёдер жидкости или газа. При улучшении сверхпроводящего бака сохраняются содержимое и автовывод.
+- **Высокие улучшенные заводы (`7×3×7` — `7×5×7`):** улучшенные заводы переработки, электроники и химии можно строить высотой 3, 4 или 5 блоков (25, 50 или 75 мест под машины внутри).
+- **Предметный порт сингулярного реактора:** новый блок для стенки реактора — принимает капсулы сжатой материи из труб, воронок или МЭ-сети и подаёт в реактор.
+- **Улучшенный завод переработки:** два выделенных слота магния для титановой линии.
+- **МЭ-шлюз и мультиконтроллер заводов (`SiliconAgeAE2`):** заводы переработки, электроники и химии сохраняют номер партии МЭ, резервируют выпуск до доставки в сеть, передают точные причины нехватки и позволяют шлюзу автоматически подавать и докрафчивать инструменты.
 - Химический и улучшенный химический заводы: основное сырьё для фтора и фосфина теперь пыль лития и неодима (её делают из слитков в дробилке), дроблёная руда принимается по-прежнему. У электролизёра и химического реактора появились такие же рецепты с пылью.
 - Улучшенный химический завод: люк жидкостей в режиме „Всё, что примут“ сам отдаёт все вещества в МЭ-сеть — в жидкостный МЭ-интерфейс Extra Cells (блок или деталь на кабеле AE2). Раньше люк считал пустой бак интерфейса чужим и ничего в него не лил. Обычные пустые баки он по-прежнему не заполняет.
 - NEI: у Электропомпы и Контроллера плантации появились свои страницы — что берут, что дают, потребление и описание. R на воде, латексе или древесине гевеи, U на самой машине или саженце гевеи.
@@ -29,7 +30,13 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### English
 
-- SiliconAgeAE2's ME Factory Gateway supports the ore processing and electronics plants.
+- **Beheading (energy blades):** a new function in the blade menu (from Nano up, off by default). Chance to drop the head of a skeleton, wither skeleton, zombie, creeper or enderman: Nano 15%, Quantum 30%, Exo 65%, Singular 75–95% (levels 1–5). Costs 5,000 EU on trigger (Exo and Singular also draw from the chestplate).
+- **ME conduit in the shared bundle:** a fourth slot sharing one block with power cable, fluid pipe and pneumatic tube (with the SiliconAgeAE2 addon installed), with channel display on the model and in WAILA.
+- **Singular Tank:** a portable 2,048-bucket fluid/gas tank. Upgrading a Superconducting Tank preserves its contents and auto-output setting.
+- **Tall improved plants (`7×3×7` – `7×5×7`):** the Improved Ore Processing, Electronics and Chemical Plants can now be 3, 4 or 5 blocks tall (25, 50 or 75 machine slots inside).
+- **Singular Reactor Capsule Port:** a new wall block for the Singular Reactor that accepts compressed matter capsules from pipes, hoppers or ME networks.
+- **Improved Ore Processing Plant:** two dedicated magnesium slots for the titanium line.
+- **ME Factory Gateway & Multicontroller (`SiliconAgeAE2`):** the ore processing, electronics and chemical plants track ME production lots, reserve outputs until delivered, report exact lack reasons and expose tool slots for automatic refilling.
 - Chemical and Improved Chemical Plants: lithium and neodymium dust (made of ingots in the Crusher) is now the main material for fluorine and phosphine; crushed ore still goes in. The Electrolyzer and Chemical Reactor got the same recipes with dust.
 - Improved Chemical Plant: a fluid hatch on "All they take" gives every substance into an ME network by itself - into Extra Cells' ME Fluid Interface (the block or the part on an AE2 cable). The hatch used to take the interface's empty tank for someone else's and pour nothing in. Plain empty tanks are still never filled.
 - NEI: the Electric Water Pump and the Plantation Controller have pages of their own - what they take and give, the energy and the description. R on water, latex or hevea wood, U on the machine itself or a hevea sapling.
