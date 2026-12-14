@@ -8299,5 +8299,23 @@ public final class SelfTestSC {
                 && round8.tankMb(com.sc.tileentity.TileEntityFactoryElecAdvSC.KRYPTON) == 2500;
         check(euvBase && migOk && v8Ok, "Improved Electronics Plant EUV wafers: 8 tools + krypton tank (" + euvBase
                 + "), legacy 7->8 NBT migration (" + migOk + "), v8 round-trip (" + v8Ok + ")");
+        // FactoryMEJobsSC.cancel() clears active ticket/target/made/sent immediately without blocking a new lot
+        com.sc.tileentity.TileEntityFactoryElecAdvSC cancelPlant = new com.sc.tileentity.TileEntityFactoryElecAdvSC();
+        try {
+            java.lang.reflect.Field scF = com.sc.tileentity.TileEntityFactorySC.class.getDeclaredField("stageCount");
+            scF.setAccessible(true);
+            java.util.Arrays.fill((int[]) scF.get(cancelPlant), 1);
+        } catch (Throwable ignored) {
+        }
+        com.sc.tileentity.FactoryMEJobsSC cJobs = com.sc.tileentity.FactoryMEJobsSC.of(cancelPlant);
+        boolean cBound = cJobs.bind("gw-cancel-test");
+        boolean cBegan = cJobs.begin("gw-cancel-test", 0, "lot-1", 10);
+        boolean cWrongMember = !cJobs.cancel("other-gw", 0, "lot-1");
+        boolean cWrongTicket = !cJobs.cancel("gw-cancel-test", 0, "lot-other");
+        boolean cCanceled = cJobs.cancel("gw-cancel-test", 0, "lot-1");
+        boolean cCleared = cJobs.ticket(0).isEmpty() && cJobs.target(0) == 0 && cJobs.produced(0) == 0 && cJobs.delivered(0) == 0;
+        boolean cRebegan = cJobs.begin("gw-cancel-test", 0, "lot-2", 5);
+        check(cBound && cBegan && cWrongMember && cWrongTicket && cCanceled && cCleared && cRebegan,
+                "FactoryMEJobsSC.cancel() validates owner/ticket, clears active lot and allows a fresh lot");
     }
 }

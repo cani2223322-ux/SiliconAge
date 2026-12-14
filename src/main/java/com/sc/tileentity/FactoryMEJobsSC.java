@@ -143,6 +143,23 @@ public final class FactoryMEJobsSC {
         plant.markDirty();
         return true;
     }
+
+    /** Cancels an active ME lot immediately (used when an AE2 CPU job or Multicontroller order is canceled). */
+    public boolean cancel(String memberId, int line, String id) {
+        if (memberId == null || memberId.isEmpty() || !member.equals(memberId) || line < 0 || line >= LINES)
+            return false;
+        if (id != null && !id.isEmpty() && !ticket[line].isEmpty() && !id.equals(ticket[line]))
+            return false;
+        for (TileEntityFactorySC.Station st : plant.stations) {
+            if (st.meQuota > 0 && st.meLine == line) {
+                st.meQuota = 0;
+            }
+        }
+        ticket[line] = "";
+        made[line] = sent[line] = target[line] = 0;
+        plant.markDirty();
+        return true;
+    }
     void write(NBTTagCompound root) {
         NBTTagCompound n = new NBTTagCompound();
         n.setString("Plant", identity);
