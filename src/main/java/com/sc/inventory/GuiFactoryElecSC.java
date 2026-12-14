@@ -235,8 +235,9 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
     }
 
     /** The fluid's own name, where there is room for it. */
-    private String fullName(int t) {
-        return new FluidStack(elec.fluid(t), 1).getLocalizedName();
+    String fullName(int t) {
+        net.minecraftforge.fluids.Fluid f = elec.fluid(t);
+        return f == null ? "" : new FluidStack(f, 1).getLocalizedName();
     }
 
     // ------------------------------------------------------------------ a machine close up
@@ -326,7 +327,7 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
             y += 9;
         }
         for (int t : elec.tanksOf(s)) {
-            gui.fit(Lang.tr(K + "line.gas", tankName(t), GuiFactorySC.num(elec.info(t))), x, y, w, elec.low(t) ? GuiHoloSC.WARN : GuiHoloSC.LABEL);
+            gui.fit(Lang.tr(K + "line.gas", tankName(t), GuiFactorySC.num(elec.tankMb(t))), x, y, w, elec.low(t) ? GuiHoloSC.WARN : GuiHoloSC.LABEL);
             y += 9;
         }
         return y;
@@ -386,7 +387,8 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
 
     @Override
     void hatchesBack(int x, int y) {
-        for (int t = 0; t < TANKS; t++) {
+        int count = elec.tanks();
+        for (int t = 0; t < count; t++) {
             tank(t, x + 15 + t % 4 * 15, y + SY + 19 + t / 4 * 45, 12, 40);
         }
     }
@@ -394,7 +396,8 @@ class GuiFactoryElecSC extends GuiFactoryViewSC {
     @Override
     boolean hatchTanks() {
         gui.fit(Lang.tr(E + "tanks"), 14, SY + 7, 58, GuiHoloSC.LABEL);
-        for (int t = 0; t < TANKS; t++) {
+        int count = elec.tanks();
+        for (int t = 0; t < count; t++) {
             tankTip(t, 15 + t % 4 * 15, SY + 19 + t / 4 * 45, 12, 40);
         }
         return true;

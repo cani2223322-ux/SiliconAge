@@ -254,6 +254,8 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
                 return 5;
             case MOLD_LEAD_FRAME_40:
                 return 6;
+            case EUV_MASK:
+                return 7;
             default:
                 return -1;
         }
@@ -341,6 +343,9 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
             case 6:
                 type = SCToolType.MOLD_LEAD_FRAME_40;
                 break;
+            case 7:
+                type = SCToolType.EUV_MASK;
+                break;
             default:
                 return null;
         }
@@ -421,6 +426,26 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
 
     // ------------------------------------------------------------------ the tanks
 
+    /** How many fluid/gas tanks this plant has (ordinary: 7, improved: 8 with krypton). */
+    public int tanks() {
+        return TANKS;
+    }
+
+    /** Index in `info[]` holding tank `tank`'s current mB. */
+    int tankInfoIndex(int tank) {
+        return tank;
+    }
+
+    /** Current mB stored in `tank`. */
+    public int tankMb(int tank) {
+        return info[tankInfoIndex(tank)];
+    }
+
+    /** Lack code returned by `lacks(node)` when `tank` is dry. */
+    int lackTank(int tank) {
+        return tank;
+    }
+
     private static Fluid dopant(int i) {
         return i == 1 ? ModFluids.bcl3 : i == 2 ? ModFluids.ash3 : ModFluids.ph3;
     }
@@ -451,11 +476,13 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
 
     /** What a tank holds (null - nothing). */
     public FluidStack held(int tank) {
-        return info[tank] <= 0 ? null : new FluidStack(fluid(tank), info[tank]);
+        int mb = tankMb(tank);
+        Fluid f = fluid(tank);
+        return mb <= 0 || f == null ? null : new FluidStack(f, mb);
     }
 
     public boolean low(int tank) {
-        return info[tank] < LOW[tank];
+        return tank < LOW.length && tankMb(tank) < LOW[tank];
     }
 
     /** By name: in a world with the same fluid of another mod the stacks hold one object, ModFluids another. */
@@ -464,8 +491,9 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
     }
 
     /** The tank of a fluid (-1: none). */
-    private int tank(Fluid f) {
-        for (int t = 0; t < TANKS; t++) {
+    int tank(Fluid f) {
+        int n = tanks();
+        for (int t = 0; t < n; t++) {
             if (same(f, fluid(t))) {
                 return t;
             }
@@ -498,13 +526,14 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
         if (another && info[t] > 0 && f.amount < DREGS) {
             return 0; // a trickle of another dopant doesn't wash out what is there
         }
-        int n = Math.max(0, Math.min(f.amount, tankCapacity() - (another ? 0 : info[t])));
+        int idx = tankInfoIndex(t);
+        int n = Math.max(0, Math.min(f.amount, tankCapacity() - (another ? 0 : info[idx])));
         if (n > 0 && doFill) {
             if (another) {
                 info[I_DOPANT] = dopantOf(f.getFluid());
-                info[DOPANT] = 0;
+                info[idx] = 0;
             }
-            info[t] += n;
+            info[idx] += n;
             markDirty();
         }
         return n;
@@ -512,8 +541,9 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
 
     @Override
     public FluidTankInfo[] tankInfo() {
-        FluidTankInfo[] all = new FluidTankInfo[TANKS];
-        for (int t = 0; t < TANKS; t++) {
+        int count = tanks();
+        FluidTankInfo[] all = new FluidTankInfo[count];
+        for (int t = 0; t < count; t++) {
             all[t] = new FluidTankInfo(held(t), tankCapacity());
         }
         return all;
@@ -521,15 +551,15 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
 
     boolean enough(FluidStack f, MachineRecipe r) {
         int t = f == null ? -1 : tank(f.getFluid());
-        return f == null || t >= 0 && info[t] >= share(f.amount, r);
+        return f == null || t >= 0 && tankMb(t) >= share(f.amount, r);
     }
 
     void drain(FluidStack f, MachineRecipe r) {
         if (f != null) {
-            int t = tank(f.getFluid()), n = share(f.amount, r);
-            info[t] -= n;
-            if (t == DOPANT && info[t] < n) {
-                info[t] = 0; // not enough for another wafer: the tank is free for any dopant
+            int t = tank(f.getFluid()), idx = tankInfoIndex(t), n = share(f.amount, r);
+            info[idx] -= n;
+            if (t == DOPANT && info[idx] < n) {
+                info[idx] = 0; // not enough for another wafer: the tank is free for any dopant
             }
         }
     }
@@ -540,7 +570,8 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
             return TANKS + nodeTool[node];
         }
         MachineRecipe r = recipe(machineOf(node), node);
-        return r == null ? -1 : !enough(r.fluidInputA, r) ? tank(r.fluidInputA.getFluid()) : !enough(r.fluidInputB, r) ? tank(r.fluidInputB.getFluid()) : -1;
+        return r == null ? -1 : !enough(r.fluidInputA, r) ? lackTank(tank(r.fluidInputA.getFluid()))
+                : !enough(r.fluidInputB, r) ? lackTank(tank(r.fluidInputB.getFluid())) : -1;
     }
 
     /** The tanks an operation draws from (both sides). */
@@ -648,7 +679,7 @@ public class TileEntityFactoryElecSC extends TileEntityFactoryNodesSC {
     }
 
     /** One piece for an operation: of those inside, then of the slots. */
-    private ItemStack piece(int node, boolean take) {
+    ItemStack piece(int node, boolean take) {
         for (Iterator<Work> it = work.iterator(); it.hasNext(); ) {
             Work w = it.next();
             if (next(w) == node) {

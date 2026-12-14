@@ -77,7 +77,7 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
     /** The screen's cells: what stands there (BAD - it is wrong). */
     public static final int C_AIR = 0, C_CASING = 1, C_VENT = 2, C_CONTROLLER = 3, C_ITEM_HATCH = 4, C_FLUID_HATCH = 5, C_CRUSHER = 6,
             C_WASHER = 7, C_CENTRIFUGE = 8, C_FURNACE = 9, C_INDUCTION = 10, C_WRONG = 11, C_SOCKET = 12,
-            C_KILN = 13, C_CELL = 14, C_REACTOR = 15, C_BLAST = 16, C_DISPOSAL = 17, C_RADIATOR = 18, BAD = 32;
+            C_KILN = 13, C_CELL = 14, C_REACTOR = 15, C_BLAST = 16, C_DISPOSAL = 17, C_RADIATOR = 18, BAD = 64;
     /** Why it isn't formed (bits). */
     public static final int P_FRAME = 1, P_INSIDE = 2, P_CRUSHER = 4;
     /** The hatches the screen lists at most. */
@@ -1759,7 +1759,38 @@ public class TileEntityFactorySC extends TileEntityEnergyBase implements ISidedI
 
     /** Whether the ordinary ore plant can process this ore with its current stages and filters. */
     public boolean meAcceptsOre(ItemStack sample) {
-        return meLines() == 0 && hasOrePrefix(sample, "ore") && !filtered(sample) && wants(sample);
+        return meOreLine() && meCanProcessOre(sample) && wants(sample);
+    }
+
+    /** The plant has a line for any ore (the gateway's ore list): the ordinary plant, the Improved one's ores' line (2026-12-10). */
+    public boolean meOreLine() {
+        return meLines() == 0;
+    }
+
+    /** The ore line could process this ore with the machines it has (whatever its switch, inputs and queues now). */
+    public boolean meCanProcessOre(ItemStack sample) {
+        return meOreLine() && hasOrePrefix(sample, "ore") && !filtered(sample) && wants(sample);
+    }
+
+    /** The ores' line's own switch (the ordinary plant: the plant's). */
+    public boolean meOreLineOn() {
+        return !off();
+    }
+
+    public void meSetOreLineOn(boolean on) {
+        if (off() == on) {
+            toggleOff();
+        }
+    }
+
+    /** The gateway brings this material (meMaterial) now. */
+    public boolean meMaterialWanted(int material) {
+        return true;
+    }
+
+    /** The machine kind an ME line can't work without (-1: it has all); the kinds as in sc.gui.factory.line.kinds.N. */
+    public int meLineLacks(int line) {
+        return -1;
     }
 
     @Override

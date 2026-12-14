@@ -8249,5 +8249,55 @@ public final class SelfTestSC {
         }
         check(gasChips == 4 && chipTex.length() == 0, "gas chip icons (БР-4): " + gasChips + " gas chips, each with its own texture in the jar"
                 + chipTex);
+        // Improved Electronics Plant EUV processor wafers: 8th tool (EUV_MASK), 8th tank (krypton), BAD=64, old 7-tool NBT migration
+        com.sc.tileentity.TileEntityFactoryElecAdvSC eAdv = new com.sc.tileentity.TileEntityFactoryElecAdvSC();
+        boolean euvBase = eAdv.tools() == 8 && eAdv.tanks() == 8
+                && com.sc.tileentity.TileEntityFactorySC.BAD == 64
+                && !eAdv.required(com.sc.tileentity.TileEntityFactoryElecAdvSC.MACHINES_ADV.length - 1)
+                && com.sc.tileentity.TileEntityFactoryElecSC.meToolSample(7, 0) != null
+                && eAdv.fillInput(new net.minecraftforge.fluids.FluidStack(com.sc.init.ModFluids.krypton, 1000), true) == 1000
+                && eAdv.tankMb(com.sc.tileentity.TileEntityFactoryElecAdvSC.KRYPTON) == 1000;
+        // Simulate legacy 7-tool save (active tools in FIRST_TOOL+0..6, spares in FIRST_TOOL+7..13, no toolsV tag)
+        net.minecraft.nbt.NBTTagCompound legacyRoot = new net.minecraft.nbt.NBTTagCompound();
+        com.sc.tileentity.TileEntityFactoryElecAdvSC srcLegacy = new com.sc.tileentity.TileEntityFactoryElecAdvSC();
+        srcLegacy.writeToNBT(legacyRoot);
+        legacyRoot.getCompoundTag("scFactoryElecAdv").removeTag("toolsV");
+        net.minecraft.nbt.NBTTagList invList = new net.minecraft.nbt.NBTTagList();
+        for (int c = 0; c < 7; c++) {
+            ItemStack activeT = com.sc.tileentity.TileEntityFactoryElecSC.meToolSample(c, 0);
+            ItemStack spareT = com.sc.tileentity.TileEntityFactoryElecSC.meToolSample(c, 0);
+            spareT.setItemDamage(1);
+            net.minecraft.nbt.NBTTagCompound aTag = new net.minecraft.nbt.NBTTagCompound();
+            aTag.setByte("i", (byte) (com.sc.tileentity.TileEntityFactoryElecSC.FIRST_TOOL + c));
+            activeT.writeToNBT(aTag);
+            invList.appendTag(aTag);
+            net.minecraft.nbt.NBTTagCompound sTag = new net.minecraft.nbt.NBTTagCompound();
+            sTag.setByte("i", (byte) (com.sc.tileentity.TileEntityFactoryElecSC.FIRST_TOOL + 7 + c));
+            spareT.writeToNBT(sTag);
+            invList.appendTag(sTag);
+        }
+        legacyRoot.getCompoundTag(com.sc.tileentity.TileEntityFactorySC.NBT).setTag("inv", invList);
+        com.sc.tileentity.TileEntityFactoryElecAdvSC migrated = new com.sc.tileentity.TileEntityFactoryElecAdvSC();
+        migrated.readFromNBT(legacyRoot);
+        boolean migOk = !migrated.meHasTool(7, false) && !migrated.meHasTool(7, true);
+        for (int c = 0; c < 7; c++) {
+            ItemStack aGot = migrated.getStackInSlot(com.sc.tileentity.TileEntityFactoryElecSC.FIRST_TOOL + c);
+            ItemStack sGot = migrated.getStackInSlot(com.sc.tileentity.TileEntityFactoryElecSC.FIRST_TOOL + 8 + c);
+            ItemStack wantS = com.sc.tileentity.TileEntityFactoryElecSC.meToolSample(c, 0);
+            migOk &= aGot != null && aGot.getItem() == wantS.getItem() && aGot.getItemDamage() == 0
+                    && sGot != null && sGot.getItem() == wantS.getItem() && sGot.getItemDamage() == 1;
+        }
+        // Round-trip new 8-tool format with EUV_MASK + krypton does NOT shift again
+        migrated.meInsertTool(7, false, com.sc.tileentity.TileEntityFactoryElecSC.meToolSample(7, 0));
+        migrated.fillInput(new net.minecraftforge.fluids.FluidStack(com.sc.init.ModFluids.krypton, 2500), true);
+        net.minecraft.nbt.NBTTagCompound v8Root = new net.minecraft.nbt.NBTTagCompound();
+        migrated.writeToNBT(v8Root);
+        com.sc.tileentity.TileEntityFactoryElecAdvSC round8 = new com.sc.tileentity.TileEntityFactoryElecAdvSC();
+        round8.readFromNBT(v8Root);
+        boolean v8Ok = round8.meHasTool(7, false) && !round8.meHasTool(7, true)
+                && round8.meHasTool(0, true) && round8.meHasTool(6, true)
+                && round8.tankMb(com.sc.tileentity.TileEntityFactoryElecAdvSC.KRYPTON) == 2500;
+        check(euvBase && migOk && v8Ok, "Improved Electronics Plant EUV wafers: 8 tools + krypton tank (" + euvBase
+                + "), legacy 7->8 NBT migration (" + migOk + "), v8 round-trip (" + v8Ok + ")");
     }
 }

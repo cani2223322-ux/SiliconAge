@@ -374,10 +374,10 @@ public final class GuiShotSC {
         }
         com.sc.util.SCToolType[] tools = {com.sc.util.SCToolType.DIAMOND_WIRE, com.sc.util.SCToolType.PHOTOMASK, com.sc.util.SCToolType.SPUTTER_TARGET_COPPER,
                 com.sc.util.SCToolType.DIAMOND_BLADE, com.sc.util.SCToolType.MOLD_LEAD_FRAME_3, com.sc.util.SCToolType.MOLD_LEAD_FRAME_16,
-                com.sc.util.SCToolType.MOLD_LEAD_FRAME_40};
-        for (int i = 0; i < 11; i++) {
-            if (i != 10) {
-                c.setInventorySlotContents(TileEntityFactorySC.SLOTS + i, new ItemStack(com.sc.init.ModItems.TOOLS.get(tools[i % 7])));
+                com.sc.util.SCToolType.MOLD_LEAD_FRAME_40, com.sc.util.SCToolType.EUV_MASK};
+        for (int i = 0; i < 12; i++) {
+            if (i != 11) {
+                c.setInventorySlotContents(TileEntityFactorySC.SLOTS + i, new ItemStack(com.sc.init.ModItems.TOOLS.get(tools[i % 8])));
             }
         }
     }

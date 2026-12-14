@@ -42,7 +42,7 @@ public class ContainerFactorySC extends Container {
     private static final int V_ENERGY = 0, V_EUT = 1, V_STATUS = 2, V_FLAGS = 3, V_FACING = 4, V_LAT = 5, V_PROBLEMS = 6, V_BAD = 7, V_BADX = 8,
             V_IN_ID = 11, V_IN_MB = 12, V_OUT_ID = 13, V_OUT_MB = 14, V_PERF = 15, V_WORK = 16, V_DONE = 17, V_BY = 18,
             V_HATCHES = 19, V_BUFFER = 20, V_SLOW = 21, V_LEFT = 22, V_KINDS = 23, V_HATCH0 = V_KINDS + TileEntityFactorySC.BY_SHOWN * 2, HATCH_INTS = 4,
-            V_HEIGHT = V_HATCH0 + TileEntityFactorySC.HATCHES_SHOWN * HATCH_INTS, V_STAGE = V_HEIGHT + 1, STAGE_INTS = 6, CELLS_PER_INT = 5;
+            V_HEIGHT = V_HATCH0 + TileEntityFactorySC.HATCHES_SHOWN * HATCH_INTS, V_STAGE = V_HEIGHT + 1, STAGE_INTS = 6, CELLS_PER_INT = 4;
 
     private final TileEntityFactorySC te;
     /** Where the cells and the plant's own ints begin. */
@@ -111,6 +111,13 @@ public class ContainerFactorySC extends Container {
 
     private int elecX(int i) {
         int across = te.inputs() / 2;
+        if (te.tools() >= 8) {
+            return i < te.inputs() ? 12 + i % across * 18
+                    : i >= TileEntityFactorySC.FIRST_OUT && i < TileEntityFactorySC.FIRST_OUT + TileEntityFactoryElecSC.OUTS
+                    ? 236 + (i - TileEntityFactorySC.FIRST_OUT) % 4 * 18
+                    : i >= TileEntityFactoryElecSC.FIRST_TOOL
+                    ? 88 + (i - TileEntityFactoryElecSC.FIRST_TOOL) % te.tools() * 18 : OFF;
+        }
         return i < te.inputs() ? IN_X + (3 - across) * 2 + i % across * 18
                 : i >= TileEntityFactorySC.FIRST_OUT && i < TileEntityFactorySC.FIRST_OUT + TileEntityFactoryElecSC.OUTS
                 ? ELEC_OUT_X + (i - TileEntityFactorySC.FIRST_OUT) % 4 * 18
@@ -319,7 +326,7 @@ public class ContainerFactorySC extends Container {
             for (int j = 0; j < CELLS_PER_INT; j++) {
                 int i = k * CELLS_PER_INT + j;
                 if (i < te.cellCount()) {
-                    packed |= (te.cell(i) & 63) << (j * 6);
+                    packed |= (te.cell(i) & 127) << (j * 7);
                 }
             }
             v[cells + k] = packed;
@@ -394,7 +401,7 @@ public class ContainerFactorySC extends Container {
             stageWait[s] = sync.value(b + 5);
         } else if (id < extra) {
             for (int j = 0; j < CELLS_PER_INT; j++) {
-                te.setCellClient((id - cells) * CELLS_PER_INT + j, (val >> (j * 6)) & 63);
+                te.setCellClient((id - cells) * CELLS_PER_INT + j, (val >> (j * 7)) & 127);
             }
         } else {
             te.extra()[id - extra] = val;

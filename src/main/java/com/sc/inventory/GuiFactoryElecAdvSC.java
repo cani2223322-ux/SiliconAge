@@ -23,15 +23,15 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
     private static final String C = K + "chips.";
     private static final String[] LINE_KEYS = {"dies", "transistor", "memory", "controller", "hfo2", "processor"};
     private static final String[] STATE_KEYS = {"off", "done", "nomachine", "stopped", "noenergy", "full", "lacks", "slow", "work", "idle"};
-    private static final String[] OPS = {"frame", "frame", "frame", "compound", "pack", "pack", "pack", "hfo2", "ceramic", "processor"};
-    /** Each line's machines after the dies. */
+    private static final String[] OPS = {"frame", "frame", "frame", "compound", "pack", "pack", "pack", "hfo2", "ceramic", "processor", "litho"};
+    /** Each line's machines after the dies (for processors: EUV lithograph replaces dicing in row 2). */
     private static final int[][] AFTER = {{}, {FRAME, COMPOUND, PACK}, {FRAME + 1, COMPOUND, PACK + 1}, {FRAME + 2, COMPOUND, PACK + 2}, {OXIDE},
-            {FRAME + 2, CERAMIC, PROCESSOR}};
+            {LITHO, FRAME + 2, CERAMIC, PROCESSOR}};
     private static final int[][] ROWS = new int[LINES][];
 
     static {
         for (int l = 0; l < LINES; l++) {
-            int dies = l == PROCESSORS ? 0 : NODES;
+            int dies = l == PROCESSORS ? DICE : NODES;
             ROWS[l] = new int[dies + AFTER[l].length];
             for (int i = 0; i < ROWS[l].length; i++) {
                 ROWS[l][i] = i < dies ? i : AFTER[l][i - dies];
@@ -152,9 +152,11 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
         if (s < NODES) {
             return s <= ETCH ? new int[]{46 + 54 * s, ROW_1} : new int[]{262 - 50 * (s - IMPLANT), ROW_2};
         }
-        boolean cpu = list.line == PROCESSORS;
+        if (s == LITHO) {
+            return new int[]{112, ROW_2};
+        }
         int x = s < COMPOUND ? 33 : s == COMPOUND || s == CERAMIC ? 135 : PACK_X;
-        return new int[]{x, cpu ? ROW_2 : ROW_3};
+        return new int[]{x, ROW_3};
     }
 
     @Override
@@ -174,10 +176,8 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
             list.power(adv.info(P_NEED), adv.info(P_INCOME));
             return;
         }
-        int l = list.line, last = l == DIES_LINE ? ROW_2 + 18 : at(AFTER[l][AFTER[l].length - 1])[1] + M + 1, y = l == PROCESSORS ? ROW_3 + 4 : ROW_3 + 21;
-        if (l != PROCESSORS) {
-            dies();
-        }
+        int l = list.line, last = l == DIES_LINE ? ROW_2 + 18 : at(AFTER[l][AFTER[l].length - 1])[1] + M + 1, y = ROW_3 + 21;
+        dies(l == PROCESSORS);
         if (l != DIES_LINE) {
             after(l);
         }
@@ -191,23 +191,21 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
             int tool = adv.toolOf(s);
             counted(s, at(s)[0], at(s)[1], M, over, adv.info(l, INFO_ON) != 0 && (dry(s) || slow(s) || hot(s) && box.stageCount[s] > 0 || tool >= 0 && worn(tool)));
             if (over) {
-                tip(s, box.stageCount[s] > 0 ? null : Lang.tr(s == CERAMIC ? C + "nokiln" : E + "needed"), at(s)[0] - 1, at(s)[1] - 1, M + 2, M + 2);
+                tip(s, box.stageCount[s] > 0 ? null : Lang.tr(s == CERAMIC ? C + "nokiln" : s == LITHO ? C + "noeuv" : E + "needed"), at(s)[0] - 1, at(s)[1] - 1, M + 2, M + 2);
             }
         }
-        int state = adv.info(l, INFO_STATE) & 255, x = l == PROCESSORS ? PACK_X + 50 : HINT_X, hy = l == PROCESSORS ? ROW_3 + 19 : ROW_3 - 4;
+        int state = adv.info(l, INFO_STATE) & 255, x = HINT_X, hy = ROW_3 - 4;
         String hint = state == L_SLOW ? list.help(l) : list.state(l);
         int need = adv.info(I_SINKS), sinks = te.count(TileEntityFactorySC.C_RADIATOR), under = lines(hint, x, hy, RIGHT - x, hy + 9, list.colour(l));
         hover(x, hy, RIGHT - x, under - hy, list.help(l));
-        if (l != PROCESSORS) {
-            gui.fit(Lang.tr(E + "sinks", sinks, need), x, under + 1, RIGHT - x, sinks >= need ? GuiHoloSC.OK : GuiHoloSC.WARN);
-            hover(x, under, RIGHT - x, 10, Lang.tr(E + "sinks.help"));
-        }
+        gui.fit(Lang.tr(E + "sinks", sinks, need), x, under + 1, RIGHT - x, sinks >= need ? GuiHoloSC.OK : GuiHoloSC.WARN);
+        hover(x, under, RIGHT - x, 10, Lang.tr(E + "sinks.help"));
         int of = adv.info(l, INFO_LEFT_OF);
         list.left(Lang.tr(C + "left." + of));
     }
 
-    /** From the ingot to the die. */
-    private void dies() {
+    /** From the ingot to the die (or to the processor wafer via EUV lithograph when `cpu` is true). */
+    private void dies(boolean cpu) {
         int a = ROW_1 + M / 2, b = ROW_2 + M / 2, end = 295;
         source(pieces[0], 15, ROW_1 + 2);
         arrow(33, a, 43);
@@ -226,15 +224,12 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
         rect(285, a, 11, 1, GuiHoloSC.CYAN_MID);                            // round the corner, after the etching
         rect(end, a, 1, b - a, GuiHoloSC.CYAN_MID);
         arrow(end, b, 286);
-        source(pieces[NODES], PACK_X + 2, ROW_2 + 2);
+        source(cpu ? adv.sample(M_WAFER) : pieces[NODES], PACK_X + 2, ROW_2 + 2);
     }
 
-    /** What the die is packed with: the frame from the left, the compound or the ceramic package from the right. */
+    /** What the die (or processor wafer) is packed with: the frame from the left, the compound or the ceramic package from the right. */
     private void after(int l) {
-        int y = at(AFTER[l][0])[1], mid = y + M / 2, top = l == PROCESSORS ? ROW_1 + 16 : ROW_2 + 18;
-        if (l == PROCESSORS) {
-            source(adv.sample(M_WAFER), PACK_X + 2, ROW_1 - 1);
-        }
+        int y = at(AFTER[l][AFTER[l].length - 1])[1], mid = y + M / 2, top = ROW_2 + 18;
         rect(PACK_X + 9, top, 1, y - 2 - top, GuiHoloSC.CYAN_MID);
         rect(PACK_X + 8, y - 4, 3, 1, GuiHoloSC.CYAN_MID);
         rect(PACK_X + 7, y - 5, 5, 1, GuiHoloSC.CYAN_MID);
@@ -273,16 +268,22 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
         return adv.info(P_SLOW) == adv.kindOf(s) && box.stageBusy[s] > 0;
     }
 
+    /** Don't warn about missing EUV mask when no EUV lithograph is installed. */
+    @Override
+    boolean worn(int tool) {
+        return (tool != 7 || box.stageCount[LITHO] > 0) && super.worn(tool);
+    }
+
     /** It stands without what comes from outside; the frames, the dies and the compound come by themselves. */
     @Override
     boolean dry(int s) {
         int lack = adv.lacks(s), m = lack - LACK_MATERIAL;
-        return box.stageCount[s] > 0 && lack >= 0 && (m < M_DIE || m == M_WAFER);
+        return box.stageCount[s] > 0 && lack >= 0 && (lack == LACK_KRYPTON || m < M_DIE || m == M_WAFER);
     }
 
     @Override
     String lack(int what) {
-        return what >= LACK_MATERIAL ? adv.sample(what - LACK_MATERIAL).getDisplayName() : super.lack(what);
+        return what == LACK_KRYPTON ? fullName(KRYPTON) : what >= LACK_MATERIAL ? adv.sample(what - LACK_MATERIAL).getDisplayName() : super.lack(what);
     }
 
     @Override
@@ -297,6 +298,8 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
             GuiSceneSC.tubeFurnace(x, y, w, h, t, run, p, run ? box.stageBusy[s] : 0, true, true);
         } else if (s == CERAMIC) {
             GuiSceneSC.kiln(x, y, w, h, t, run, p, 0xFFF0F0F0, 0xFFD8CFC0);
+        } else if (s == LITHO) {
+            GuiSceneSC.euvColumn(x, y, w, h, t, run, p);
         } else {
             GuiSceneSC.packager(x, y, w, h, t, run, p, s == PACK ? 3 : s == PACK + 1 ? 16 : 40, s == PACK + 1 ? 2 : s == PACK + 2 ? 4 : 1);
         }
@@ -318,11 +321,11 @@ final class GuiFactoryElecAdvSC extends GuiFactoryElecSC {
 
     @Override
     boolean store() {
-        gui.fit(Lang.tr(C + "in"), 13, SY + 4, 76, GuiHoloSC.LABEL);
-        hover(13, SY + 3, 76, 10, Lang.tr(C + "in.help"));
-        gui.fit(Lang.tr(C + "tools"), 92, SY + 4, 136, GuiHoloSC.LABEL);
-        hover(92, SY + 3, 136, 10, Lang.tr(C + "tools.help"));
-        gui.fit(Lang.tr(K + "out"), 233, SY + 4, 70, GuiHoloSC.LABEL);
+        gui.fit(Lang.tr(C + "in"), 11, SY + 4, 74, GuiHoloSC.LABEL);
+        hover(11, SY + 3, 74, 10, Lang.tr(C + "in.help"));
+        gui.fit(Lang.tr(C + "tools"), 87, SY + 4, 146, GuiHoloSC.LABEL);
+        hover(87, SY + 3, 146, 10, Lang.tr(C + "tools.help"));
+        gui.fit(Lang.tr(K + "out"), 235, SY + 4, 74, GuiHoloSC.LABEL);
         for (int i = 0; i < SPARE; i++) {
             if (te.getStackInSlot(i) == null) {                             // what the empty slot is for
                 int x = box.slotX(i), y = box.slotY(i);
