@@ -35,6 +35,7 @@ public final class SelfTestSC {
         try {
             everyRecipeSelectsItself();
             kilnPrefersHeatResistantRubber();
+            sphaleriteByproducts();
             fluidsMatchInEitherTank();
             machinesRefuseForeignFluids();
             outputCheckDoesNotDoubleBookSlots();
@@ -195,6 +196,58 @@ public final class SelfTestSC {
                 && MachineRecipe.isSameIngredient(burn.outputs[0], ModItems.dust.stackOf(Material.ALUMINIUM))
                 && back != null && back.outputs[0].stackSize == 1 && MachineRecipe.isSameIngredient(back.outputs[0], ModItems.ingot.stackOf(Material.ALUMINIUM)),
                 "Kiln burns an aluminium ingot to 1 alumina powder, the electrolyzer makes 1 ingot back (nothing multiplies)");
+    }
+
+    /**
+     * 2026-12-14 (the user's word): sphalerite's gallium and indium now come out as WHOLE dusts, not tiny piles - gallium 15%
+     * from the washer (with water) and, from the centrifuge, gallium 35% plus indium 30%. The old tiny piles at 6% and 4%
+     * (as well as niobium out of tantalite and hafnium out of baddeleyite) keep their own recipes untouched.
+     */
+    private static void sphaleriteByproducts() {
+        ItemStack ga = ModItems.dust.stackOf(Material.GALLIUM);
+        ItemStack in = ModItems.dust.stackOf(Material.INDIUM);
+
+        MachineRecipe wash = RecipeRegistry.findMatch(MachineType.ORE_WASHER,
+                new ItemStack[]{ModItems.crushedOre.stackOf(Material.ZINC), null, null},
+                new FluidStack(FluidRegistry.WATER, 1000), null);
+        check(wash != null && hasByproduct(wash, ga, 0.15f),
+                "Sphalerite washer (crushed zinc + water): whole gallium dust as a by-product at 15%");
+
+        MachineRecipe cent = RecipeRegistry.findMatch(MachineType.CENTRIFUGE,
+                new ItemStack[]{ModItems.purifiedCrushedOre.stackOf(Material.ZINC), null, null}, null, null);
+        check(cent != null && hasByproduct(cent, ga, 0.35f) && hasByproduct(cent, in, 0.30f),
+                "Sphalerite centrifuge (purified crushed zinc): whole gallium dust 35% and whole indium dust 30% as by-products");
+
+        ItemStack gaIngot = TileEntityMachineSC.smeltResult(ga);
+        ItemStack inIngot = TileEntityMachineSC.smeltResult(in);
+        boolean gaOreOk = hasOrePrefix(ga, "dust") && hasOrePrefix(gaIngot, "ingot");
+        boolean inOreOk = hasOrePrefix(in, "dust") && hasOrePrefix(inIngot, "ingot");
+        check(gaIngot != null && gaIngot.isItemEqual(ModItems.ingot.stackOf(Material.GALLIUM))
+                        && inIngot != null && inIngot.isItemEqual(ModItems.ingot.stackOf(Material.INDIUM))
+                        && gaOreOk && inOreOk,
+                "Gallium and indium whole dusts smelt to ingots in ore processing plants (FactorySC / FactoryAdvSC)");
+    }
+
+    private static boolean hasOrePrefix(ItemStack s, String prefix) {
+        if (s == null) return false;
+        for (int id : net.minecraftforge.oredict.OreDictionary.getOreIDs(s)) {
+            if (net.minecraftforge.oredict.OreDictionary.getOreName(id).startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether `r` rolls exactly this stack (same item and subtype - a whole dust, not a tiny pile, not another mod's) as a by-product at `chance`. */
+    private static boolean hasByproduct(MachineRecipe r, ItemStack want, float chance) {
+        for (int i = 0; i < r.byproducts.length && i < r.byproductChances.length; i++) {
+            ItemStack b = r.byproducts[i];
+            if (b != null && want != null && b.getItem() == want.getItem() && b.getItemDamage() == want.getItemDamage()
+                    && b.stackSize == want.stackSize && Math.abs(r.byproductChances[i] - chance) < 1e-4f) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void fluidsMatchInEitherTank() {

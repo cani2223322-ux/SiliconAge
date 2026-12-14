@@ -57,7 +57,8 @@ public final class ModRecipesOreProcessing {
         CHALCOPYRITE(OreEntry.CHALCOPYRITE, Material.COPPER),
         CASSITERITE(OreEntry.CASSITERITE, Material.TIN),
         GALENA(OreEntry.GALENA, Material.LEAD, Material.SILVER, 0.33f),
-        SPHALERITE(OreEntry.SPHALERITE, Material.ZINC, Material.GALLIUM, 0.06f, Material.INDIUM, 0.04f),
+        // 2026-12-14 (the user's word): gallium and indium as whole dusts, 35% and 30% a centrifuge run (was tiny piles at 6% and 4%)
+        SPHALERITE(OreEntry.SPHALERITE, Material.ZINC, Material.GALLIUM, 0.35f, Material.INDIUM, 0.30f),
         BAUXITE(OreEntry.BAUXITE, Material.ALUMINIUM),
         ILMENITE(OreEntry.ILMENITE, Material.TITANIUM),
         WOLFRAMITE(OreEntry.WOLFRAMITE, Material.TUNGSTEN),
@@ -74,9 +75,25 @@ public final class ModRecipesOreProcessing {
         MONAZITE(OreEntry.MONAZITE, Material.NEODYMIUM, Material.CERIUM, 0.70f, Material.LANTHANUM, 0.50f),
         SPODUMENE(OreEntry.SPODUMENE, Material.LITHIUM);
 
-        /** The trace that comes out as a whole dust here, though it has a tiny one (niobium out of tantalite, hafnium out of baddeleyite). */
+        /**
+         * The trace that comes out as a whole dust here, though it has a tiny one (niobium out of tantalite, hafnium out of
+         * baddeleyite, 2026-12-14 both gallium and indium out of sphalerite).
+         */
         static boolean wholeTrace(OreYield yield, Material trace) {
-            return yield == TANTALITE && trace == Material.NIOBIUM || yield == BADDELEYITE && trace == Material.HAFNIUM;
+            return yield == TANTALITE && trace == Material.NIOBIUM || yield == BADDELEYITE && trace == Material.HAFNIUM
+                    || yield == SPHALERITE && (trace == Material.GALLIUM || trace == Material.INDIUM);
+        }
+
+        /**
+         * The chance of the first trace in the Ore Washer. 2026-12-14: sphalerite's gallium comes out of the washer at a flat
+         * 15% (the user's number) - its 35% centrifuge chance halved would be nearly a fifth; every other ore keeps the
+         * old "half of its centrifuge chance" rule.
+         */
+        static float washTraceChance(OreYield yield) {
+            if (yield == SPHALERITE) {
+                return 0.15f;
+            }
+            return yield.chances[0] / 2f;
         }
 
         final OreEntry ore;
@@ -262,13 +279,14 @@ public final class ModRecipesOreProcessing {
         ItemStack centrifugeInput = stack(ModItems.crushedOre, yield.main, 1);
         if (yield.main.hasPurifiedCrushedOre) {
             ItemStack purified = stack(ModItems.purifiedCrushedOre, yield.main, 1);
-            // РЦ-5: a chance of an extra main dust, and now and then the first trace (at half its centrifuge chance)
+            // РЦ-5: a chance of an extra main dust, and now and then the first trace (at half its centrifuge chance,
+            // see OreYield.washTraceChance - sphalerite's gallium is the fixed 15% exception)
             ItemStack[] wash = {ModItems.dust.stackOf(yield.main)};
             float[] washChance = {WASH_BONUS};
             if (yield.traces.length > 0) {
                 Material trace = yield.traces[0];
                 wash = withBonus(wash, stack(trace.hasTinyDust && !OreYield.wholeTrace(yield, trace) ? ModItems.dustTiny : ModItems.dust, trace, 1));
-                washChance = withBonus(washChance, yield.chances[0] / 2f);
+                washChance = withBonus(washChance, OreYield.washTraceChance(yield));
             }
             RecipeRegistry.register(new MachineRecipe(MachineType.ORE_WASHER,
                     new ItemStack[]{stack(ModItems.crushedOre, yield.main, 1)},
@@ -281,8 +299,8 @@ public final class ModRecipesOreProcessing {
         ItemStack[] traces = new ItemStack[yield.traces.length];
         for (int i = 0; i < traces.length; i++) {
             Material trace = yield.traces[i];
-            // §11.2: Ag/Ga/In/Nb/Hf come out as tiny dusts, Pd/Ce/La (and As) at full size -
-            // exactly what Material.hasTinyDust encodes.
+            // §11.2: Ag comes out as a tiny dust, Pd/Ce/La (and As) at full size - exactly what Material.hasTinyDust
+            // encodes; Ga/In/Nb/Hf are promoted to whole dusts by OreYield.wholeTrace (2026-12-14 for Ga and In).
             traces[i] = stack(trace.hasTinyDust && !OreYield.wholeTrace(yield, trace) ? ModItems.dustTiny : ModItems.dust, trace, 1);
         }
 
