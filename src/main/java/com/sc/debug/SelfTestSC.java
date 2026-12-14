@@ -8315,7 +8315,9 @@ public final class SelfTestSC {
         boolean cCanceled = cJobs.cancel("gw-cancel-test", 0, "lot-1");
         boolean cCleared = cJobs.ticket(0).isEmpty() && cJobs.target(0) == 0 && cJobs.produced(0) == 0 && cJobs.delivered(0) == 0;
         boolean cRebegan = cJobs.begin("gw-cancel-test", 0, "lot-2", 5);
-        check(cBound && cBegan && cWrongMember && cWrongTicket && cCanceled && cCleared && cRebegan,
-                "FactoryMEJobsSC.cancel() validates owner/ticket, clears active lot and allows a fresh lot");
+        cJobs.forceRelease();
+        boolean cForceRel = cJobs.member().isEmpty() && cJobs.ticket(0).isEmpty() && cJobs.bind("gw-new-test");
+        check(cBound && cBegan && cWrongMember && cWrongTicket && cCanceled && cCleared && cRebegan && cForceRel,
+                "FactoryMEJobsSC.cancel() + forceRelease() validate owner/ticket, clear active lot and allow rebinding a new gateway");
     }
 }

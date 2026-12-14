@@ -160,6 +160,21 @@ public final class FactoryMEJobsSC {
         plant.markDirty();
         return true;
     }
+
+    /** Force-releases a plant from a lost/broken gateway, clearing its owner id and any active lots. */
+    public void forceRelease() {
+        for (TileEntityFactorySC.Station st : plant.stations) {
+            if (st.meQuota > 0) {
+                st.meQuota = 0;
+            }
+        }
+        for (int l = 0; l < LINES; l++) {
+            ticket[l] = "";
+            made[l] = sent[l] = target[l] = 0;
+        }
+        member = "";
+        plant.markDirty();
+    }
     void write(NBTTagCompound root) {
         NBTTagCompound n = new NBTTagCompound();
         n.setString("Plant", identity);
