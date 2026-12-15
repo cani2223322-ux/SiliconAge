@@ -61,7 +61,7 @@ public class ModCreativeTab extends CreativeTabs {
         add(order, ModItems.upgrade, ModItems.tubeSpeedUpgrade, ModItems.itemFilter, ModItems.fluidFilter, ModItems.armorChip,
                 ModItems.fieldLinkModule, ModItems.windRotor, ModItems.isotopeCapsule, ModItems.manual);
         // machines, energy, logistics, the field
-        add(order, ModBlocks.machineSC, ModBlocks.machineSC2, ModBlocks.machineSC3);
+        add(order, ModBlocks.machineSC, ModBlocks.machineSC2, ModBlocks.machineSC3, ModBlocks.replicator, ModItems.replicatorChip);
         add(order, ModBlocks.factory);                      // the Ore Processing Plant's blocks
         add(order, ModBlocks.livestock);
         add(order, ModBlocks.autofarm);

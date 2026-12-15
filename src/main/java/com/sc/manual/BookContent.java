@@ -542,6 +542,22 @@ public final class BookContent {
             crafting(e, st);
             list.add(e);
         }
+        // Replicator XV and its Pattern Memory Chip
+        ItemStack rep = new ItemStack(ModBlocks.replicator);
+        ItemStack chip = new ItemStack(ModItems.replicatorChip);
+        BookEntry re = new BookEntry("replicator", c, rep, rep.getDisplayName());
+        re.about(rep).about(chip).add(BookEl.head(rep.getDisplayName(), rep));
+        BookEl repStats = BookEl.table(Lang.tr("sc.book.t.param"), Lang.tr("sc.book.t.value"));
+        repStats.row(null, Lang.tr("sc.book.t.tier"), com.sc.energy.Tier.XV.name());
+        repStats.row(null, Lang.tr("sc.book.t.use"), com.sc.energy.Tier.XV.getVoltage() + " EU/t");
+        re.add(repStats)
+                .add(BookEl.para(Lang.tr("sc.manual.replicator.1")))
+                .add(BookEl.para(Lang.tr("sc.manual.replicator.2")))
+                .add(BookEl.head(chip.getDisplayName(), chip))
+                .add(BookEl.para(Lang.tr("sc.manual.replicator.chip")));
+        crafting(re, rep);
+        crafting(re, chip);
+        list.add(re);
         // the water intake (no energy, not a machine) beside the machines: the LV boiler's first water
         ItemStack intake = new ItemStack(ModBlocks.waterIntake);
         BookEntry wi = new BookEntry("waterIntake", c, intake, intake.getDisplayName());

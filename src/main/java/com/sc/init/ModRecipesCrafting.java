@@ -73,6 +73,18 @@ public final class ModRecipesCrafting {
         bridge();
         converter();
         pe1();
+        replicator();
+    }
+
+    /** The Replicator XV and its removable Pattern Memory Chip. */
+    private static void replicator() {
+        OreRecipes.shaped(new ItemStack(ModBlocks.replicator), "HXH", "LCL", "EFE",
+                'H', ingot(Material.HAFNIUM), 'X', silicon(SiliconMaterial.EXO_PROCESSOR),
+                'L', comp("focusLens"), 'C', new ItemStack(ModItems.singularCell),
+                'E', cable(CableType.EXO), 'F', comp("fusionCore"));
+        OreRecipes.shaped(new ItemStack(ModItems.replicatorChip), " P ", "KMK", " H ",
+                'P', comp("polymerPlate"), 'K', silicon(SiliconMaterial.MEMORY_CHIP),
+                'M', silicon(SiliconMaterial.PROCESSOR), 'H', ingot(Material.HAFNIUM));
     }
 
     /**

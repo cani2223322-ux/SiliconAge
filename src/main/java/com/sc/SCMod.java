@@ -60,6 +60,7 @@ public class SCMod {
         com.sc.handler.ArmorNetSC.init();
         com.sc.handler.FieldNetSC.init();
         com.sc.handler.QuarryNetSC.init();
+        com.sc.handler.ReplicatorNetSC.init();
         com.sc.handler.FilterNetSC.init();              // the fluid filter screen's list clicks
         com.sc.handler.NetViewNetSC.init();             // the wrench's network overview, server -> client
         com.sc.bridge.BridgeNetSC.init();

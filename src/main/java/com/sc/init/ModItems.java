@@ -340,12 +340,16 @@ public final class ModItems {
         com.sc.finale.FinaleItemsSC.init();             // Подложка Ф5: the Arena Coordinator, the journals, the schemes, the Module, the Navigation Record
         com.sc.embassy.EmbassyItemsSC.init();           // Подложка Ф6: the Embassy Direction Finder
         IdeaItemsSC.init();                             // 2026-10-26 (docs/plan-ideas-2026-10-26.md): the Wanted Token, the Breach Protocols, the Nanite Paste
+        replicatorChip = new com.sc.item.ItemReplicatorChipSC();
+        GameRegistry.registerItem(replicatorChip, "replicatorChip");
     }
 
     public static com.sc.item.ItemConverterModuleSC converterModule;
     /** «Крупица сингулярности» (the Singular drill's) and «Сгусток сингулярности» (nine of them). */
     public static com.sc.item.ItemSingularCrumbSC singularCrumb;
     public static com.sc.item.ItemSingularClotSC singularClot;
+    /** Memory chip storing up to 32 Replicator pattern keys for transfer between Replicators. */
+    public static com.sc.item.ItemReplicatorChipSC replicatorChip;
 
     /** The Compressed Matter Capsule: a plain component with a TooltipSC tooltip. */
     public static final class MatterCapsule extends ItemSimpleSC {

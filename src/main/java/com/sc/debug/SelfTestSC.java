@@ -126,6 +126,7 @@ public final class SelfTestSC {
             SelfTestIdeasSC.run();                       // the proposal of 2026-10-26 (docs/plan-ideas-2026-10-26.md)
             SelfTestAchievementsSC.run();                // the "Silicon Age" achievements page
             chunkSaveGuard();                            // the crash of 2026-10-22: a null chunk in the block ticks
+            replicatorXV();                              // Replicator XV: catalog anti-dupe, chip merge, TE NBT & fluid rules
         } catch (Throwable t) {
             fail("exception: " + t);
             t.printStackTrace();
@@ -8523,5 +8524,88 @@ public final class SelfTestSC {
         boolean cForceRel = cJobs.member().isEmpty() && cJobs.ticket(0).isEmpty() && cJobs.bind("gw-new-test");
         check(cBound && cBegan && cWrongMember && cWrongTicket && cCanceled && cCleared && cRebegan && cForceRel,
                 "FactoryMEJobsSC.cancel() + forceRelease() validate owner/ticket, clear active lot and allow rebinding a new gateway");
+    }
+
+    private static void replicatorXV() {
+        com.sc.machine.ReplicatorCatalogSC.Cost star = com.sc.machine.ReplicatorCatalogSC.costOf(
+                new ItemStack(net.minecraft.init.Items.nether_star));
+        boolean starOk = star != null && star.matterMb == 12000 && star.eu == 40000000L && star.ticks == 300;
+        boolean basicsOk = com.sc.machine.ReplicatorCatalogSC.canScan(new ItemStack(net.minecraft.init.Items.diamond))
+                && com.sc.machine.ReplicatorCatalogSC.canScan(new ItemStack(com.sc.init.ModBlocks.limestoneSC))
+                && com.sc.machine.ReplicatorCatalogSC.canScan(ModItems.ingot.stackOf(Material.HAFNIUM));
+        ItemStack nbtDiamond = new ItemStack(net.minecraft.init.Items.diamond);
+        nbtDiamond.setTagCompound(new net.minecraft.nbt.NBTTagCompound());
+        nbtDiamond.getTagCompound().setString("custom", "x");
+        boolean rejectOk = !com.sc.machine.ReplicatorCatalogSC.canScan(nbtDiamond)
+                && !com.sc.machine.ReplicatorCatalogSC.canScan(new ItemStack(ModItems.singularCell))
+                && !com.sc.machine.ReplicatorCatalogSC.canScan(new ItemStack(ModItems.singularCrumb))
+                && !com.sc.machine.ReplicatorCatalogSC.canScan(new ItemStack(ModItems.singularClot))
+                && !com.sc.machine.ReplicatorCatalogSC.canScan(new ItemStack(ModItems.component("matterCapsule")))
+                && !com.sc.machine.ReplicatorCatalogSC.canScan(new ItemStack(com.sc.init.ModBlocks.replicator));
+        java.util.Map<String, com.sc.machine.ReplicatorCatalogSC.Cost> entries = com.sc.machine.ReplicatorCatalogSC.allEntries();
+        boolean antiDupeOk = entries.size() >= 20;
+        for (java.util.Map.Entry<String, com.sc.machine.ReplicatorCatalogSC.Cost> e : entries.entrySet()) {
+            ItemStack proto = com.sc.machine.ReplicatorCatalogSC.stackFromKey(e.getKey());
+            com.sc.machine.ReplicatorCatalogSC.Cost c = e.getValue();
+            if (proto == null || c == null || c.matterMb <= 0 || c.eu <= 0L || c.ticks <= 0) {
+                antiDupeOk = false;
+                break;
+            }
+            if (c.matterMb < com.sc.machine.ReplicatorCatalogSC.minSafeMatterMb(proto)) {
+                antiDupeOk = false;
+                break;
+            }
+        }
+        check(starOk && basicsOk && rejectOk && antiDupeOk,
+                "ReplicatorCatalogSC: Nether Star (12000 mB / 40M EU / 300 t), basic materials, NBT/matter/machine rejection, anti-dupe floor across "
+                        + entries.size() + " entries");
+
+        // Memory Chip bidirectional merge & 32-pattern cap
+        ItemStack chip = new ItemStack(ModItems.replicatorChip);
+        java.util.List<String> chipInit = new java.util.ArrayList<String>();
+        chipInit.add(com.sc.machine.ReplicatorCatalogSC.key(new ItemStack(net.minecraft.init.Items.nether_star)));
+        chipInit.add(com.sc.machine.ReplicatorCatalogSC.key(new ItemStack(net.minecraft.init.Items.diamond)));
+        com.sc.item.ItemReplicatorChipSC.setPatterns(chip, chipInit);
+        java.util.List<String> mach = new java.util.ArrayList<String>();
+        mach.add(com.sc.machine.ReplicatorCatalogSC.key(new ItemStack(net.minecraft.init.Items.diamond)));
+        mach.add(com.sc.machine.ReplicatorCatalogSC.key(ModItems.ingot.stackOf(Material.HAFNIUM)));
+        int delta = com.sc.item.ItemReplicatorChipSC.merge(mach, chip);
+        java.util.List<String> afterChip = com.sc.item.ItemReplicatorChipSC.getPatterns(chip);
+        check(delta == 2 && mach.size() == 3 && afterChip.size() == 3,
+                "ItemReplicatorChipSC: bidirectional merge syncs machine and chip (" + mach.size() + "/" + afterChip.size() + ")");
+
+        // TileEntityReplicatorSC: fluid validation, upgrades, scan start, item NBT save/restore
+        com.sc.tileentity.TileEntityReplicatorSC te = new com.sc.tileentity.TileEntityReplicatorSC();
+        boolean fluidOk = te.fill(net.minecraftforge.common.util.ForgeDirection.UP,
+                new FluidStack(FluidRegistry.WATER, 1000), true) == 0
+                && te.fill(net.minecraftforge.common.util.ForgeDirection.UP,
+                new FluidStack(ModFluids.singularMatter, 15000), true) == 15000
+                && te.getMatterAmount() == 15000;
+        te.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE,
+                ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.ENERGY_STORAGE));
+        te.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE + 1,
+                new ItemStack(ModItems.upgrade, 4, com.sc.machine.UpgradeType.OVERCLOCKER.ordinal()));
+        te.setEnergyStoredClient(52000000);
+        boolean upgOk = te.getMaxEnergyStored() == 54000000 && te.getEnergyStored() == 52000000
+                && te.effectiveTicks(300) < 300 && te.effectiveEu(40000000L) > 40000000L;
+        te.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.SLOT_CHIP, chip);
+        te.syncChip();
+        String starKey = com.sc.machine.ReplicatorCatalogSC.key(new ItemStack(net.minecraft.init.Items.nether_star));
+        te.setSelectedKey(starKey);
+        te.setRunMode(com.sc.tileentity.TileEntityReplicatorSC.MODE_SINGLE);
+        net.minecraft.nbt.NBTTagCompound itemTag = te.writeToItem();
+        com.sc.tileentity.TileEntityReplicatorSC te2 = new com.sc.tileentity.TileEntityReplicatorSC();
+        te2.readFromItem(itemTag);
+        boolean persistOk = te2.getEnergyStored() == 52000000
+                && te2.getMaxEnergyStored() == 54000000
+                && te2.getMatterAmount() == 15000
+                && te2.getPatterns().size() == 3
+                && starKey.equals(te2.getSelectedKey())
+                && te2.getRunMode() == com.sc.tileentity.TileEntityReplicatorSC.MODE_SINGLE;
+        te2.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.SLOT_SCAN,
+                new ItemStack(com.sc.init.ModBlocks.limestoneSC));
+        boolean scanStartOk = te2.startScan() && te2.isScanning();
+        check(fluidOk && upgOk && persistOk && scanStartOk,
+                "TileEntityReplicatorSC: fluid filter, XV upgrades (>50M EU buffer), chip sync, item NBT round-trip and scan start");
     }
 }

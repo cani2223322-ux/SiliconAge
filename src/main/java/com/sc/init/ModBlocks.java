@@ -108,6 +108,8 @@ public final class ModBlocks {
     public static com.sc.block.BlockGravStabiliserSC gravStabiliser;
     /** The Ground / Space Bridge: its parts (metadata, BlockBridgeSC) and the vortex of an open portal. */
     public static com.sc.block.BlockBridgeSC bridge;
+    /** The Replicator (XV): scans items into pattern memory and replicates them from liquid singular matter. */
+    public static com.sc.block.BlockReplicatorSC replicator;
     public static com.sc.block.BlockBridgeVortexSC bridgeVortex;
     /** The krypton searchlight's moving light (ArmorLogicSC.searchlight). */
     public static com.sc.block.BlockLightSC lightSC;
@@ -304,6 +306,9 @@ public final class ModBlocks {
         com.sc.arena.ArenaBlocksSC.init();              // Подложка Ф5: the Breakdown Epicentre's blocks and its Console
         com.sc.embassy.EmbassyBlocksSC.init();          // Подложка Ф6: the Great Ring's core (its tile)
         IdeaBlocksSC.init();                            // 2026-10-26 (docs/plan-ideas-2026-10-26.md): the Relay, the Data Port, the Energy Bank
+        replicator = new com.sc.block.BlockReplicatorSC();
+        GameRegistry.registerBlock(replicator, com.sc.block.ItemBlockReplicatorSC.class, "replicator");
+        GameRegistry.registerTileEntity(com.sc.tileentity.TileEntityReplicatorSC.class, "SiliconAge.replicator");
 
         registerOreDict();
     }

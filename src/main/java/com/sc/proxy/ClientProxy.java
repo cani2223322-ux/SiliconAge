@@ -91,6 +91,8 @@ public class ClientProxy extends CommonProxy {
                 com.sc.tileentity.TileEntityBridgeVortexSC.class, new com.sc.client.BridgeVortexRendererSC());
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
                 com.sc.tileentity.TileEntityBridgeControllerSC.class, new com.sc.client.BridgeHoloRendererSC());
+        cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+                com.sc.tileentity.TileEntityReplicatorSC.class, new com.sc.client.ReplicatorRendererSC());
     }
 
     @Override
