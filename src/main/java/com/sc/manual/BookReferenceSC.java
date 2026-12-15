@@ -383,6 +383,7 @@ final class BookReferenceSC {
         for (com.sc.util.OreEntry o : com.sc.util.OreEntry.values()) {
             lenses.add(new ItemStack(ModItems.oreLens, 1, o.meta()));
         }
+        lenses.add(new ItemStack(ModItems.oreLens, 1, com.sc.machine.ExoOreTableSC.LENS_LIMESTONE));
         e.add(BookEl.head(Lang.tr("sc.book.exo.lenshead"))).add(BookEl.items(lenses));
         BookContent.crafting(e, rig);
         BookContent.crafting(e, new ItemStack(ModItems.oreLens, 1, 0));

@@ -424,6 +424,8 @@ public final class ModRecipesCrafting {
             OreRecipes.shaped(new ItemStack(ModItems.oreLens, 1, o.meta()), " O ", "OLO", " X ",
                     'O', ore, 'L', comp("lens"), 'X', controller);
         }
+        OreRecipes.shaped(new ItemStack(ModItems.oreLens, 1, com.sc.machine.ExoOreTableSC.LENS_LIMESTONE), " O ", "OLO", " X ",
+                'O', new ItemStack(ModBlocks.limestoneSC), 'L', comp("lens"), 'X', controller);
         OreRecipes.shaped(new ItemStack(ModItems.oreScanner), " L ", "SXS", " E ",
                 'L', comp("lens"), 'S', comp("sensor"), 'X', controller, 'E', comp("energyCellLV"));
         OreRecipes.shapeless(new ItemStack(ModItems.areaCard), comp("polymerPlate"), silicon(SiliconMaterial.MEMORY_CHIP), wire);

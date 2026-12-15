@@ -17,12 +17,16 @@ public final class ExoOreTableSC {
 
     /** The lens tint of each mod ore (OreEntry order) - the ore texture's own colour. */
     public static final int[] LENS_COLORS = {0xB6B3AF, 0xD2AC37, 0x44352C, 0x93959A, 0x794F27, 0xB15931, 0x868689, 0x492B29,
-            0x8C8E93, 0x342539, 0x5B4F2E, 0xA5A6A9, 0xA05A37, 0xBAB1B2, 0xBCBFBC, 0xBBA2D4};
+            0x8C8E93, 0x342539, 0x5B4F2E, 0xA5A6A9, 0xA05A37, 0xBAB1B2, 0xBCBFBC, 0xBBA2D4, 0xD8D4C8};
     public static final int LENS_BOOST = 4;
     /** The share (%) of the hauls all other mods' ores take together, however many there are. */
     public static final int FOREIGN_SHARE = 25;
     /** Glowstone (2026-12-09): as often as lapis; the rig brings it up as glowstone dust (TileEntityQuarrySC.glowDrops). */
     public static final int GLOWSTONE_WEIGHT = 8;
+    /** Limestone (flux for the Blast Furnace): as common as iron ore, boostable with its own lens. */
+    public static final int LIMESTONE_WEIGHT = 30;
+    /** Extra ore-lens metadata for Limestone (right after OreEntry metas 0..N-1). */
+    public static final int LENS_LIMESTONE = OreEntry.values().length;
 
     public static final class Entry {
         public final ItemStack ore;
@@ -188,6 +192,9 @@ public final class ExoOreTableSC {
             for (OreEntry o : OreEntry.values()) {
                 // the mod's ores by how common they are in the world: vein size
                 l.add(new Entry(new ItemStack(com.sc.init.ModBlocks.oreSC, 1, o.meta()), o.defaultVeinSize * 4, o.meta()));
+            }
+            if (com.sc.init.ModBlocks.limestoneSC != null) {
+                l.add(new Entry(new ItemStack(com.sc.init.ModBlocks.limestoneSC), LIMESTONE_WEIGHT, LENS_LIMESTONE));
             }
             entries = l;
         }

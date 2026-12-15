@@ -56,11 +56,18 @@ public class GuiQuarrySC extends GuiContainer {
     private static int tab;
     private static boolean targetPlane;
 
+    private static final int LENS_VISIBLE = 7, LENS_X = 92, LENS_Y = 48, LENS_ROW_H = 16;
+    private static final int LENS_SB_X = 200, LENS_SB_W = 5, LENS_SB_H = LENS_VISIBLE * LENS_ROW_H - 2;
+    private static final int LENS_TOGGLE_X = 160, LENS_TOGGLE_Y = 36, LENS_TOGGLE_W = 45, LENS_TOGGLE_H = 10;
+
     private final TileEntityQuarrySC quarry;
     private final ContainerQuarrySC container;
     private GuiPowerSC power;
     /** The battery slot under the gauge (every tab). */
     private GuiBatterySlotSC battery;
+    /** Lenses tab right list: 0 = haul chances, 1 = full hauled log; scroll offset and drag state. */
+    private int lensMode, lensScroll, lensMaxScroll, lensTotalRows;
+    private boolean draggingLensScroll;
 
     public GuiQuarrySC(InventoryPlayer inv, TileEntityQuarrySC quarry) {
         super(new ContainerQuarrySC(inv, quarry));
@@ -271,12 +278,63 @@ public class GuiQuarrySC extends GuiContainer {
         super.keyTyped(c, key);
     }
 
+    private void scrollLensesToMouseY(int localY) {
+        if (lensMaxScroll <= 0) {
+            return;
+        }
+        int thumbH = Math.max(14, LENS_SB_H * LENS_VISIBLE / Math.max(1, lensTotalRows));
+        int range = Math.max(1, LENS_SB_H - thumbH);
+        int rel = localY - LENS_Y - thumbH / 2;
+        lensScroll = Math.max(0, Math.min(lensMaxScroll, Math.round((float) rel * lensMaxScroll / range)));
+    }
+
+    @Override
+    public void handleMouseInput() {
+        super.handleMouseInput();
+        if (tab == 2 && quarry.isExo() && lensMaxScroll > 0) {
+            int dw = org.lwjgl.input.Mouse.getEventDWheel();
+            if (dw != 0) {
+                int mx = org.lwjgl.input.Mouse.getEventX() * width / mc.displayWidth - guiLeft;
+                int my = height - org.lwjgl.input.Mouse.getEventY() * height / mc.displayHeight - 1 - guiTop;
+                if (mx >= SX && mx < SX + SW && my >= ST && my <= SHORT_B) {
+                    lensScroll = Math.max(0, Math.min(lensMaxScroll, lensScroll + (dw > 0 ? -1 : 1)));
+                }
+            }
+        }
+    }
+
     @Override
     protected void mouseClicked(int x, int y, int button) {
+        if (button == 0 && tab == 2 && quarry.isExo()) {
+            int lx = x - guiLeft, ly = y - guiTop;
+            if (lx >= LENS_TOGGLE_X && lx < LENS_TOGGLE_X + LENS_TOGGLE_W
+                    && ly >= LENS_TOGGLE_Y && ly < LENS_TOGGLE_Y + LENS_TOGGLE_H) {
+                lensMode = 1 - lensMode;
+                lensScroll = 0;
+                mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.func_147674_a(
+                        new net.minecraft.util.ResourceLocation("gui.button.press"), 1.0F));
+                return;
+            }
+            if (lensMaxScroll > 0 && lx >= LENS_SB_X - 1 && lx <= LENS_SB_X + LENS_SB_W + 1
+                    && ly >= LENS_Y && ly < LENS_Y + LENS_SB_H) {
+                draggingLensScroll = true;
+                scrollLensesToMouseY(ly);
+                return;
+            }
+        }
         super.mouseClicked(x, y, button);
         if (nameField != null) {
             nameField.mouseClicked(x, y, button);
         }
+    }
+
+    @Override
+    protected void mouseClickMove(int x, int y, int clickedMouseButton, long timeSinceLastClick) {
+        if (draggingLensScroll && clickedMouseButton == 0 && tab == 2 && quarry.isExo()) {
+            scrollLensesToMouseY(y - guiTop);
+            return;
+        }
+        super.mouseClickMove(x, y, clickedMouseButton, timeSinceLastClick);
     }
 
     /** The access panel's texts. */
@@ -683,6 +741,9 @@ public class GuiQuarrySC extends GuiContainer {
 
     @Override
     protected void mouseMovedOrUp(int x, int y, int button) {
+        if (button >= 0) {
+            draggingLensScroll = false;
+        }
         super.mouseMovedOrUp(x, y, button);
         if (button == 0 && tab == 1) {
             sendSliders();
@@ -1321,39 +1382,119 @@ public class GuiQuarrySC extends GuiContainer {
 
     private static final String[] TIER_NAMES = {"LV", "MV", "HV", "EV"};
 
-    /** The rig's Lenses tab: the lens slots, and what comes up how often (the lenses and filter counted in). */
+    /** The rig's Lenses tab: the lens slots, scrollable chances / full haul log, and top-6 summary. */
     private void lenses() {
         caption("sc.quarrygui.cap.lenses", 14, 38);
         TextFitSC.help(fontRendererObj, 78, 37, Lang.tr("sc.quarrygui.exo.lenses.help"), guiLeft, guiTop);
         int total = Math.max(1, quarry.totalWeight());
-        List<com.sc.machine.ExoOreTableSC.Entry> list = new ArrayList<com.sc.machine.ExoOreTableSC.Entry>(quarry.exoEntries());
-        java.util.Collections.sort(list, new java.util.Comparator<com.sc.machine.ExoOreTableSC.Entry>() {
+        List<com.sc.machine.ExoOreTableSC.Entry> active = new ArrayList<com.sc.machine.ExoOreTableSC.Entry>();
+        java.util.Map<String, com.sc.machine.ExoOreTableSC.Entry> byKey = new java.util.HashMap<String, com.sc.machine.ExoOreTableSC.Entry>();
+        for (com.sc.machine.ExoOreTableSC.Entry e : quarry.exoEntries()) {
+            byKey.put(oreKey(e.ore), e);
+            if (quarry.weightOf(e) > 0) {
+                active.add(e);
+            }
+        }
+        java.util.Collections.sort(active, new java.util.Comparator<com.sc.machine.ExoOreTableSC.Entry>() {
             @Override
             public int compare(com.sc.machine.ExoOreTableSC.Entry a, com.sc.machine.ExoOreTableSC.Entry b) {
                 return quarry.weightOf(b) - quarry.weightOf(a);
             }
         });
-        int x = 92, y = 38;
-        boolean sub = com.sc.dim.SubstrateSC.is(quarry.getWorldObj());       // ОМ-1: the Substrate's own table
-        small(Lang.tr(sub ? "sc.gui.quarry.substrateTable" : "sc.quarrygui.exo.chances"), x, y + 1, SX + SW - 6 - x, CAP);
-        RenderHelper.enableGUIStandardItemLighting();
-        int shown = 0;
-        for (com.sc.machine.ExoOreTableSC.Entry e : list) {
-            int w = quarry.weightOf(e);
-            if (w <= 0 || shown >= 7) {
-                continue;
+        Map<String, Integer> log = quarry.getOreCounts();
+        List<Map.Entry<String, Integer>> hauledList = new ArrayList<Map.Entry<String, Integer>>(log.entrySet());
+        java.util.Collections.sort(hauledList, new java.util.Comparator<Map.Entry<String, Integer>>() {
+            @Override
+            public int compare(Map.Entry<String, Integer> a, Map.Entry<String, Integer> b) {
+                return b.getValue().compareTo(a.getValue());
             }
-            int ry = y + 10 + shown * 16;
-            itemRender.renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), e.ore, x, ry);
-            GL11.glDisable(GL11.GL_LIGHTING);
-            String pct = String.format(java.util.Locale.ROOT, "%.1f%%", w * 100.0 / total);
-            int lens = e.lens >= 0 ? quarry.lensCount(e.lens) : 0;
-            small(pct + (lens > 0 ? "  x" + (1 + quarry.lensBoost() * lens) : "") + "  " + e.ore.getDisplayName(),
-                    x + 18, ry + 5, SX + SW - 6 - x - 18, lens > 0 ? GuiHoloSC.OK : C);
-            RenderHelper.enableGUIStandardItemLighting();
-            shown++;
+        });
+        boolean sub = com.sc.dim.SubstrateSC.is(quarry.getWorldObj());       // ОМ-1: the Substrate's own table
+        String head = lensMode == 0
+                ? Lang.tr(sub ? "sc.gui.quarry.substrateTable" : "sc.quarrygui.exo.chances")
+                : Lang.tr("sc.quarrygui.exo.hauled");
+        if (head.endsWith(":")) {
+            head = head.substring(0, head.length() - 1);
         }
-        RenderHelper.disableStandardItemLighting();
+        lensTotalRows = lensMode == 0 ? active.size() : hauledList.size();
+        small(head + " (" + lensTotalRows + ")", LENS_X, 39, LENS_TOGGLE_X - LENS_X - 3, CAP);
+
+        // compact holo mode switch: Chances / Hauled
+        drawRect(LENS_TOGGLE_X, LENS_TOGGLE_Y, LENS_TOGGLE_X + LENS_TOGGLE_W, LENS_TOGGLE_Y + LENS_TOGGLE_H, 0xFF3E6888);
+        drawRect(LENS_TOGGLE_X + 1, LENS_TOGGLE_Y + 1, LENS_TOGGLE_X + LENS_TOGGLE_W - 1, LENS_TOGGLE_Y + LENS_TOGGLE_H - 1, 0xFF172736);
+        String modeLabel = Lang.tr(lensMode == 0 ? "sc.quarrygui.exo.mode.chances" : "sc.quarrygui.exo.mode.hauled");
+        int mlw = Math.min(LENS_TOGGLE_W - 4, Math.round(fontRendererObj.getStringWidth(modeLabel) * 0.625F));
+        small(modeLabel, LENS_TOGGLE_X + Math.max(2, (LENS_TOGGLE_W - mlw) / 2), LENS_TOGGLE_Y + 3, LENS_TOGGLE_W - 4, 0x9FE4FF);
+        TextFitSC.hover(guiLeft + LENS_TOGGLE_X, guiTop + LENS_TOGGLE_Y, LENS_TOGGLE_W, LENS_TOGGLE_H, Lang.tr("sc.quarrygui.exo.mode.tip"));
+
+        lensMaxScroll = Math.max(0, lensTotalRows - LENS_VISIBLE);
+        lensScroll = Math.max(0, Math.min(lensScroll, lensMaxScroll));
+        int rowRight = lensMaxScroll > 0 ? LENS_SB_X - 2 : SX + SW - 4;
+        int rowW = rowRight - LENS_X;
+
+        if (lensMode == 1 && hauledList.isEmpty()) {
+            small(Lang.tr("sc.quarrygui.exo.hauled.empty"), LENS_X, LENS_Y + 6, rowW, DIM);
+        } else {
+            RenderHelper.enableGUIStandardItemLighting();
+            int count = Math.min(LENS_VISIBLE, lensTotalRows - lensScroll);
+            for (int i = 0; i < count; i++) {
+                int ry = LENS_Y + i * LENS_ROW_H;
+                if (lensMode == 0) {
+                    com.sc.machine.ExoOreTableSC.Entry e = active.get(lensScroll + i);
+                    int w = quarry.weightOf(e);
+                    int lens = e.lens >= 0 ? quarry.lensCount(e.lens) : 0;
+                    int mult = 1 + quarry.lensBoost() * lens;
+                    String pct = String.format(java.util.Locale.ROOT, "%.1f%%", w * 100.0 / total);
+                    itemRender.renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), e.ore, LENS_X, ry);
+                    GL11.glDisable(GL11.GL_LIGHTING);
+                    small(pct + (lens > 0 ? "  x" + mult : "") + "  " + e.ore.getDisplayName(),
+                            LENS_X + 18, ry + 5, rowW - 18, lens > 0 ? GuiHoloSC.OK : C);
+                    List<String> tip = new ArrayList<String>();
+                    tip.add(e.ore.getDisplayName());
+                    tip.add("§7" + Lang.tr("sc.quarrygui.exo.tip.chance", pct));
+                    if (lens > 0) {
+                        tip.add("§a" + Lang.tr("sc.quarrygui.exo.tip.lens", lens, mult));
+                    }
+                    Integer cnt = log.get(oreKey(e.ore));
+                    tip.add("§b" + Lang.tr("sc.quarrygui.exo.tip.hauled", cnt == null ? 0 : cnt.intValue()));
+                    TextFitSC.hover(guiLeft + LENS_X, guiTop + ry, rowW, LENS_ROW_H, tip);
+                    RenderHelper.enableGUIStandardItemLighting();
+                } else {
+                    Map.Entry<String, Integer> he = hauledList.get(lensScroll + i);
+                    ItemStack st = stackOf(he.getKey());
+                    int cnt = he.getValue().intValue();
+                    if (st != null) {
+                        itemRender.renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), st, LENS_X, ry);
+                    }
+                    GL11.glDisable(GL11.GL_LIGHTING);
+                    String name = st != null ? st.getDisplayName() : he.getKey();
+                    com.sc.machine.ExoOreTableSC.Entry ce = byKey.get(he.getKey());
+                    int cw = ce != null ? quarry.weightOf(ce) : 0;
+                    int clens = ce != null && ce.lens >= 0 ? quarry.lensCount(ce.lens) : 0;
+                    small("x" + com.sc.util.NetViewScanSC.compact(cnt) + "  " + name,
+                            LENS_X + 18, ry + 5, rowW - 18, clens > 0 ? GuiHoloSC.OK : C);
+                    List<String> tip = new ArrayList<String>();
+                    tip.add(name);
+                    tip.add("§b" + Lang.tr("sc.quarrygui.exo.tip.hauled", cnt));
+                    String pct = cw > 0 ? String.format(java.util.Locale.ROOT, "%.1f%%", cw * 100.0 / total) : "0.0%";
+                    tip.add("§7" + Lang.tr("sc.quarrygui.exo.tip.chance", pct));
+                    if (clens > 0) {
+                        tip.add("§a" + Lang.tr("sc.quarrygui.exo.tip.lens", clens, 1 + quarry.lensBoost() * clens));
+                    }
+                    TextFitSC.hover(guiLeft + LENS_X, guiTop + ry, rowW, LENS_ROW_H, tip);
+                    RenderHelper.enableGUIStandardItemLighting();
+                }
+            }
+            RenderHelper.disableStandardItemLighting();
+        }
+        if (lensMaxScroll > 0) {
+            drawRect(LENS_SB_X, LENS_Y, LENS_SB_X + LENS_SB_W, LENS_Y + LENS_SB_H, 0xFF2D4C64);
+            drawRect(LENS_SB_X + 1, LENS_Y + 1, LENS_SB_X + LENS_SB_W - 1, LENS_Y + LENS_SB_H - 1, 0xFF101C26);
+            int thumbH = Math.max(14, LENS_SB_H * LENS_VISIBLE / Math.max(1, lensTotalRows));
+            int thumbY = LENS_Y + (LENS_SB_H - thumbH) * lensScroll / lensMaxScroll;
+            drawRect(LENS_SB_X + 1, thumbY + 1, LENS_SB_X + LENS_SB_W - 1, thumbY + thumbH - 1,
+                    draggingLensScroll ? 0xFF7FD0FF : 0xFF4A7EA0);
+        }
         small(Lang.tr("sc.quarrygui.exo.lensgreen"), 14, 94, 72, DIM);
         hauled();
     }
@@ -1380,10 +1521,19 @@ public class GuiQuarrySC extends GuiContainer {
                 itemRender.renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), st, x, ry);
             }
             GL11.glDisable(GL11.GL_LIGHTING);
-            small("x" + com.sc.util.NetViewScanSC.compact(top.get(i).getValue()), x + 17, ry + 5, 18, C);
+            int cnt = top.get(i).getValue().intValue();
+            small("x" + com.sc.util.NetViewScanSC.compact(cnt), x + 17, ry + 5, 18, C);
+            List<String> tip = new ArrayList<String>();
+            tip.add(st != null ? st.getDisplayName() : top.get(i).getKey());
+            tip.add("§b" + Lang.tr("sc.quarrygui.exo.tip.hauled", cnt));
+            TextFitSC.hover(guiLeft + x, guiTop + ry, 35, 16, tip);
             RenderHelper.enableGUIStandardItemLighting();
         }
         RenderHelper.disableStandardItemLighting();
+    }
+
+    private static String oreKey(ItemStack s) {
+        return Item.itemRegistry.getNameForObject(s.getItem()) + "@" + s.getItemDamage();
     }
 
     private static ItemStack stackOf(String key) {

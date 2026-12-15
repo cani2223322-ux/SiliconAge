@@ -27,12 +27,15 @@ public class ItemOreLensSC extends Item {
     }
 
     public static int oreOf(ItemStack s) {
-        return Math.max(0, Math.min(OreEntry.values().length - 1, s.getItemDamage()));
+        return Math.max(0, Math.min(ExoOreTableSC.LENS_LIMESTONE, s.getItemDamage()));
     }
 
     @Override
     public String getItemStackDisplayName(ItemStack stack) {
-        String ore = new ItemStack(com.sc.init.ModBlocks.oreSC, 1, oreOf(stack)).getDisplayName();
+        int meta = oreOf(stack);
+        String ore = meta == ExoOreTableSC.LENS_LIMESTONE
+                ? new ItemStack(com.sc.init.ModBlocks.limestoneSC).getDisplayName()
+                : new ItemStack(com.sc.init.ModBlocks.oreSC, 1, meta).getDisplayName();
         return Lang.tr("item.siliconage.oreLens.name", ore);
     }
 
@@ -54,5 +57,6 @@ public class ItemOreLensSC extends Item {
         for (OreEntry o : OreEntry.values()) {
             list.add(new ItemStack(item, 1, o.meta()));
         }
+        list.add(new ItemStack(item, 1, ExoOreTableSC.LENS_LIMESTONE));
     }
 }

@@ -1681,6 +1681,30 @@ public final class SelfTestSC {
             check(inTable && dust && gMin == 2 && gMax == 4 && g3Max == 7,
                     "Exo rig: glowstone in its table (weight 8), comes up as 2-4 glowstone dust, fortune III up to 7 (" + gMin + "-" + gMax + ", " + g3Max + ")");
         }
+        {   // limestone in the Exo rig's table + its ore lens
+            com.sc.machine.ExoOreTableSC.Entry lime = null;
+            for (com.sc.machine.ExoOreTableSC.Entry e : com.sc.machine.ExoOreTableSC.entries()) {
+                if (e.ore.getItem() == net.minecraft.item.Item.getItemFromBlock(com.sc.init.ModBlocks.limestoneSC)) {
+                    lime = e;
+                }
+            }
+            ItemStack limeLens = new ItemStack(ModItems.oreLens, 1, com.sc.machine.ExoOreTableSC.LENS_LIMESTONE);
+            com.sc.tileentity.TileEntityQuarrySC limeRig = new com.sc.tileentity.TileEntityQuarrySC();
+            limeRig.setQuarryTier(com.sc.energy.Tier.XV);
+            int baseW = lime != null ? limeRig.weightOf(lime) : 0;
+            limeRig.setInventorySlotContents(com.sc.tileentity.TileEntityQuarrySC.FIRST_LENS, limeLens);
+            int boostedW = lime != null ? limeRig.weightOf(lime) : 0;
+            boolean okLime = lime != null
+                    && lime.weight == com.sc.machine.ExoOreTableSC.LIMESTONE_WEIGHT
+                    && lime.lens == com.sc.machine.ExoOreTableSC.LENS_LIMESTONE
+                    && com.sc.machine.ExoOreTableSC.LENS_COLORS.length > com.sc.machine.ExoOreTableSC.LENS_LIMESTONE
+                    && com.sc.item.ItemOreLensSC.oreOf(limeLens) == com.sc.machine.ExoOreTableSC.LENS_LIMESTONE
+                    && limeRig.isItemValidForSlot(com.sc.tileentity.TileEntityQuarrySC.FIRST_LENS, limeLens)
+                    && baseW == com.sc.machine.ExoOreTableSC.LIMESTONE_WEIGHT
+                    && boostedW == baseW * (1 + com.sc.machine.ExoOreTableSC.LENS_BOOST);
+            check(okLime, "Exo rig: limestone in its table (weight " + com.sc.machine.ExoOreTableSC.LIMESTONE_WEIGHT
+                    + "), limestone lens boosts weight x5 (" + baseW + " -> " + boostedW + ")");
+        }
         {   // the chestplate's charger tops up AE2's tools (2026-12-09); without AE2 nothing counts as one
             boolean ae_none = !com.sc.compat.Ae2PowerSC.isItem(new ItemStack(net.minecraft.init.Items.diamond_sword))
                     && com.sc.compat.Ae2PowerSC.charge(new ItemStack(net.minecraft.init.Items.diamond), 1000) == 0;
