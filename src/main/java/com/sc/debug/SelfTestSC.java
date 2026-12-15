@@ -2425,6 +2425,24 @@ public final class SelfTestSC {
                 && com.sc.item.ArmorLogicSC.flightCutByGas(w);                                       // no helium: Н1 cut with the soft descent
         check(levels2, "Singular levels: NBT SingLevel default 1, clamped 1..5, the plan's level per function, creative = 5; "
                 + "H1 / P1 / H11 by their gases, emergency cuts H1");
+        {   // K9 wither attack cancel: never mutates activePotionsMap inside LivingAttackEvent; defers O2 drain when potion active, drains on direct hit
+            ItemStack[] ws = gasSuit(sg, true, true, true, true);
+            for (ItemStack s : ws) {
+                com.sc.item.ItemArmorSC.setCharge(s, com.sc.item.ItemArmorSC.capacityOf(s));
+            }
+            fillSuit(ws, 100);
+            int o2Before = com.sc.util.ArmorGasSC.amountOf(ws, o2);
+            boolean noGeneric = !com.sc.item.ArmorLogicSC.witherAttackCancel(ws, true, net.minecraft.util.DamageSource.generic);
+            boolean cancelPotion = com.sc.item.ArmorLogicSC.witherAttackCancel(ws, true, net.minecraft.util.DamageSource.wither);
+            int o2AfterPotion = com.sc.util.ArmorGasSC.amountOf(ws, o2);
+            boolean cancelDirect = com.sc.item.ArmorLogicSC.witherAttackCancel(ws, false, net.minecraft.util.DamageSource.wither);
+            int o2AfterDirect = com.sc.util.ArmorGasSC.amountOf(ws, o2);
+            int need = (int) Math.ceil(com.sc.util.ArmorFeature.SING_O2_WITHER);
+            fillSuit(ws, 0);
+            boolean noO2 = !com.sc.item.ArmorLogicSC.witherAttackCancel(ws, true, net.minecraft.util.DamageSource.wither);
+            check(noGeneric && cancelPotion && o2AfterPotion == o2Before && cancelDirect && o2AfterDirect == o2Before - need && noO2,
+                    "Singular K9 wither cancel: ignores generic, cancels potion wither without draining/mutating in event, drains " + need + " mB O2 on direct hit, fails at 0 O2");
+        }
 
         // cooldowns: the pure part and the client's copy
         com.sc.util.SingularCooldowns.clientSet(-1, 0);

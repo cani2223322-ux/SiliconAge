@@ -516,6 +516,9 @@ public final class ArmorLogicSC {
         if (active(p, ArmorFeature.FIRE_PROOF) && (p.isBurning() || p.handleLavaMovement()) && !p.isPotionActive(Potion.fireResistance)) {
             p.addPotionEffect(new PotionEffect(Potion.fireResistance.id, 45, 0, true));   // at once, not up to a second late
         }
+        if (p.isPotionActive(Potion.wither)) {
+            witherOff(p);                                      // К9: clear wither safely outside updatePotionEffects()
+        }
     }
 
     /** After a dimension change the client has reset its abilities - tell it again it may fly. */
@@ -2076,9 +2079,30 @@ public final class ArmorLogicSC {
         return true;
     }
 
-    /** К9 against the damage itself (LivingAttackEvent): a wither hit takes the effect off and does nothing. @return cancel */
+    /**
+     * Pure K9 attack-cancel check: when Wither potion is active, only checks O2 without mutating
+     * activePotionsMap (wither damage fires inside EntityLivingBase.updatePotionEffects' iterator, so
+     * calling removePotionEffect there throws ConcurrentModificationException when another potion is
+     * active); tick() clears the potion and drains O2 right after. On a direct non-potion wither hit,
+     * drains O2 immediately.
+     */
+    public static boolean witherAttackCancel(ItemStack[] worn, boolean hasWitherPotion, net.minecraft.util.DamageSource src) {
+        if (src != net.minecraft.util.DamageSource.wither || !worksIn(worn, ArmorFeature.WITHER_VOID)) {
+            return false;
+        }
+        int need = (int) Math.ceil(ArmorFeature.SING_O2_WITHER);
+        if (hasWitherPotion) {
+            return ArmorGasSC.amountOf(worn, Gas.OXYGEN) >= need;
+        }
+        return ArmorGasSC.drainExact(worn, Gas.OXYGEN, need);
+    }
+
+    /** К9 against the damage itself (LivingAttackEvent): cancels a wither hit without mutating activePotionsMap. @return cancel */
     public static boolean witherStops(EntityPlayer p, net.minecraft.util.DamageSource src) {
-        return src == net.minecraft.util.DamageSource.wither && witherOff(p);
+        if (src != net.minecraft.util.DamageSource.wither || p.worldObj.isRemote || !active(p, ArmorFeature.WITHER_VOID)) {
+            return false;
+        }
+        return witherAttackCancel(ArmorGasSC.wornSet(p), p.isPotionActive(Potion.wither), src);
     }
 
     /** К9 (LivingHurtEvent): the void hurts the full Singular set half as much. */
