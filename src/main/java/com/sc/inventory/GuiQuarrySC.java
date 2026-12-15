@@ -1442,7 +1442,7 @@ public class GuiQuarrySC extends GuiContainer {
                 if (lensMode == 0) {
                     com.sc.machine.ExoOreTableSC.Entry e = active.get(lensScroll + i);
                     int w = quarry.weightOf(e);
-                    int lens = e.lens >= 0 ? quarry.lensCount(e.lens) : 0;
+                    int lens = quarry.lensCount(e);
                     int mult = 1 + quarry.lensBoost() * lens;
                     String pct = String.format(java.util.Locale.ROOT, "%.1f%%", w * 100.0 / total);
                     itemRender.renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), e.ore, LENS_X, ry);
@@ -1470,7 +1470,7 @@ public class GuiQuarrySC extends GuiContainer {
                     String name = st != null ? st.getDisplayName() : he.getKey();
                     com.sc.machine.ExoOreTableSC.Entry ce = byKey.get(he.getKey());
                     int cw = ce != null ? quarry.weightOf(ce) : 0;
-                    int clens = ce != null && ce.lens >= 0 ? quarry.lensCount(ce.lens) : 0;
+                    int clens = ce != null ? quarry.lensCount(ce) : 0;
                     small("x" + com.sc.util.NetViewScanSC.compact(cnt) + "  " + name,
                             LENS_X + 18, ry + 5, rowW - 18, clens > 0 ? GuiHoloSC.OK : C);
                     List<String> tip = new ArrayList<String>();

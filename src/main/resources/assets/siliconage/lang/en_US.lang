@@ -1504,6 +1504,7 @@ sc.quarry.tooltip.exocraft=Crafted from an EV quarry: empty its pump tanks first
 sc.quarry.tooltip.slots=Module slots: %d
 item.siliconage.oreLens.name=Lens: %s
 sc.orelens.tooltip=For the Exo Drilling Rig: this ore's chance - one lens x%d, two x9; with the stabilizer x7, x13...
+sc.orelens.tooltip.deepscan=Works only with an active Deep Scan module
 sc.quarrygui.exo.tab.quarry=Drilling Rig
 sc.quarrygui.exo.tab.area=Beam
 sc.quarrygui.exo.tab.map=Lenses

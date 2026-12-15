@@ -1705,6 +1705,51 @@ public final class SelfTestSC {
             check(okLime, "Exo rig: limestone in its table (weight " + com.sc.machine.ExoOreTableSC.LIMESTONE_WEIGHT
                     + "), limestone lens boosts weight x5 (" + baseW + " -> " + boostedW + ")");
         }
+        {   // foreign mods' ore lenses: NBT-backed, require active Deep Scan, never boost native ores, safe on missing mod key
+            java.util.List<com.sc.machine.ExoOreTableSC.Entry> fList = com.sc.machine.ExoOreTableSC.foreign();
+            ItemStack fakeLens = new ItemStack(ModItems.oreLens, 1, com.sc.machine.ExoOreTableSC.LENS_FOREIGN);
+            net.minecraft.nbt.NBTTagCompound fakeTag = new net.minecraft.nbt.NBTTagCompound();
+            fakeTag.setString(com.sc.item.ItemOreLensSC.TAG_FOREIGN, "fakemod:missing_ore@0");
+            fakeLens.setTagCompound(fakeTag);
+            boolean okForeign = com.sc.item.ItemOreLensSC.isForeign(fakeLens)
+                    && com.sc.item.ItemOreLensSC.oreOf(fakeLens) == -1
+                    && com.sc.item.ItemOreLensSC.oreStackOf(fakeLens) == null
+                    && com.sc.machine.ExoOreTableSC.foreignLensColor("fakemod:missing_ore@0") != 0;
+            if (!fList.isEmpty()) {
+                com.sc.machine.ExoOreTableSC.Entry fe = fList.get(0);
+                ItemStack fl = com.sc.item.ItemOreLensSC.ofForeign(fe.ore);
+                com.sc.tileentity.TileEntityQuarrySC frig = new com.sc.tileentity.TileEntityQuarrySC();
+                frig.setQuarryTier(com.sc.energy.Tier.XV);
+                frig.setInventorySlotContents(com.sc.tileentity.TileEntityQuarrySC.FIRST_LENS, fl);
+                // without Deep Scan: foreign ore not in exoEntries, and limestone is NOT boosted
+                boolean absentWithoutScan = true;
+                for (com.sc.machine.ExoOreTableSC.Entry e : frig.exoEntries()) {
+                    if (fe.foreignKey.equals(e.foreignKey)) {
+                        absentWithoutScan = false;
+                    }
+                    if (e.lens == com.sc.machine.ExoOreTableSC.LENS_LIMESTONE) {
+                        okForeign &= frig.weightOf(e) == com.sc.machine.ExoOreTableSC.LIMESTONE_WEIGHT;
+                    }
+                }
+                // with Deep Scan active: foreign ore present and boosted x5
+                frig.setInventorySlotContents(com.sc.tileentity.TileEntityQuarrySC.FIRST_UPGRADE,
+                        ModItems.quarryModule.stackOf(com.sc.item.ItemQuarryModuleSC.Kind.DEEP_SCAN));
+                int wWith = 0;
+                for (com.sc.machine.ExoOreTableSC.Entry e : frig.exoEntries()) {
+                    if (fe.foreignKey.equals(e.foreignKey)) {
+                        wWith = frig.weightOf(e);
+                    }
+                }
+                okForeign &= fe.foreignKey != null && fe.lens == -1
+                        && com.sc.item.ItemOreLensSC.isForeign(fl)
+                        && com.sc.item.ItemOreLensSC.oreOf(fl) == -1
+                        && fe.foreignKey.equals(com.sc.item.ItemOreLensSC.foreignKey(fl))
+                        && com.sc.item.ItemOreLensSC.oreStackOf(fl) != null
+                        && absentWithoutScan
+                        && wWith == fe.weight * (1 + com.sc.machine.ExoOreTableSC.LENS_BOOST);
+            }
+            check(okForeign, "Exo rig: foreign ore lenses (NBT, count=" + fList.size() + "), require Deep Scan, boost x5 without affecting native ores");
+        }
         {   // the chestplate's charger tops up AE2's tools (2026-12-09); without AE2 nothing counts as one
             boolean ae_none = !com.sc.compat.Ae2PowerSC.isItem(new ItemStack(net.minecraft.init.Items.diamond_sword))
                     && com.sc.compat.Ae2PowerSC.charge(new ItemStack(net.minecraft.init.Items.diamond), 1000) == 0;

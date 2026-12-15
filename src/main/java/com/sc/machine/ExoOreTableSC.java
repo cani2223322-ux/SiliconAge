@@ -27,17 +27,45 @@ public final class ExoOreTableSC {
     public static final int LIMESTONE_WEIGHT = 30;
     /** Extra ore-lens metadata for Limestone (right after OreEntry metas 0..N-1). */
     public static final int LENS_LIMESTONE = OreEntry.values().length;
+    /**
+     * Ore-lens metadata for other mods' ores: one meta, the ore itself kept in the lens' NBT
+     * (ItemOreLensSC.TAG_FOREIGN). Worked out only while a Deep Scan module is fitted.
+     */
+    public static final int LENS_FOREIGN = LENS_LIMESTONE + 1;
+
+    /** The 16 lens tints other mods' ores borrow (their key picks one), so each keeps its own colour. */
+    private static final int[] FOREIGN_COLORS = {
+            0x62C6FF, 0xE67E45, 0x9C6ADE, 0x58D68D, 0xF4D03F, 0xEC7063, 0x48C9B0, 0xD4AC0D,
+            0xAF7AC5, 0x5DADE2, 0xF5B041, 0xEB984E, 0x76D7C4, 0xC39BD3, 0x85C1E9, 0x82E0AA
+    };
+
+    /** A foreign ore lens' tint: the same ore always gets the same colour. */
+    public static int foreignLensColor(String key) {
+        return key == null ? 0xA0B0C0 : FOREIGN_COLORS[(key.hashCode() & 0x7FFFFFFF) % FOREIGN_COLORS.length];
+    }
+
+    /** Forgets other mods' ores (a world load / ore dictionary reload works them out afresh). */
+    public static void resetForeign() {
+        foreign = null;
+    }
 
     public static final class Entry {
         public final ItemStack ore;
         public final int weight;
         /** The OreEntry a lens can boost, or -1 for a vanilla ore. */
         public final int lens;
+        /** key(ore) of another mod's ore (its lens lives in NBT), or null for the mod's own and vanilla ores. */
+        public final String foreignKey;
 
         Entry(ItemStack ore, int weight, int lens) {
+            this(ore, weight, lens, null);
+        }
+
+        Entry(ItemStack ore, int weight, int lens, String foreignKey) {
             this.ore = ore;
             this.weight = weight;
             this.lens = lens;
+            this.foreignKey = foreignKey;
         }
     }
 
@@ -124,7 +152,7 @@ public final class ExoOreTableSC {
             int[] w = foreignWeights(baseWeight(), l.size());
             List<Entry> out = new ArrayList<Entry>();
             for (int i = 0; i < l.size(); i++) {
-                out.add(new Entry(l.get(i), w[i], -1));
+                out.add(new Entry(l.get(i), w[i], -1, key(l.get(i))));
             }
             foreign = out;
         }
@@ -170,8 +198,29 @@ public final class ExoOreTableSC {
         return b != null && b != Blocks.air;
     }
 
-    private static String key(ItemStack s) {
+    /** An ore stack's registry name and metadata as one string ("modid:item@meta"). */
+    public static String key(ItemStack s) {
         return net.minecraft.item.Item.itemRegistry.getNameForObject(s.getItem()) + "@" + s.getItemDamage();
+    }
+
+    /** The ore stack a key() names, or null if that item is gone (mod removed, world changed). */
+    public static ItemStack stackFromKey(String key) {
+        if (key == null) {
+            return null;
+        }
+        int at = key.lastIndexOf('@');
+        if (at <= 0 || at >= key.length() - 1) {
+            return null;
+        }
+        Object obj = net.minecraft.item.Item.itemRegistry.getObject(key.substring(0, at));
+        if (!(obj instanceof net.minecraft.item.Item)) {
+            return null;
+        }
+        try {
+            return new ItemStack((net.minecraft.item.Item) obj, 1, Integer.parseInt(key.substring(at + 1)));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private ExoOreTableSC() {

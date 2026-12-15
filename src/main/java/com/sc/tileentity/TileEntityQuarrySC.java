@@ -833,13 +833,38 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
         return energyScaled(eu);                        // КР-8: times balance.quarryEnergy
     }
 
-    /** Lenses of that mod ore in the lens slots. */
+    /** Lenses of that mod ore in the lens slots (-1: none of the mod's own ores). */
     public int lensCount(int ore) {
+        if (ore < 0) {
+            return 0;
+        }
         int n = 0;
         for (int i = FIRST_LENS; i < FIRST_LENS + unlockedLenses(); i++) {
             ItemStack s = slots[i];
-            if (s != null && s.getItem() instanceof com.sc.item.ItemOreLensSC && com.sc.item.ItemOreLensSC.oreOf(s) == ore) {
+            if (s != null && s.getItem() instanceof com.sc.item.ItemOreLensSC
+                    && !com.sc.item.ItemOreLensSC.isForeign(s) && com.sc.item.ItemOreLensSC.oreOf(s) == ore) {
                 n++;                                        // one lens a slot (an old stack counts as one)
+            }
+        }
+        return n;
+    }
+
+    /** Lenses boosting one row of the table: the mod's own by metadata, another mod's by its NBT ore key. */
+    public int lensCount(com.sc.machine.ExoOreTableSC.Entry e) {
+        if (e == null) {
+            return 0;
+        }
+        if (e.lens >= 0) {
+            return lensCount(e.lens);
+        }
+        if (e.foreignKey == null) {
+            return 0;
+        }
+        int n = 0;
+        for (int i = FIRST_LENS; i < FIRST_LENS + unlockedLenses(); i++) {
+            ItemStack s = slots[i];
+            if (com.sc.item.ItemOreLensSC.isForeign(s) && e.foreignKey.equals(com.sc.item.ItemOreLensSC.foreignKey(s))) {
+                n++;
             }
         }
         return n;
@@ -859,7 +884,7 @@ public class TileEntityQuarrySC extends TileEntityEnergyBase implements ISidedIn
                 return 0;
             }
         }
-        return e.weight * (1 + lensBoost() * (e.lens >= 0 ? lensCount(e.lens) : 0));
+        return e.weight * (1 + lensBoost() * lensCount(e));
     }
 
     /** What one lens adds: x5 (4), with the stabilizer x7 (6). */

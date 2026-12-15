@@ -30,6 +30,9 @@ public final class ModRecipesCrafting {
     private ModRecipesCrafting() {
     }
 
+    /** The foreign ore lens recipes already registered (postInit and loadComplete both ask). */
+    private static final java.util.Set<String> REGISTERED_FOREIGN_LENSES = new java.util.HashSet<String>();
+
     public static void init() {
         net.minecraftforge.oredict.RecipeSorter.register("siliconage:tankupgrade", TankUpgradeRecipeSC.class,
                 net.minecraftforge.oredict.RecipeSorter.Category.SHAPED, "after:forge:shapedore");
@@ -690,6 +693,18 @@ public final class ModRecipesCrafting {
                     one.stackSize = 1;
                     GameRegistry.addRecipe(new net.minecraftforge.oredict.ShapedOreRecipe(two, "B", "B", 'B', one));
                 }
+            }
+        }
+    }
+
+    /** Ore lenses for other mods' OreDictionary ores (called in postInit and loadComplete). */
+    public static void foreignOreLensesLate() {
+        ItemStack controller = silicon(SiliconMaterial.CONTROLLER);
+        ItemStack lensComp = comp("lens");
+        for (com.sc.machine.ExoOreTableSC.Entry e : com.sc.machine.ExoOreTableSC.foreign()) {
+            if (e.foreignKey != null && REGISTERED_FOREIGN_LENSES.add(e.foreignKey)) {
+                OreRecipes.shaped(com.sc.item.ItemOreLensSC.ofForeign(e.ore), " O ", "OLO", " X ",
+                        'O', e.ore.copy(), 'L', lensComp, 'X', controller);
             }
         }
     }

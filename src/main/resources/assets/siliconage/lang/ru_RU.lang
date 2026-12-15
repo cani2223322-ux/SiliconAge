@@ -1504,6 +1504,7 @@ sc.quarry.tooltip.exocraft=Крафт из EV-карьера: сначала с�
 sc.quarry.tooltip.slots=Слотов модулей: %d
 item.siliconage.oreLens.name=Линза: %s
 sc.orelens.tooltip=В Экзо-буровую: шанс этой руды - одна линза x%d, две - x9; со стабилизатором x7, x13...
+sc.orelens.tooltip.deepscan=Работает только с активным модулем „Глубинный сканер“
 sc.quarrygui.exo.tab.quarry=Буровая установка
 sc.quarrygui.exo.tab.area=Луч
 sc.quarrygui.exo.tab.map=Линзы
