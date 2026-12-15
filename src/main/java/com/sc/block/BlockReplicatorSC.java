@@ -113,8 +113,25 @@ public class BlockReplicatorSC extends Block {
     }
 
     private static boolean holdsSingularMatter(ItemStack stack) {
-        FluidStack fluidStack = FluidContainerRegistry.getFluidForFilledItem(stack);
-        return fluidStack != null && fluidStack.getFluid() == ModFluids.singularMatter;
+        if (stack == null || ModFluids.singularMatter == null) {
+            return false;
+        }
+        FluidStack fluidStack = null;
+        if (stack.getItem() instanceof net.minecraftforge.fluids.IFluidContainerItem) {
+            fluidStack = ((net.minecraftforge.fluids.IFluidContainerItem) stack.getItem()).getFluid(stack);
+        }
+        if (fluidStack == null) {
+            fluidStack = FluidContainerRegistry.getFluidForFilledItem(stack);
+        }
+        if (fluidStack == null || fluidStack.amount <= 0 || fluidStack.getFluid() == null) {
+            return false;
+        }
+        if (fluidStack.getFluid() == ModFluids.singularMatter) {
+            return true;
+        }
+        String a = fluidStack.getFluid().getName();
+        String b = ModFluids.singularMatter.getName();
+        return a != null && a.equals(b);
     }
 
     @Override
@@ -145,6 +162,9 @@ public class BlockReplicatorSC extends Block {
 
     @Override
     public int getLightValue(IBlockAccess world, int x, int y, int z) {
+        if (world instanceof World && !((World) world).blockExists(x, y, z)) {
+            return 0;
+        }
         TileEntity te = world.getTileEntity(x, y, z);
         if (te instanceof TileEntityReplicatorSC
                 && ((TileEntityReplicatorSC) te).getState() != TileEntityReplicatorSC.STATE_IDLE) {

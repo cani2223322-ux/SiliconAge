@@ -94,6 +94,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
     private int syncTicks;
 
     private boolean savedToItem;
+    private long savedToItemTick = Long.MIN_VALUE;
 
     public TileEntityReplicatorSC() {
         super(Tier.XV);
@@ -102,6 +103,36 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
     @Override
     public boolean isEnergySink() {
         return true;
+    }
+
+    @Override
+    public int demandedEnergy() {
+        return powerOn ? super.demandedEnergy() : 0;
+    }
+
+    @Override
+    public int receiveEnergy(ForgeDirection from, int voltage, int amount, boolean simulate) {
+        return powerOn ? super.receiveEnergy(from, voltage, amount, simulate) : 0;
+    }
+
+    @Override
+    public boolean acceptsAnyVoltage() {
+        return upgradeCount(UpgradeType.UNIVERSAL_TRANSFORMER) > 0;
+    }
+
+    @Override
+    public Tier inputTier() {
+        if (upgradeCount(UpgradeType.UNIVERSAL_TRANSFORMER) > 0) {
+            return Tier.max();
+        }
+        Tier[] tiers = Tier.values();
+        return tiers[Math.min(tiers.length - 1, getTier().ordinal() + upgradeCount(UpgradeType.TRANSFORMER))];
+    }
+
+    @Override
+    public void setPowerOn(boolean on) {
+        super.setPowerOn(on);
+        syncVisual();
     }
 
     @Override
@@ -678,6 +709,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         writeCommonItem(common);
         tag.setTag("commonItem", common);
         savedToItem = true;
+        savedToItemTick = worldObj != null ? worldObj.getTotalWorldTime() : Long.MIN_VALUE;
         return tag;
     }
 
@@ -723,7 +755,8 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
                 slots[i] = null;
             }
         }
-        if (!savedToItem) {
+        boolean keptInItem = savedToItem && (worldObj == null || savedToItemTick == worldObj.getTotalWorldTime());
+        if (!keptInItem) {
             for (int i = FIRST_UPGRADE; i < SLOTS; i++) {
                 if (slots[i] != null) {
                     out.add(slots[i]);
@@ -732,6 +765,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             }
         }
         savedToItem = false;
+        savedToItemTick = Long.MIN_VALUE;
         scanning = false;
         repCommitted = false;
         scanProgress = 0;
@@ -1092,10 +1126,18 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         if (st.stackSize <= count) {
             slots[index] = null;
             markDirty();
+            if (index >= FIRST_UPGRADE && worldObj != null && !worldObj.isRemote) {
+                refreshEnergyNet();
+                syncVisual();
+            }
             return st;
         }
         ItemStack split = st.splitStack(count);
         markDirty();
+        if (index >= FIRST_UPGRADE && worldObj != null && !worldObj.isRemote) {
+            refreshEnergyNet();
+            syncVisual();
+        }
         return split;
     }
 
@@ -1119,6 +1161,10 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             stack.stackSize = getInventoryStackLimit();
         }
         markDirty();
+        if (index >= FIRST_UPGRADE && worldObj != null && !worldObj.isRemote) {
+            refreshEnergyNet();
+            syncVisual();
+        }
     }
 
     @Override
@@ -1184,7 +1230,9 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             }
             int dmg = stack.getItemDamage();
             return dmg == UpgradeType.OVERCLOCKER.ordinal()
-                    || dmg == UpgradeType.ENERGY_STORAGE.ordinal();
+                    || dmg == UpgradeType.ENERGY_STORAGE.ordinal()
+                    || dmg == UpgradeType.TRANSFORMER.ordinal()
+                    || dmg == UpgradeType.UNIVERSAL_TRANSFORMER.ordinal();
         }
         return false;
     }

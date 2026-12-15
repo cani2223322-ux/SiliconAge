@@ -8605,7 +8605,20 @@ public final class SelfTestSC {
         te2.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.SLOT_SCAN,
                 new ItemStack(com.sc.init.ModBlocks.limestoneSC));
         boolean scanStartOk = te2.startScan() && te2.isScanning();
-        check(fluidOk && upgOk && persistOk && scanStartOk,
-                "TileEntityReplicatorSC: fluid filter, XV upgrades (>50M EU buffer), chip sync, item NBT round-trip and scan start");
+        te2.setPowerOn(false);
+        boolean powerOffSafe = te2.demandedEnergy() == 0
+                && te2.receiveEnergy(net.minecraftforge.common.util.ForgeDirection.UP,
+                com.sc.energy.Tier.SV.getVoltage(), 131072, false) == 0
+                && !te2.isInvalid();
+        ItemStack tfUpg = ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TRANSFORMER);
+        ItemStack univTf = ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.UNIVERSAL_TRANSFORMER);
+        boolean tfAccept = te2.isItemValidForSlot(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE + 2, tfUpg)
+                && te2.isItemValidForSlot(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE + 2, univTf);
+        te2.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE + 2, tfUpg);
+        boolean tfRaises = te2.inputTier() == com.sc.energy.Tier.SV && !te2.acceptsAnyVoltage();
+        te2.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE + 2, univTf);
+        boolean univOk = te2.acceptsAnyVoltage() && te2.inputTier() == com.sc.energy.Tier.max();
+        check(fluidOk && upgOk && persistOk && scanStartOk && powerOffSafe && tfAccept && tfRaises && univOk,
+                "TileEntityReplicatorSC: fluid filter, XV upgrades (>50M EU), chip sync, item NBT, scan, powerOff SV guard, Transformer & Universal Transformer");
     }
 }

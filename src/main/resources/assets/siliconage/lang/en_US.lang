@@ -10054,5 +10054,5 @@ sc.replicator.tier.xv=Tier: XV (up to 32,768 EU/t)
 sc.repchip.count=Stored patterns: %d / %d
 sc.repchip.tip=Insert into a Replicator and press Chip to sync patterns
 sc.manual.replicator.1=A tier XV machine that scans raw materials, ores, ingots, dusts, rare resources and the Nether Star into internal memory (up to 32 patterns) and reconstructs them from liquid singular matter and EU. Scanning consumes one sample item.
-sc.manual.replicator.2=Supply liquid singular matter via pipes or filled cells (64,000 mB tank). Supports 1x, Loop and Stop modes, plus Overclocker (up to 8) and Energy Storage upgrades. Breaking the block keeps energy, matter, patterns and upgrades in the dropped item.
+sc.manual.replicator.2=Supply liquid singular matter via pipes or filled cells (64,000 mB tank). Supports 1x, Loop and Stop modes, plus Overclocker (up to 8), Energy Storage, Transformer and Universal Transformer upgrades. Breaking the block keeps energy, matter, patterns and upgrades in the dropped item.
 sc.manual.replicator.chip=Removable carrier holding up to 32 patterns. Place it in the chip slot and press Chip to bidirectionally merge patterns between the machine and the chip.

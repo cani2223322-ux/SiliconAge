@@ -113,7 +113,8 @@ public class GuiReplicatorSC extends GuiContainer {
             return;
         }
         btnScan.enabled = te.canStartScan() && !te.isScanning();
-        btnChip.enabled = te.getStackInSlot(TileEntityReplicatorSC.SLOT_CHIP) != null;
+        ItemStack chipStack = te.getStackInSlot(TileEntityReplicatorSC.SLOT_CHIP);
+        btnChip.enabled = chipStack != null && chipStack.getItem() instanceof com.sc.item.ItemReplicatorChipSC;
         String sel = te.getSelectedKey();
         btnDelete.enabled = sel != null && sel.length() > 0 && te.getPatterns().contains(sel);
 
@@ -416,6 +417,8 @@ public class GuiReplicatorSC extends GuiContainer {
         fontRendererObj.drawString(Lang.tr("container.inventory"), INV_X, 165, 0x404040);
 
         GuiHoloSC.glint(HX, HY, HW, HH);
+        power.drawGaugeOff(fontRendererObj);
+        power.drawWarning(fontRendererObj, 114, 72, 116, guiLeft, guiTop);
     }
 
     @Override
