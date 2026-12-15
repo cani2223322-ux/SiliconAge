@@ -62,6 +62,16 @@ public abstract class MeConduitBridgeSC {
     public abstract String colorLabel(int color);
 
     /**
+     * For a "bare" AE2/EC2 part host neighbour on `dir` (buses/terminals without a central AE2 cable):
+     * returns an int[6] indexed by ForgeDirection.ordinal() where each entry > 0 is the part's
+     * cableConnectionRenderTo() depth in 1/16ths (1..8), or 0 when no part sits there.
+     * Returns null for normal blocks and normal AE2 cables.
+     */
+    public int[] barePartExtents(TileEntityConduitBundleSC bundle, TileEntity other, ForgeDirection dir, int color) {
+        return null;
+    }
+
+    /**
      * Client block-atlas icons:
      * [0] = armBase, [1] = coreBase, [2] = coreGlow, [3..11] = armGlow for channel levels 0..8.
      */

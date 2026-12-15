@@ -14,6 +14,7 @@ import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -59,7 +60,7 @@ public class ConduitRenderer implements ISimpleBlockRenderingHandler {
                 continue;
             }
             if (kind == ConduitKind.ME) {
-                renderMeConduit(t, x, y, z, light, te);
+                renderMeConduit(t, world, block, x, y, z, light, te);
                 continue;
             }
             IIcon[] icons = icons(kind, te.subtype(kind));
@@ -106,6 +107,17 @@ public class ConduitRenderer implements ISimpleBlockRenderingHandler {
             for (ConduitKind kind : ConduitKind.values()) {
                 if (!te.connectorAt(kind, dir)) {
                     continue;
+                }
+                if (kind == ConduitKind.ME) {
+                    // a "bare" AE2/EC2 part (bus / terminal) has its own connector inside the
+                    // neighbour block, so no wide flat plate floating on the block border
+                    MeConduitBridgeSC meBridge = MeConduitBridgeSC.get();
+                    if (meBridge != null) {
+                        TileEntity meOther = world.getTileEntity(x + dir.offsetX, y + dir.offsetY, z + dir.offsetZ);
+                        if (meBridge.barePartExtents(te, meOther, dir, te.getMeColor()) != null) {
+                            continue;
+                        }
+                    }
                 }
                 ConduitMode mode = te.mode(kind, dir);
                 boolean out = mode.extracts(kind), in = mode.inserts(kind);
@@ -154,7 +166,8 @@ public class ConduitRenderer implements ISimpleBlockRenderingHandler {
         return dir.offsetX != 0 ? 0 : dir.offsetY != 0 ? 1 : 2;
     }
 
-    private static void renderMeConduit(Tessellator t, int x, int y, int z, int light, TileEntityConduitBundleSC te) {
+    private static void renderMeConduit(Tessellator t, IBlockAccess world, Block block, int x, int y, int z, int light,
+                                        TileEntityConduitBundleSC te) {
         MeConduitBridgeSC bridge = MeConduitBridgeSC.get();
         if (bridge == null) {
             return;
@@ -184,7 +197,9 @@ public class ConduitRenderer implements ISimpleBlockRenderingHandler {
             }
             float[] arm = BlockConduitSC.armBox(ConduitKind.ME, dir);
             int axis = axisOf(dir);
-            if (te.connectorAt(ConduitKind.ME, dir)) {
+            int nx = x + dir.offsetX, ny = y + dir.offsetY, nz = z + dir.offsetZ;
+            int[] ext = bridge.barePartExtents(te, world.getTileEntity(nx, ny, nz), dir, color);
+            if (ext == null && te.connectorAt(ConduitKind.ME, dir)) {
                 if (dir.offsetX + dir.offsetY + dir.offsetZ > 0) {
                     arm[axis + 3] = 1 - CONNECTOR_DEPTH;
                 } else {
@@ -193,6 +208,102 @@ public class ConduitRenderer implements ISimpleBlockRenderingHandler {
             }
             box(t, x, y, z, arm, ic[0], axis, light, 1, 1, 1);
             box(t, x, y, z, expand(arm, axis, 0.0015F), armGlow, axis, glowLight, cr, cg, cb);
+            if (ext != null) {
+                // the arm reaches the block border untouched; the rest of the run into the AE2
+                // part host is drawn inside the neighbour block, shifted onto its centre
+                renderBarePartStub(t, world, block, nx, ny, nz, dir, ext, ic, armGlow, cr, cg, cb, glowLight);
+            }
+        }
+    }
+
+    /**
+     * Draws the ME conduit's run inside a "bare" AE2/EC2 part host block: entry segment from the
+     * shared face, an orthogonal jog from the ME slot offset onto the block centre (where every
+     * AE2 part connector lives), the centre node, and a stub out to each part on side `ext[s] > 0`.
+     */
+    private static void renderBarePartStub(Tessellator t, IBlockAccess world, Block block, int nx, int ny, int nz,
+                                           ForgeDirection dir, int[] ext, IIcon[] ic, IIcon armGlow,
+                                           float cr, float cg, float cb, int glowLight) {
+        float hw = ConduitKind.HALF_WIDTH;
+        int nLight = block.getMixedBrightnessForBlock(world, nx, ny, nz);
+        int axis = axisOf(dir);
+        ForgeDirection opp = dir.getOpposite();
+        boolean positive = dir.offsetX + dir.offsetY + dir.offsetZ > 0;
+
+        // a) entry segment from the shared block face to the neighbour's centre slot
+        float[] seg = new float[6];
+        for (int k = 0; k < 3; k++) {
+            if (k == axis) {
+                continue;
+            }
+            seg[k] = ConduitKind.ME.lo(k);
+            seg[k + 3] = ConduitKind.ME.hi(k);
+        }
+        if (positive) {
+            seg[axis] = 0F;
+            seg[axis + 3] = 0.5F + hw;
+        } else {
+            seg[axis] = 0.5F - hw;
+            seg[axis + 3] = 1F;
+        }
+        box(t, nx, ny, nz, seg, ic[0], axis, nLight, 1, 1, 1);
+        box(t, nx, ny, nz, expand(seg, axis, 0.0015F), armGlow, axis, glowLight, cr, cg, cb);
+
+        // b) smooth orthogonal jog from the ME slot onto the centre (0.5, 0.5, 0.5)
+        float[] cur = {0.5F + ConduitKind.ME.offset(0), 0.5F + ConduitKind.ME.offset(1),
+                0.5F + ConduitKind.ME.offset(2)};
+        cur[axis] = 0.5F;
+        for (int p = 0; p < 3; p++) {
+            if (p == axis || Math.abs(cur[p] - 0.5F) <= 1e-4F) {
+                continue;
+            }
+            float[] jog = new float[6];
+            for (int k = 0; k < 3; k++) {
+                if (k == p) {
+                    continue;
+                }
+                jog[k] = cur[k] - hw;
+                jog[k + 3] = cur[k] + hw;
+            }
+            jog[p] = Math.min(cur[p], 0.5F) - hw;
+            jog[p + 3] = Math.max(cur[p], 0.5F) + hw;
+            box(t, nx, ny, nz, jog, ic[0], p, nLight, 1, 1, 1);
+            box(t, nx, ny, nz, expand(jog, p, 0.0015F), armGlow, p, glowLight, cr, cg, cb);
+            cur[p] = 0.5F;
+        }
+
+        // c) centre node cube
+        float[] node = {0.5F - hw, 0.5F - hw, 0.5F - hw, 0.5F + hw, 0.5F + hw, 0.5F + hw};
+        box(t, nx, ny, nz, node, ic[1], -1, nLight, 1, 1, 1);
+        box(t, nx, ny, nz, expand(node, -1, 0.0015F), ic[2], -1, glowLight, cr, cg, cb);
+
+        // d) stubs from the centre out to every AE2 part plugged into this block
+        for (int s = 0; s < 6; s++) {
+            if (s == opp.ordinal() || ext[s] <= 0) {
+                continue;
+            }
+            ForgeDirection sd = ForgeDirection.getOrientation(s);
+            int sa = axisOf(sd);
+            float depth = Math.max(0.0625F, (ext[s] - 0.5F) / 16.0F);
+            float[] stub = new float[6];
+            for (int k = 0; k < 3; k++) {
+                if (k == sa) {
+                    continue;
+                }
+                stub[k] = 0.5F - hw;
+                stub[k + 3] = 0.5F + hw;
+            }
+            if (sd.offsetX + sd.offsetY + sd.offsetZ > 0) {
+                stub[sa] = 0.5F + hw;
+                stub[sa + 3] = Math.max(0.5F + hw, 1.0F - depth);
+            } else {
+                stub[sa] = Math.min(0.5F - hw, depth);
+                stub[sa + 3] = 0.5F - hw;
+            }
+            if (stub[sa + 3] - stub[sa] > 0.005F) {
+                box(t, nx, ny, nz, stub, ic[0], sa, nLight, 1, 1, 1);
+                box(t, nx, ny, nz, expand(stub, sa, 0.0015F), armGlow, sa, glowLight, cr, cg, cb);
+            }
         }
     }
 
