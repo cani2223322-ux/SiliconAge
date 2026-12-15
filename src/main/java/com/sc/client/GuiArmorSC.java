@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import com.sc.handler.ArmorNetSC;
@@ -150,7 +151,9 @@ public class GuiArmorSC extends GuiScreen {
     private static final int TL_PAGE = 1200, TL_BRANCH = 1201, TL_FORM = 1210, TL_FORM_MAX = 20, TL_HOLE = 1230;
 
     // ---- layout ----
-    private static final int WIN_W = 470, WIN_H = 236, KEY_W = 20, CHIP_W = 26, GAP = 3, COL_GAP = 8, GAS_PITCH = 11;
+    private static final int WIN_W = 560, WIN_H = 300, KEY_W = 20, CHIP_W = 26, GAP = 3, COL_GAP = 8, GAS_PITCH = 11;
+    /** The width reserved for a scrolling tab's scrollbar, with the 2 px gap beside it. */
+    private static final int SCROLL_W = 8;
     private static final int LOW_PCT = 20, CRIT_PCT = 5;
     private static final int C_FRAME = 0xB0101418, C_EDGE = 0xFF46505A, C_PANEL = 0xC01E252C, C_STRIP = 0xC0242C34, C_SEL = 0xFF2D3C4B;
     private static final int ORANGE = 0xFF8C3C, RED = 0xFF5050, DIM = 0x909090, HEAD = 0x8C8C8C;
@@ -168,18 +171,33 @@ public class GuiArmorSC extends GuiScreen {
     /** A function's row: switch, gas chip (armour only), key. */
     private static final class Row {
         final Enum<?> f;
-        final int x, y, w, h;
+        final int x, w, h;
         final boolean chip;
+        /** 0-based row index within its column (0 .. rowTotalPerCol - 1), for scrolling. */
+        final int colRow;
+        final GuiButton swBtn, keyBtn;
+        int y;
+        boolean visible = true;
 
-        Row(Enum<?> f, int x, int y, int w, int h, boolean chip) {
+        Row(Enum<?> f, int x, int y, int w, int h, boolean chip, int colRow, GuiButton swBtn, GuiButton keyBtn) {
             this.f = f;
             this.x = x;
             this.y = y;
             this.w = w;
             this.h = h;
             this.chip = chip;
+            this.colRow = colRow;
+            this.swBtn = swBtn;
+            this.keyBtn = keyBtn;
         }
     }
+
+    // ---- row scrolling (set by initGui, moved by the wheel / the scrollbar) ----
+    private boolean rowScrollable, draggingScroll;
+    /** The rows' area, the rows visible per column, how many there are per column, and the scroll position. */
+    private int rowAreaTop, rowAreaBottom, rowVisible, rowTotalPerCol, rowScroll, rowMaxScroll, scrollBarX, scrollTrackH;
+    /** The tab / tool page the scroll position belongs to: switching either starts at the top. */
+    private int lastScrollTab = -1, lastScrollToolPage = -1;
 
     private final List<Row> rows = new ArrayList<Row>();
     /** Column headings over the rows: {x, y, switch width, chip 1/0, column width}. */
@@ -306,6 +324,13 @@ public class GuiArmorSC extends GuiScreen {
         fillMoreY = -1;
         lifeY = -1;
         tlPageW = 0;
+        rowScrollable = false;
+        draggingScroll = false;
+        rowVisible = 0;
+        rowTotalPerCol = 0;
+        rowMaxScroll = 0;
+        scrollBarX = 0;
+        scrollTrackH = 0;
         emp.clearArmourLine();
         tabs.clear();
         for (int type = 0; type < 4; type++) {
@@ -343,6 +368,11 @@ public class GuiArmorSC extends GuiScreen {
         }
         if (selectedPiece < 0 || !tabs.contains(selectedPiece)) {
             selectedPiece = tabs.isEmpty() ? -1 : tabs.get(0);
+        }
+        if (selectedPiece != lastScrollTab || toolPage != lastScrollToolPage) {   // another tab / page: the rows start at the top
+            rowScroll = 0;
+            lastScrollTab = selectedPiece;
+            lastScrollToolPage = toolPage;
         }
         layoutSig = signature();
 
@@ -432,29 +462,59 @@ public class GuiArmorSC extends GuiScreen {
             int branchLevel = chest ? pendingBranch() : 0;
             ItemStack chestStack = chest ? ArmorLogicSC.piece(mc.thePlayer, 1) : null;
             List<ChipType> installed = installedChips(chestStack);
-            int[] r = chooseRows(list.size(), chips ? 150 : 140, (chest ? (branchLevel > 0 ? 40 : 20) + installed.size() * CHIP_ROW_H : 0)
-                    + (armour ? GuiEmpTabSC.ARMOUR_LINE_H : 0));
-            int cols = r[0];
-            int colW = (contentW - (cols - 1) * COL_GAP) / cols;
-            if (cols == 1) {
-                colW = Math.min(colW, 240);                // one column: no endless buttons on a wide window
-            }
+            // the bottom zones, measured from the foot up: the rows get what is left and never overlap them
+            int empH = armour ? GuiEmpTabSC.ARMOUR_LINE_H : 0;
+            int empY = footY - 2 - empH;
+            int chestBlockH = chest ? (installed.size() * CHIP_ROW_H + 18 + (branchLevel > 0 ? 18 : 0)) : 0;
+            int bottomTopY = armour ? (chest ? empY - 2 - chestBlockH : empY) : footY;
+            rowAreaTop = contentY + 10;
+            rowAreaBottom = bottomTopY - 3;
+            int availH = Math.max(16, rowAreaBottom - rowAreaTop);
+            int cols = chooseScrollableCols(list.size(), chips ? 150 : 140, availH);
             int per = Math.max(1, (list.size() + cols - 1) / cols);
-            int rowsY = contentY + 10;
+            if (per * 16 <= availH) {                       // every row at the full pitch: no scrollbar
+                pitch = 16;
+                rowVisible = per;
+                rowMaxScroll = 0;
+            } else if (per * 15 <= availH) {
+                pitch = 15;
+                rowVisible = per;
+                rowMaxScroll = 0;
+            } else {                                       // more rows than fit: they scroll
+                pitch = availH >= 64 ? 16 : 15;
+                rowVisible = Math.max(1, availH / pitch);
+                rowMaxScroll = Math.max(0, per - rowVisible);
+            }
+            btnH = pitch - 2;
+            rowTotalPerCol = per;
+            rowScrollable = rowMaxScroll > 0;
+            rowScroll = Math.max(0, Math.min(rowScroll, rowMaxScroll));
+            int usableW = contentW - (rowScrollable ? SCROLL_W : 0);
+            int colW = (usableW - (cols - 1) * COL_GAP) / cols;
+            if (cols == 1) {
+                colW = Math.min(colW, 260);                // one column: no endless buttons on a wide window
+            }
+            scrollBarX = 0;
+            scrollTrackH = 0;
+            if (rowScrollable) {
+                scrollBarX = contentX + contentW - 6;
+                scrollTrackH = Math.max(16, rowVisible * pitch - 2);
+            }
             for (int c = 0; c < cols && c * per < list.size(); c++) {
                 int x = contentX + c * (colW + COL_GAP);
                 heads.add(new int[]{x, contentY, colW - KEY_W - GAP - (chips ? CHIP_W + GAP : 0), chips ? 1 : 0, colW});
             }
             for (int i = 0; i < list.size(); i++) {
                 int x = contentX + (i / per) * (colW + COL_GAP);
-                addRow(list.get(i), x, rowsY + (i % per) * r[1], colW - KEY_W - GAP - (chips ? CHIP_W + GAP : 0), chips);
+                addRow(list.get(i), x, rowAreaTop + (i % per) * pitch, colW - KEY_W - GAP - (chips ? CHIP_W + GAP : 0), chips, i % per);
             }
+            applyRowScroll();
             if (singularTool() != null) {
                 addToolPageButton();
             }
-            int y = rowsY + per * r[1] + 4;
             chipsShown = chest && ItemArmorChipSC.hasChips(chestStack);
             chipsSig = chipsSig(chestStack);
+            int y = empY - 2 - chestBlockH;                // the chestplate's own controls, under the rows' area
             if (chest) {                                   // chips out / light colour / power mode, in one row
                 int rowSpan = cols == 1 ? colW : contentW;
                 List<String> names = ItemArmorChipSC.installedNames(chestStack);   // the same chips, in ChipType order
@@ -480,17 +540,18 @@ public class GuiArmorSC extends GuiScreen {
                     String label = ids.get(i) == CHIPS_ID ? Lang.tr("sc.armorgui.chips.remove") : "";
                     buttonList.add(new TextFitSC.Button(ids.get(i), contentX + i * (bw + 4), y, bw, 16, label));
                 }
+                y += 18;
                 if (branchLevel > 0) {                     // Р2: the chestplate reached a branch level - pick a side (free once)
                     int hw = (span - 4) / 2;
                     for (int c = 1; c <= 2; c++) {
                         ArmorFeature bf = com.sc.util.SingularLevel.branchFeature(branchLevel, c);
-                        buttonList.add(new TextFitSC.Button(c == 1 ? BRANCH_A_ID : BRANCH_B_ID, contentX + (c - 1) * (hw + 4), y + 20, hw, 16,
+                        buttonList.add(new TextFitSC.Button(c == 1 ? BRANCH_A_ID : BRANCH_B_ID, contentX + (c - 1) * (hw + 4), y, hw, 16,
                                 "§d" + Lang.tr("sc.armorgui.branch.pick", branchLevel, nameOf(bf))));
                     }
                 }
             }
-            if (armour) {                                  // ПЭ-1: the «ЭМИ» line and the emergency reboot, at the foot of the rows
-                emp.initArmourLine(buttonList, fontRendererObj, contentX, footY - GuiEmpTabSC.ARMOUR_LINE_H, cols == 1 ? colW : contentW);
+            if (armour) {                                  // ПЭ-1: the «ЭМИ» line and the emergency reboot, under the rows' area
+                emp.initArmourLine(buttonList, fontRendererObj, contentX, empY, cols == 1 ? colW : contentW);
             }
         }
         refresh();
@@ -546,11 +607,13 @@ public class GuiArmorSC extends GuiScreen {
             return false;
         }
         int px = winX + 5, py = top + 51, pw = panelW(mode), ph = top + winH - 4 - py;
-        for (int lp = 9; lp >= 8; lp--) {
-            int y = py + 3, gap = 4;
+        for (int lp = 9; lp >= 7; lp--) {
+            int y = py + 3;
+            int gap = lp >= 8 ? 4 : 2;
+            int minH = lp >= 8 ? 20 : 18;              // the last resort: tighter blocks, the panel stays
             boolean fits = true;
             for (int t = 0; t < 4; t++) {
-                int h = Math.max(20, tanksOf(ArmorGasSC.worn(mc.thePlayer, t)).size() * lp + 4);
+                int h = Math.max(minH, tanksOf(ArmorGasSC.worn(mc.thePlayer, t)).size() * lp + 4);
                 pieceRect[t] = new int[]{px + 2, y, pw - 4, h};
                 y += h + gap;
                 fits &= y <= py + ph;
@@ -605,11 +668,57 @@ public class GuiArmorSC extends GuiScreen {
         return r;
     }
 
+    /**
+     * Picks the panel and the columns for a tab of n scrollable rows: 2 columns while they're wanted and fit,
+     * else 1 (the rows scroll instead of being squeezed away). Sets the panel.
+     */
+    private int chooseScrollableCols(int n, int colMin, int availH) {
+        for (int mode = 2; mode >= 0; mode--) {
+            if (!layoutPanel(mode)) {
+                continue;
+            }
+            setPanel(mode);
+            boolean canTwo = n > 1 && (contentW - SCROLL_W - COL_GAP) / 2 >= colMin;
+            boolean fitsOne = n <= Math.max(1, availH / 15) && contentW >= colMin;
+            if (canTwo && (n > Math.max(1, availH / 15) || n > 8)) {
+                return 2;
+            }
+            if (fitsOne) {
+                return 1;
+            }
+            if (mode == 0) {                               // the narrowest window: the best there is
+                return canTwo && (n > Math.max(1, availH / 15) || n > 8) ? 2 : 1;
+            }
+        }
+        setPanel(0);
+        return 1;
+    }
+
+    /** Places the rows (and their buttons) for the current rowScroll; rows out of sight are hidden and unclickable. */
+    private void applyRowScroll() {
+        for (Row r : rows) {
+            boolean vis = r.colRow >= rowScroll && r.colRow < rowScroll + rowVisible;
+            int y = rowAreaTop + (r.colRow - rowScroll) * pitch;
+            r.visible = vis;
+            r.y = y;
+            r.swBtn.visible = vis;
+            r.swBtn.yPosition = y;
+            r.keyBtn.visible = vis;
+            r.keyBtn.yPosition = y;
+        }
+    }
+
     private void addRow(Enum<?> f, int x, int y, int switchW, boolean chip) {
-        buttonList.add(new TextFitSC.Button(switchId(f), x, y, switchW, btnH, ""));
+        addRow(f, x, y, switchW, chip, 0);
+    }
+
+    private void addRow(Enum<?> f, int x, int y, int switchW, boolean chip, int colRow) {
+        GuiButton sw = new TextFitSC.Button(switchId(f), x, y, switchW, btnH, "");
         int keyX = x + switchW + GAP + (chip ? CHIP_W + GAP : 0);
-        buttonList.add(new TextFitSC.Button(BIND_BASE + switchId(f), keyX, y, KEY_W, btnH, ""));
-        rows.add(new Row(f, x, y, switchW, btnH, chip));
+        GuiButton key = new TextFitSC.Button(BIND_BASE + switchId(f), keyX, y, KEY_W, btnH, "");
+        buttonList.add(sw);
+        buttonList.add(key);
+        rows.add(new Row(f, x, y, switchW, btnH, chip, colRow, sw, key));
     }
 
     // ------------------------------------------------------------------ life support tab
@@ -2150,6 +2259,9 @@ public class GuiArmorSC extends GuiScreen {
             }
         }
         for (Row r : rows) {
+            if (!r.visible) {                                   // scrolled out of sight
+                continue;
+            }
             if (!r.chip) {
                 continue;
             }
@@ -2170,6 +2282,12 @@ public class GuiArmorSC extends GuiScreen {
                 fit(none ? "—" : "EU", cx + 10, cy + (ch - 8) / 2 + 1, CHIP_W - 11, none ? 0x707070 : 0xAAAAAA);
             }
             TextFitSC.hover(cx, cy, CHIP_W, ch, featureTip(r.f));
+        }
+        if (rowScrollable && rowMaxScroll > 0 && scrollTrackH > 0) {
+            box(scrollBarX, rowAreaTop, 6, scrollTrackH, 0xA0141A20, 0xFF46505A);
+            int thumbH = Math.max(14, scrollTrackH * rowVisible / Math.max(1, rowTotalPerCol));
+            int thumbY = rowAreaTop + (scrollTrackH - thumbH) * rowScroll / rowMaxScroll;
+            drawRect(scrollBarX + 1, thumbY + 1, scrollBarX + 5, thumbY + thumbH - 1, draggingScroll ? 0xFFA8D8FF : 0xFF6E8CA8);
         }
     }
 
@@ -2532,7 +2650,7 @@ public class GuiArmorSC extends GuiScreen {
                 String why = gasBlock(f);                          // no gas of its own / emergency mode: grey
                 int lock = lockedLevel(f);
                 if (lock > 0) {                                    // a Singular function above the piece's level
-                    b.displayString = "§8" + nameOf(f) + ": " + Lang.tr("sc.armorgui.row.locked", lock);
+                    b.displayString = "§8" + nameOf(f) + " " + Lang.tr("sc.armorgui.row.locked", lock);
                 } else if (branchLocked(f)) {                      // Р2: the other side chosen, or nothing chosen yet
                     b.displayString = "§8" + nameOf(f) + ": " + Lang.tr("sc.armorgui.row.branch");
                 } else if (replacedByHorizon(f)) {                 // the Singular chestplate: Н2 does the shield's work
@@ -2704,6 +2822,35 @@ public class GuiArmorSC extends GuiScreen {
         refresh();
     }
 
+    private void scrollToMouseY(int my) {
+        if (!rowScrollable || rowMaxScroll <= 0 || scrollTrackH <= 0) {
+            return;
+        }
+        int thumbH = Math.max(14, scrollTrackH * rowVisible / Math.max(1, rowTotalPerCol));
+        int range = Math.max(1, scrollTrackH - thumbH);
+        int rel = my - rowAreaTop - thumbH / 2;
+        int next = Math.max(0, Math.min(rowMaxScroll, Math.round((float) rel * rowMaxScroll / range)));
+        if (next != rowScroll) {
+            rowScroll = next;
+            applyRowScroll();
+        }
+    }
+
+    @Override
+    public void handleMouseInput() {
+        super.handleMouseInput();
+        if (rowScrollable && rowMaxScroll > 0 && capturing == null) {
+            int dw = Mouse.getEventDWheel();
+            if (dw != 0) {
+                int next = Math.max(0, Math.min(rowMaxScroll, rowScroll + (dw > 0 ? -1 : 1)));
+                if (next != rowScroll) {
+                    rowScroll = next;
+                    applyRowScroll();
+                }
+            }
+        }
+    }
+
     /** A middle or side mouse button can be a function's key too (left / right click stay the screen's); a piece in the panel opens its tab. */
     @Override
     protected void mouseClicked(int x, int y, int button) {
@@ -2713,6 +2860,12 @@ public class GuiArmorSC extends GuiScreen {
                 capturing = null;
                 refresh();
             }
+            return;
+        }
+        if (button == 0 && rowScrollable && rowMaxScroll > 0
+                && x >= scrollBarX - 1 && x <= scrollBarX + 7 && y >= rowAreaTop && y < rowAreaTop + scrollTrackH) {
+            draggingScroll = true;
+            scrollToMouseY(y);
             return;
         }
         int[] ml = modeLabel;
@@ -2735,6 +2888,23 @@ public class GuiArmorSC extends GuiScreen {
             }
         }
         super.mouseClicked(x, y, button);
+    }
+
+    @Override
+    protected void mouseClickMove(int x, int y, int clickedMouseButton, long timeSinceLastClick) {
+        if (draggingScroll && clickedMouseButton == 0) {
+            scrollToMouseY(y);
+            return;
+        }
+        super.mouseClickMove(x, y, clickedMouseButton, timeSinceLastClick);
+    }
+
+    @Override
+    protected void mouseMovedOrUp(int x, int y, int which) {
+        if (which >= 0) {
+            draggingScroll = false;
+        }
+        super.mouseMovedOrUp(x, y, which);
     }
 
     @Override
@@ -2852,7 +3022,7 @@ public class GuiArmorSC extends GuiScreen {
         boolean overFeature = false;
         for (Object o : buttonList) {
             GuiButton b = (GuiButton) o;
-            overFeature |= !(b.id >= TAB_BASE && b.id < BIND_BASE) && mouseX >= b.xPosition && mouseY >= b.yPosition
+            overFeature |= b.visible && !(b.id >= TAB_BASE && b.id < BIND_BASE) && mouseX >= b.xPosition && mouseY >= b.yPosition
                     && mouseX < b.xPosition + b.width && mouseY < b.yPosition + b.height;
         }
         List<String> cut = TextFitSC.hoverAt(mouseX, mouseY);
@@ -2864,7 +3034,7 @@ public class GuiArmorSC extends GuiScreen {
         }
         for (Object o : buttonList) {
             GuiButton b = (GuiButton) o;
-            if (b.id >= TAB_BASE && b.id < BIND_BASE || mouseX < b.xPosition || mouseY < b.yPosition
+            if (!b.visible || b.id >= TAB_BASE && b.id < BIND_BASE || mouseX < b.xPosition || mouseY < b.yPosition
                     || mouseX >= b.xPosition + b.width || mouseY >= b.yPosition + b.height) {
                 continue;
             }
