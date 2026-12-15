@@ -51,6 +51,11 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
     public static final int STATE_SCAN = 1;
     public static final int STATE_REPLICATE = 2;
 
+    private static final com.sc.util.SoundsSC.Loop SOUND_SCAN =
+            new com.sc.util.SoundsSC.Loop("machine.laser", 0.40F, 1.25F);
+    private static final com.sc.util.SoundsSC.Loop SOUND_REPLICATE =
+            new com.sc.util.SoundsSC.Loop("machine.hum", 0.45F, 0.85F);
+
     public static final int SLOT_SCAN = 0;
     public static final int SLOT_OUTPUT = 1;
     public static final int SLOT_CELL_IN = 2;
@@ -202,6 +207,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
                         removeEnergy(stepEu);
                         scanEuPaid += stepEu;
                         scanProgress++;
+                        com.sc.util.SoundsSC.loop(this, SOUND_SCAN);
                     }
                 }
                 if (scanTotal > 0 && scanProgress >= scanTotal) {
@@ -222,9 +228,12 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
                         removeEnergy(stepEu);
                         repEuPaid += stepEu;
                         repProgress++;
+                        com.sc.util.SoundsSC.loop(this, SOUND_REPLICATE);
                     }
                     if (repTotal > 0 && repProgress >= repTotal) {
                         insertOutput(out);
+                        com.sc.util.SoundsSC.play(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5,
+                                "machine.done", 0.50F, 1.0F);
                         repCommitted = false;
                         repProgress = 0;
                         repEuPaid = 0;
@@ -333,6 +342,8 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         scanEuNeed = 0L;
         scanTotal = 0;
         scanKey = "";
+        com.sc.util.SoundsSC.play(worldObj, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5,
+                "machine.done", 0.50F, 1.20F);
         syncVisual();
     }
 
