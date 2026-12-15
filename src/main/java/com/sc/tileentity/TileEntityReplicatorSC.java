@@ -77,6 +77,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
     private int scanProgress;
     private int scanTotal;
     private long scanEuPaid;
+    private long scanEuNeed;
 
     private boolean repCommitted;
     private String repKey = "";
@@ -183,7 +184,9 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             return;
         }
 
-        feedFromBattery(slots[SLOT_BATTERY]);
+        if (switchedOn()) {
+            feedFromBattery(slots[SLOT_BATTERY]);
+        }
         drainCell();
 
         if (scanning) {
@@ -192,7 +195,8 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
                 syncVisual();
             } else {
                 if (powerOn && redstoneAllows()) {
-                    long targetPaid = effectiveEu(SCAN_EU) * (long) (scanProgress + 1) / Math.max(1, scanTotal);
+                    long need = scanEuNeed > 0L ? scanEuNeed : effectiveEu(SCAN_EU);
+                    long targetPaid = need * (long) (scanProgress + 1) / Math.max(1, scanTotal);
                     int stepEu = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, targetPaid - scanEuPaid));
                     if (getEnergyStored() >= stepEu) {
                         removeEnergy(stepEu);
@@ -307,6 +311,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         scanning = false;
         scanProgress = 0;
         scanEuPaid = 0L;
+        scanEuNeed = 0L;
         scanTotal = 0;
         scanKey = "";
     }
@@ -325,6 +330,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         scanning = false;
         scanProgress = 0;
         scanEuPaid = 0L;
+        scanEuNeed = 0L;
         scanTotal = 0;
         scanKey = "";
         syncVisual();
@@ -392,9 +398,9 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
                         markDirty();
                     }
                 } else {
-                    if (cellOutFits(cell)) {
-                        ItemStack one = cell.copy();
-                        one.stackSize = 1;
+                    ItemStack one = cell.copy();
+                    one.stackSize = 1;
+                    if (cellOutFits(one)) {
                         decrStackSize(SLOT_CELL_IN, 1);
                         moveToCellOut(one);
                         markDirty();
@@ -515,13 +521,27 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         setTankAmount(amountMb);
     }
 
+    public int getTankCapacity() {
+        int ext = Math.min(UpgradeType.MAX_TANK_UPGRADES, upgradeCount(UpgradeType.TANK_EXTENSION));
+        return TANK_CAPACITY + ext * UpgradeType.TANK_PER_UPGRADE;
+    }
+
+    private void updateTankCapacity() {
+        int cap = getTankCapacity();
+        tank.setCapacity(cap);
+        if (tank.getFluidAmount() > cap) {
+            setTankAmount(cap);
+        }
+    }
+
     private void setTankAmount(int amountMb) {
         int mb = amountMb;
         if (mb < 0) {
             mb = 0;
         }
-        if (mb > TANK_CAPACITY) {
-            mb = TANK_CAPACITY;
+        int cap = tank.getCapacity();
+        if (mb > cap) {
+            mb = cap;
         }
         if (mb <= 0) {
             tank.setFluid(null);
@@ -635,9 +655,25 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         scanTotal = effectiveTicks(SCAN_TICKS);
         scanProgress = 0;
         scanEuPaid = 0L;
+        scanEuNeed = effectiveEu(SCAN_EU);
         scanning = true;
         syncVisual();
         return true;
+    }
+
+    /** True while scanning a sample or replicating an item (AE2 Pattern Interface busy guard). */
+    public boolean isBusy() {
+        return scanning || repCommitted;
+    }
+
+    /** True when the replicator can immediately start replicating the given pattern key. */
+    public boolean canAcceptPattern(String key) {
+        if (key == null || key.length() == 0 || isBusy() || !patterns.contains(key)) {
+            return false;
+        }
+        ReplicatorCatalogSC.Cost c = ReplicatorCatalogSC.costOfKey(key);
+        ItemStack out = ReplicatorCatalogSC.stackFromKey(key);
+        return c != null && out != null && canOutput(out) && tank.getFluidAmount() >= c.matterMb;
     }
 
     public int getState() {
@@ -724,6 +760,10 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             slots[i] = null;
         }
         readUpgrades(tag);
+        updateTankCapacity();
+        if (worldObj != null && !worldObj.isRemote) {
+            refreshEnergyNet();
+        }
         if (tag.hasKey("Energy")) {
             int target = tag.getInteger("Energy");
             int cur = getEnergyStored();
@@ -734,7 +774,11 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             }
         }
         if (tag.hasKey("TankAmount")) {
-            setTankAmount(tag.getInteger("TankAmount"));
+            updateTankCapacity();
+        setTankAmount(tag.getInteger("TankAmount"));
+        if (worldObj != null && !worldObj.isRemote) {
+            refreshEnergyNet();
+        }
         }
         patterns.clear();
         readPatterns(tag);
@@ -770,6 +814,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         repCommitted = false;
         scanProgress = 0;
         scanEuPaid = 0L;
+        scanEuNeed = 0L;
         scanTotal = 0;
         scanKey = "";
         repProgress = 0;
@@ -828,11 +873,19 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             slots[i] = null;
         }
         readUpgrades(tag);
+        updateTankCapacity();
+        if (worldObj != null && !worldObj.isRemote) {
+            refreshEnergyNet();
+        }
         if (tag.hasKey("Energy")) {
             setEnergyStoredClient(tag.getInteger("Energy"));
         }
         if (tag.hasKey("TankAmount")) {
-            setTankAmount(tag.getInteger("TankAmount"));
+            updateTankCapacity();
+        setTankAmount(tag.getInteger("TankAmount"));
+        if (worldObj != null && !worldObj.isRemote) {
+            refreshEnergyNet();
+        }
         }
         setProgressClient(tag.getInteger("ScanProgress"), tag.getInteger("ScanTotal"),
                 tag.getInteger("RepProgress"), tag.getInteger("RepTotal"),
@@ -977,6 +1030,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         tag.setInteger("ScanProgress", scanProgress);
         tag.setInteger("ScanTotal", scanTotal);
         tag.setLong("ScanEuPaid", scanEuPaid);
+        tag.setLong("ScanEuNeed", scanEuNeed);
 
         tag.setBoolean("RepCommitted", repCommitted);
         tag.setString("RepKey", repKey == null ? "" : repKey);
@@ -1029,7 +1083,11 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             }
         }
 
+        updateTankCapacity();
         setTankAmount(tag.getInteger("TankAmount"));
+        if (worldObj != null && !worldObj.isRemote) {
+            refreshEnergyNet();
+        }
 
         patterns.clear();
         readPatterns(tag);
@@ -1048,6 +1106,7 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         scanProgress = tag.getInteger("ScanProgress");
         scanTotal = tag.getInteger("ScanTotal");
         scanEuPaid = tag.getLong("ScanEuPaid");
+        scanEuNeed = tag.hasKey("ScanEuNeed") ? tag.getLong("ScanEuNeed") : (scanning ? effectiveEu(SCAN_EU) : 0L);
 
         repCommitted = tag.getBoolean("RepCommitted");
         repKey = tag.hasKey("RepKey") ? tag.getString("RepKey") : "";
@@ -1126,17 +1185,23 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         if (st.stackSize <= count) {
             slots[index] = null;
             markDirty();
-            if (index >= FIRST_UPGRADE && worldObj != null && !worldObj.isRemote) {
-                refreshEnergyNet();
-                syncVisual();
+            if (index >= FIRST_UPGRADE) {
+                updateTankCapacity();
+                if (worldObj != null && !worldObj.isRemote) {
+                    refreshEnergyNet();
+                    syncVisual();
+                }
             }
             return st;
         }
         ItemStack split = st.splitStack(count);
         markDirty();
-        if (index >= FIRST_UPGRADE && worldObj != null && !worldObj.isRemote) {
-            refreshEnergyNet();
-            syncVisual();
+        if (index >= FIRST_UPGRADE) {
+            updateTankCapacity();
+            if (worldObj != null && !worldObj.isRemote) {
+                refreshEnergyNet();
+                syncVisual();
+            }
         }
         return split;
     }
@@ -1148,6 +1213,14 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
         }
         ItemStack st = slots[index];
         slots[index] = null;
+        markDirty();
+        if (index >= FIRST_UPGRADE) {
+            updateTankCapacity();
+            if (worldObj != null && !worldObj.isRemote) {
+                refreshEnergyNet();
+                syncVisual();
+            }
+        }
         return st;
     }
 
@@ -1161,9 +1234,12 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             stack.stackSize = getInventoryStackLimit();
         }
         markDirty();
-        if (index >= FIRST_UPGRADE && worldObj != null && !worldObj.isRemote) {
-            refreshEnergyNet();
-            syncVisual();
+        if (index >= FIRST_UPGRADE) {
+            updateTankCapacity();
+            if (worldObj != null && !worldObj.isRemote) {
+                refreshEnergyNet();
+                syncVisual();
+            }
         }
     }
 
@@ -1232,7 +1308,8 @@ public class TileEntityReplicatorSC extends TileEntityEnergyBase implements ISid
             return dmg == UpgradeType.OVERCLOCKER.ordinal()
                     || dmg == UpgradeType.ENERGY_STORAGE.ordinal()
                     || dmg == UpgradeType.TRANSFORMER.ordinal()
-                    || dmg == UpgradeType.UNIVERSAL_TRANSFORMER.ordinal();
+                    || dmg == UpgradeType.UNIVERSAL_TRANSFORMER.ordinal()
+                    || dmg == UpgradeType.TANK_EXTENSION.ordinal();
         }
         return false;
     }

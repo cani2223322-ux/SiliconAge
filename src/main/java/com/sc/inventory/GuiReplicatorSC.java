@@ -52,6 +52,9 @@ public class GuiReplicatorSC extends GuiContainer {
     private GuiTextField searchField;
     private GuiButton btnScan, btnSingle, btnLoop, btnStop, btnChip, btnDelete;
     private final List<String> filteredKeys = new ArrayList<String>();
+    private final List<ItemStack> filteredStacks = new ArrayList<ItemStack>();
+    private String lastFilterQuery = null;
+    private int lastFilterHash = 0;
     private int scroll, maxScroll;
     private boolean draggingScroll;
 
@@ -125,17 +128,27 @@ public class GuiReplicatorSC extends GuiContainer {
     }
 
     private void rebuildFiltered() {
-        filteredKeys.clear();
         String q = searchField != null ? searchField.getText().trim().toLowerCase(Locale.ROOT) : "";
-        for (String key : te.getPatterns()) {
+        List<String> pats = te.getPatterns();
+        int h = pats.hashCode();
+        if (q.equals(lastFilterQuery) && h == lastFilterHash) {
+            return;
+        }
+        lastFilterQuery = q;
+        lastFilterHash = h;
+        filteredKeys.clear();
+        filteredStacks.clear();
+        for (String key : pats) {
+            ItemStack s = ReplicatorCatalogSC.stackFromKey(key);
             if (q.length() == 0) {
                 filteredKeys.add(key);
+                filteredStacks.add(s);
                 continue;
             }
-            ItemStack s = ReplicatorCatalogSC.stackFromKey(key);
             String name = s != null ? s.getDisplayName().toLowerCase(Locale.ROOT) : key.toLowerCase(Locale.ROOT);
             if (name.indexOf(q) >= 0) {
                 filteredKeys.add(key);
+                filteredStacks.add(s);
             }
         }
         maxScroll = Math.max(0, filteredKeys.size() - VISIBLE_ROWS);
@@ -182,8 +195,11 @@ public class GuiReplicatorSC extends GuiContainer {
             if (key == Keyboard.KEY_ESCAPE) {
                 searchField.setFocused(false);
             } else {
+                String before = searchField.getText();
                 searchField.textboxKeyTyped(c, key);
-                scroll = 0;
+                if (!before.equals(searchField.getText())) {
+                    scroll = 0;
+                }
             }
             return;
         }
@@ -220,12 +236,12 @@ public class GuiReplicatorSC extends GuiContainer {
             searchField.mouseClicked(x, y, button);
         }
         if (button == 0) {
+            rebuildFiltered();
             if (maxScroll > 0 && lx >= SB_X - 1 && lx <= SB_X + SB_W + 1 && ly >= LIST_Y && ly < LIST_Y + SB_H) {
                 draggingScroll = true;
                 scrollToMouseY(ly);
                 return;
             }
-            rebuildFiltered();
             int listW = maxScroll > 0 ? SB_X - 2 - LIST_X : LIST_W + 6;
             if (lx >= LIST_X && lx < LIST_X + listW && ly >= LIST_Y && ly < LIST_Y + VISIBLE_ROWS * ROW_H) {
                 int idx = scroll + (ly - LIST_Y) / ROW_H;
@@ -303,7 +319,7 @@ public class GuiReplicatorSC extends GuiContainer {
 
         // Singular Matter vertical tank gauge
         GuiGaugeSC.drawWell(x + TANK_X, y + TANK_Y, TANK_W, TANK_H);
-        float smFrac = (float) te.getMatterAmount() / TileEntityReplicatorSC.TANK_CAPACITY;
+        float smFrac = (float) te.getMatterAmount() / Math.max(1, te.getTankCapacity());
         GuiGaugeSC.drawVertical(x + TANK_X + 1, y + TANK_Y + 1, TANK_W - 2, TANK_H - 2, smFrac, 0xFFC85AFF);
         drawSlotWell(x + 239, y + 121);
         drawSlotWell(x + 239, y + 142);
@@ -354,7 +370,7 @@ public class GuiReplicatorSC extends GuiContainer {
                     drawRect(LIST_X, ry, LIST_X + listW, ry + 1, 0xFF9C5CFF);
                     drawRect(LIST_X, ry + ROW_H - 2, LIST_X + listW, ry + ROW_H - 1, 0xFF4CC6EE);
                 }
-                ItemStack st = ReplicatorCatalogSC.stackFromKey(key);
+                ItemStack st = filteredStacks.get(scroll + i);
                 if (st != null) {
                     RenderHelper.enableGUIStandardItemLighting();
                     GL11.glPushMatrix();
@@ -437,7 +453,7 @@ public class GuiReplicatorSC extends GuiContainer {
         if (tip == null && GuiGaugeSC.isOver(TANK_X, TANK_Y, TANK_W, TANK_H, mx, my)) {
             tip = new ArrayList<String>();
             tip.add(Lang.tr("sc.replicator.sm.name"));
-            tip.add("§d" + fmtInt(te.getMatterAmount()) + " / " + fmtInt(TileEntityReplicatorSC.TANK_CAPACITY) + " mB");
+            tip.add("§d" + fmtInt(te.getMatterAmount()) + " / " + fmtInt(te.getTankCapacity()) + " mB");
         }
         if (tip == null && GuiGaugeSC.isOver(ENERGY_X, ENERGY_Y, ENERGY_W, ENERGY_H, mx, my)) {
             tip = new ArrayList<String>();

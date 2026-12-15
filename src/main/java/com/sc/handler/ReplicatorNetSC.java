@@ -57,10 +57,25 @@ public class ReplicatorNetSC {
 
         @Override
         public void fromBytes(ByteBuf buf) {
+            if (buf.readableBytes() < 8) {
+                action = -1;
+                arg = 0;
+                str = "";
+                return;
+            }
             action = buf.readInt();
             arg = buf.readInt();
+            if (buf.readableBytes() <= 0) {
+                str = "";
+                return;
+            }
             String s = ByteBufUtils.readUTF8String(buf);
-            str = s == null ? "" : s;
+            if (s == null || s.length() > 64) {
+                action = -1;
+                str = "";
+                return;
+            }
+            str = s;
         }
 
         @Override
@@ -91,11 +106,17 @@ public class ReplicatorNetSC {
     }
 
     public static void apply(EntityPlayer player, int action, int arg, String str) {
-        if (player == null) {
+        if (player == null || action < ACT_POWER || action > ACT_CHIP_SYNC) {
+            return;
+        }
+        if (str != null && str.length() > 64) {
             return;
         }
         if (player.openContainer instanceof ContainerReplicatorSC) {
             ContainerReplicatorSC container = (ContainerReplicatorSC) player.openContainer;
+            if (!container.canInteractWith(player)) {
+                return;
+            }
             container.handleAction(action, arg, str == null ? "" : str);
         }
     }

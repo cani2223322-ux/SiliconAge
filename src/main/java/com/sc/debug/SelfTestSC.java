@@ -8618,7 +8618,13 @@ public final class SelfTestSC {
         boolean tfRaises = te2.inputTier() == com.sc.energy.Tier.SV && !te2.acceptsAnyVoltage();
         te2.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE + 2, univTf);
         boolean univOk = te2.acceptsAnyVoltage() && te2.inputTier() == com.sc.energy.Tier.max();
-        check(fluidOk && upgOk && persistOk && scanStartOk && powerOffSafe && tfAccept && tfRaises && univOk,
-                "TileEntityReplicatorSC: fluid filter, XV upgrades (>50M EU), chip sync, item NBT, scan, powerOff SV guard, Transformer & Universal Transformer");
+        ItemStack tankExt = ModItems.upgrade.stackOf(com.sc.machine.UpgradeType.TANK_EXTENSION);
+        boolean tankExtAccept = te2.isItemValidForSlot(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE + 2, tankExt);
+        te2.setInventorySlotContents(com.sc.tileentity.TileEntityReplicatorSC.FIRST_UPGRADE + 2, tankExt);
+        boolean tankExtOk = tankExtAccept && te2.getTankCapacity() == com.sc.tileentity.TileEntityReplicatorSC.TANK_CAPACITY
+                + com.sc.machine.UpgradeType.TANK_PER_UPGRADE;
+        boolean busyOk = te2.isBusy() && !te2.canAcceptPattern(starKey);
+        check(fluidOk && upgOk && persistOk && scanStartOk && powerOffSafe && tfAccept && tfRaises && univOk && tankExtOk && busyOk,
+                "TileEntityReplicatorSC: fluid filter, XV upgrades (>50M EU, TANK_EXTENSION), chip sync, item NBT, scan, powerOff SV guard, Transformer/Universal, AE2 isBusy");
     }
 }

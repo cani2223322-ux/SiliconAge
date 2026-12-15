@@ -307,6 +307,7 @@ public class ContainerReplicatorSC extends Container {
         switch (action) {
             case ReplicatorNetSC.ACT_POWER:
                 this.te.setPowerOn(!this.te.isPowerOn());
+                com.sc.util.SoundsSC.powerClick(this.te, this.te.isPowerOn());
                 break;
 
             case ReplicatorNetSC.ACT_REDSTONE:
@@ -338,10 +339,11 @@ public class ContainerReplicatorSC extends Container {
                 break;
 
             default:
-                break;
+                return;
         }
 
         this.te.markDirty();
+        this.te.syncVisual();
     }
 
     /* ------------------------------------------------------------------ */

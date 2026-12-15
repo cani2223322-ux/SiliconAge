@@ -71,7 +71,22 @@ public class BlockReplicatorSC extends Block {
 
     @Override
     public float getPlayerRelativeBlockHardness(EntityPlayer player, World world, int x, int y, int z) {
-        return PickaxeOnlySC.hardness(5.0F, player);
+        return PickaxeOnlySC.hardness(super.getPlayerRelativeBlockHardness(player, world, x, y, z), player);
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return true;
+    }
+
+    @Override
+    public int getComparatorInputOverride(World world, int x, int y, int z, int side) {
+        TileEntity te = world.getTileEntity(x, y, z);
+        if (te instanceof TileEntityReplicatorSC) {
+            TileEntityReplicatorSC r = (TileEntityReplicatorSC) te;
+            return r.getTankCapacity() > 0 ? Math.min(15, r.getMatterAmount() * 15 / r.getTankCapacity()) : 0;
+        }
+        return 0;
     }
 
     // ------------------------------------------------------------------
@@ -96,6 +111,24 @@ public class BlockReplicatorSC extends Block {
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player,
             int side, float hitX, float hitY, float hitZ) {
         ItemStack held = player.getCurrentEquippedItem();
+
+        if (held != null && BlockConduitSC.isWrench(held)) {
+            if (!world.isRemote) {
+                TileEntity te = world.getTileEntity(x, y, z);
+                if (te instanceof TileEntityReplicatorSC) {
+                    TileEntityReplicatorSC r = (TileEntityReplicatorSC) te;
+                    ForgeDirection clicked = ForgeDirection.getOrientation(side);
+                    ForgeDirection cur = r.getFacing();
+                    ForgeDirection next = player.isSneaking() && clicked.offsetY == 0 ? clicked
+                            : (cur == null || cur.offsetY != 0 || cur == ForgeDirection.UNKNOWN
+                            ? ForgeDirection.NORTH : cur.getRotation(ForgeDirection.UP));
+                    r.setFacing(next);
+                    r.markDirty();
+                    world.markBlockForUpdate(x, y, z);
+                }
+            }
+            return true;
+        }
 
         if (held != null && FluidHandSC.isContainer(held) && holdsSingularMatter(held)) {
             if (!world.isRemote) {
@@ -145,7 +178,10 @@ public class BlockReplicatorSC extends Block {
 
         TileEntityReplicatorSC replicator = (TileEntityReplicatorSC) te;
 
-        int dir = MathHelper.floor_double((double) (placer.rotationYaw * 4.0F / 360.0F) + 0.5D) & 3;
+        int dir = 0;
+        if (placer != null) {
+            dir = MathHelper.floor_double((double) (placer.rotationYaw * 4.0F / 360.0F) + 0.5D) & 3;
+        }
         replicator.setFacing(FACINGS[dir & 3]);
 
         if (stack != null && stack.hasTagCompound()) {
@@ -154,6 +190,22 @@ public class BlockReplicatorSC extends Block {
 
         replicator.setPowerOn(false);
         world.markBlockForUpdate(x, y, z);
+    }
+
+    @Override
+    public boolean rotateBlock(World world, int x, int y, int z, ForgeDirection axis) {
+        TileEntity te = world.getTileEntity(x, y, z);
+        if (!(te instanceof TileEntityReplicatorSC)) {
+            return false;
+        }
+        TileEntityReplicatorSC r = (TileEntityReplicatorSC) te;
+        ForgeDirection cur = r.getFacing();
+        ForgeDirection next = (cur == null || cur.offsetY != 0 || cur == ForgeDirection.UNKNOWN)
+                ? ForgeDirection.NORTH : cur.getRotation(ForgeDirection.UP);
+        r.setFacing(next);
+        r.markDirty();
+        world.markBlockForUpdate(x, y, z);
+        return true;
     }
 
     // ------------------------------------------------------------------

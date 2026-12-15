@@ -253,6 +253,17 @@ public class ItemWrenchSC extends Item implements ic2.api.item.ISpecialElectricI
             com.sc.energy.CableWarningSC.outputRaised(s, player);   // a weaker cable now at the output face
             return true;
         }
+        if (te instanceof com.sc.tileentity.TileEntityReplicatorSC) {
+            com.sc.tileentity.TileEntityReplicatorSC r = (com.sc.tileentity.TileEntityReplicatorSC) te;
+            ForgeDirection cur = r.getFacing();
+            ForgeDirection next = player.isSneaking() && clicked.offsetY == 0 ? clicked
+                    : (cur == null || cur.offsetY != 0 || cur == ForgeDirection.UNKNOWN
+                    ? ForgeDirection.NORTH : cur.getRotation(ForgeDirection.UP));
+            r.setFacing(next);
+            r.markDirty();
+            world.markBlockForUpdate(x, y, z);
+            return true;
+        }
         return false;                                    // machines, transformers, conduits handle the wrench themselves
     }
 
@@ -384,6 +395,7 @@ public class ItemWrenchSC extends Item implements ic2.api.item.ISpecialElectricI
                 || te instanceof com.sc.tileentity.TileEntityQuarrySC || te instanceof com.sc.tileentity.TileEntityWirelessSC
                 || te instanceof com.sc.tileentity.TileEntityConduitBundleSC || te instanceof com.sc.tileentity.TileEntityShowerSC
                 || te instanceof com.sc.tileentity.TileEntityArmorStationSC || te instanceof com.sc.tileentity.TileEntityEnergyConverterSC
+                || te instanceof com.sc.tileentity.TileEntityReplicatorSC
                 || world.getBlock(x, y, z) == com.sc.init.ModBlocks.bridge            // the bridge's parts (the controller keeps its tanks, a capacitor its charge)
                 || world.getBlock(x, y, z) == com.sc.init.IdeaBlocksSC.energyBank;    // ЭН-1: the Energy Bank (the controller and a port keep their charge)
     }

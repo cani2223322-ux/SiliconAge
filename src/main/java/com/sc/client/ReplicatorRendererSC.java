@@ -111,6 +111,8 @@ public class ReplicatorRendererSC extends TileEntitySpecialRenderer
 
         Tessellator tes = Tessellator.instance;
 
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
+                | GL11.GL_LIGHTING_BIT | GL11.GL_CURRENT_BIT);
         GL11.glPushMatrix();
         GL11.glTranslated(x + 0.5D, y + 0.5D, z + 0.5D);
         GL11.glRotatef(facingAngle(te.getFacing()), 0.0F, 1.0F, 0.0F);
@@ -178,14 +180,8 @@ public class ReplicatorRendererSC extends TileEntitySpecialRenderer
         }
 
         /* ---- restore every state we touched ---- */
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        GL11.glDepthMask(true);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glEnable(GL11.GL_CULL_FACE);
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-        GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glPopMatrix();
+        GL11.glPopAttrib();
     }
 
     /* ------------------------------------------------------------------ */
@@ -575,6 +571,10 @@ public class ReplicatorRendererSC extends TileEntitySpecialRenderer
 
     private EntityItem getGhost(World world)
     {
+        if (world == null)
+        {
+            return null;
+        }
         if (this.ghostItem == null || this.ghostWorld != world)
         {
             this.ghostWorld = world;
@@ -632,9 +632,16 @@ public class ReplicatorRendererSC extends TileEntitySpecialRenderer
         GL11.glDepthMask(true);
         RenderHelper.enableStandardItemLighting();
 
+        boolean prevInFrame = renderer.renderInFrame;
         renderer.renderInFrame = true;
-        RenderManager.instance.renderEntityWithPosYaw(ghost, 0.0D, 0.0D, 0.0D, 0.0F, 0.0F);
-        renderer.renderInFrame = false;
+        try
+        {
+            RenderManager.instance.renderEntityWithPosYaw(ghost, 0.0D, 0.0D, 0.0D, 0.0F, 0.0F);
+        }
+        finally
+        {
+            renderer.renderInFrame = prevInFrame;
+        }
 
         RenderHelper.disableStandardItemLighting();
         GL11.glDisable(GL11.GL_LIGHTING);

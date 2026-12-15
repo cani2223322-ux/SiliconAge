@@ -33,6 +33,7 @@ public class ItemBlockReplicatorSC extends ItemBlock {
     public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean advanced) {
         list.add(Lang.tr("sc.replicator.tooltip.tier"));
         list.add(Lang.tr("sc.replicator.tooltip.desc"));
+        PickaxeOnlySC.tooltip(list);
 
         NBTTagCompound tag = stack.getTagCompound();
         if (tag == null) {
