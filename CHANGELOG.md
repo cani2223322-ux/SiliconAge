@@ -3,10 +3,23 @@
 Изменения, которые ещё не вышли в релизе, копятся в разделе «Не выпущено»; при следующем релизе он станет его описанием.
 Changes not yet released collect under "Unreleased"; at the next release it becomes its notes.
 
-## Не выпущено / Unreleased — готовится 0.2.8-beta
+## Не выпущено / Unreleased
+
+—
+
+## 0.2.8-beta — 2026-12-16
 
 ### Русский
 
+- **Репликатор XV и Чип памяти Репликатора:** финальная машина уровня XV (буфер 50 млн EU, бак жидкой сингулярной материи 64 000 мБ). Встроенный сканер уничтожает 1 образец и сохраняет его структуру в память (до 32 шаблонов) по каталогу из 150 позиций (ваниль и Silicon Age, включая Звезду Нижнего мира, с анти-дюп порогом не ниже 10x). Двусторонняя синхронизация шаблонов с Чипом памяти, режимы «1 шт / Повтор / Стоп», модули Ускоритель (до 8), Хранилище энергии, Расширение бака (до 96 000 мБ), Трансформатор и Универсальный трансформатор; живая 3D-голограмма (TESR), звуки сканирования/синтеза/готовности, поворот и демонтаж ключом с сохранением NBT, статья в справочнике.
+- **Экзо-буровая установка — известняк и линзы руд других модов:** установка добывает известняк, во вкладке «Линзы» появилась Линза известняка, прокрутка, переключатель «Шансы / Поднято» и подсказки; добавлены NBT-линзы для руд других модов (работают с модулем «Глубинный сканер» и показываются только при установленном моде).
+- **Улучшенный завод электроники — линия ЭУФ-процессоров:** производство пластин процессоров внутри завода (ЭУФ-литограф, слот ЭУФ-маски с запасной, бак криптона, безопасная миграция старых сохранений).
+- **Сингулярная броня — адаптивное меню (`560x300`):** прокручиваемые списки функций без наложений зон ЭМИ и нагрудника и компактные подписи закрытых способностей.
+- **Сфалерит — целая пыль галлия и индия:** центрифуга даёт целую пыль галлия с шансом 35% (промывщик — 15%), целую пыль индия — 30% в центрифуге.
+- **Заводы переработки:** промывщик ждёт воду перед продолжением, а дроблёная и очищенная руда принимаются в переработку до слитков.
+- **МЭ-кондуит:** бесшовная отрисовка стыка напрямую в шины и терминалы AE2 / Extra Cells 2.
+- **Накопители и зарядные плиты:** слоты зарядки принимают электроинструменты IC2 и аддонов (вкл. МЭ-квантовый мультитул) с проверкой уровня.
+- **Исправления:** устранён краш выделенного сервера в `TileEntitySingularStationSC.getDescriptionPacket()`; исправлено `ConcurrentModificationException` (кик игрока с Иссушением в Сингулярной броне с `WITHER_VOID`); добавлены `cancel()` и `forceRelease()` в `FactoryMEJobsSC` для МЭ-шлюзов.
 - **Отрубатель голов (энергоклинки):** новая функция в меню клинка (начиная с Нано, по умолчанию выключена). Шанс выбить голову скелета, скелета-иссушителя, зомби, крипера или эндермена: Нано 15%, Квантовый 30%, Экзо 65%, Сингулярный 75–95% (уровни 1–5). Списывает 5 000 EU при срабатывании (Экзо и Сингулярный берут заряд и из нагрудника).
 - **МЭ-кондуит в общей связке:** четвёртый слот в одном блоке вместе с энергокабелем, жидкостной и пневмотрубой (при установленном аддоне SiliconAgeAE2), с отображением каналов на рендере и в WAILA.
 - **Сингулярный бак:** переносной бак на 2 048 вёдер жидкости или газа. При улучшении сверхпроводящего бака сохраняются содержимое и автовывод.
@@ -30,6 +43,15 @@ Changes not yet released collect under "Unreleased"; at the next release it beco
 
 ### English
 
+- **Replicator XV and Replicator Memory Chip:** new endgame tier XV machine (50M EU buffer, 64,000 mB liquid singular matter tank). Built-in scanner consumes 1 sample and stores up to 32 patterns across a 150-entry vanilla + Silicon Age catalog (including the Nether Star, with a >=10x anti-dupe floor). Bidirectional Memory Chip sync, 1x / Loop / Stop modes, Overclocker (up to 8), Energy Storage, Tank Extension (up to 96,000 mB), Transformer and Universal Transformer upgrades; live 3D TESR hologram, working/done sounds, wrench rotate/dismantle keeping full NBT, handbook article.
+- **Exo Drilling Rig — Limestone and foreign mod ore lenses:** mines Limestone with a Limestone Ore Lens, scrollable Lenses tab with Chances / Hauled toggle and tooltips, plus NBT-backed ore lenses for other mods' ores (active with Deep Scan and shown only when that mod is installed).
+- **Improved Electronics Plant — EUV processor line:** internal EUV processor wafer production (EUV Lithograph, active/spare EUV mask slot, krypton tank, legacy NBT migration).
+- **Singular Armor — adaptive GUI (`560x300`):** scrollable feature rows without overlapping EMP/chest zones and compact locked labels.
+- **Sphalerite — whole gallium and indium dust:** Centrifuge outputs whole gallium dust at 35% (Ore Washer at 15%) and whole indium dust at 30% in the Centrifuge.
+- **Ore processing plants:** Ore Washer waits for water, and crushed / purified ores are accepted through to ingots.
+- **ME conduit:** seamless connector rendering directly into bare AE2 and Extra Cells 2 buses and terminals.
+- **Energy storages and charge pads:** charge slots accept IC2 and addon electric items (e.g. ME Quantum Multitool) with a tier check.
+- **Fixes:** fixed a dedicated server crash in `TileEntitySingularStationSC.getDescriptionPacket()`; fixed `ConcurrentModificationException` kicking players with Wither and Singular armor `WITHER_VOID`; added `cancel()` and `forceRelease()` to `FactoryMEJobsSC` for ME gateways.
 - **Beheading (energy blades):** a new function in the blade menu (from Nano up, off by default). Chance to drop the head of a skeleton, wither skeleton, zombie, creeper or enderman: Nano 15%, Quantum 30%, Exo 65%, Singular 75–95% (levels 1–5). Costs 5,000 EU on trigger (Exo and Singular also draw from the chestplate).
 - **ME conduit in the shared bundle:** a fourth slot sharing one block with power cable, fluid pipe and pneumatic tube (with the SiliconAgeAE2 addon installed), with channel display on the model and in WAILA.
 - **Singular Tank:** a portable 2,048-bucket fluid/gas tank. Upgrading a Superconducting Tank preserves its contents and auto-output setting.
